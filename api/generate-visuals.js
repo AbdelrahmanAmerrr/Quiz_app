@@ -35,7 +35,7 @@ const MAX_FIELD_LENGTH = 700;      // نقص أي نص سؤال/خيار/شرح 
 const MAX_VISUAL_JSON_LENGTH = 3000; // نفس حد الفرونت
 
 const VISUAL_TYPES = ['flow', 'cells', 'code', 'table', 'compare', 'join', 'cards', 'taccount', 'calc', 'bars', 'split', 'journal', 'lists',
-    'nested', 'timeline', 'formula', 'scale', 'graph', 'pairs', 'venn', 'levels', 'cycle', 'tf', 'matrix'];
+    'nested', 'timeline', 'formula', 'scale', 'graph', 'pairs', 'venn', 'levels', 'cycle', 'tf', 'matrix', 'transport'];
 const JOIN_KINDS = ['inner', 'left', 'right', 'full', 'left_only', 'right_only'];
 
 // نفس قواعد _vsValidate في الفرونت — الفحص على السيرفر هنا حماية إضافية قبل ما أي شيء يرجع للأدمن
@@ -46,7 +46,7 @@ function validateVisual(v) {
     if (v.type === 'flow')    return Array.isArray(v.steps) && v.steps.length >= 1 && v.steps.length <= 8;
     if (v.type === 'cells')   return Array.isArray(v.cells) && v.cells.length >= 1 && v.cells.length <= 20;
     if (v.type === 'code')    return Array.isArray(v.lines) && v.lines.length >= 1 && v.lines.length <= 14;
-    if (v.type === 'table')   return Array.isArray(v.cols) && Array.isArray(v.rows) && v.cols.length <= 6 && v.rows.length <= 8;
+    if (v.type === 'table')   return Array.isArray(v.cols) && Array.isArray(v.rows) && v.cols.length <= 7 && v.rows.length <= 12;
     if (v.type === 'compare') return !!v.left && !!v.right;
     if (v.type === 'join')    return JOIN_KINDS.includes(v.kind);
     if (v.type === 'cards')    return Array.isArray(v.items) && v.items.length >= 1 && v.items.length <= 8;
@@ -67,6 +67,13 @@ function validateVisual(v) {
     if (v.type === 'cycle')    return Array.isArray(v.steps) && v.steps.length >= 3 && v.steps.length <= 6;
     if (v.type === 'tf')       return Array.isArray(v.items) && v.items.length >= 1 && v.items.length <= 6;
     if (v.type === 'matrix')   return Array.isArray(v.cells) && v.cells.length === 4;
+    if (v.type === 'transport') {
+        const r = v.rows, c = v.cols;
+        const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(x => typeof x === 'number' && isFinite(x) && x >= 0);
+        if (!Array.isArray(r) || !Array.isArray(c) || r.length < 2 || r.length > 6 || c.length < 2 || c.length > 6) return false;
+        if (!nums(v.costs, r.length * c.length) || !nums(v.supply, r.length) || !nums(v.demand, c.length)) return false;
+        return v.supply.reduce((a, b) => a + b, 0) === v.demand.reduce((a, b) => a + b, 0);
+    }
     return false;
 }
 
@@ -158,7 +165,8 @@ module.exports = async (req, res) => {
             question: clip(q && q.question),
             options: Array.isArray(q && q.options) ? q.options.map(clip) : [],
             answer: clip(q && q.answer),
-            explanation: clip(q && q.explanation)
+            explanation: clip(q && q.explanation),
+            figure: (q && q.figure && typeof q.figure === 'object' && JSON.stringify(q.figure).length <= 1800) ? q.figure : undefined
         })).filter(x => x.id && x.question);
 
         if (!items.length) {
@@ -166,7 +174,7 @@ module.exports = async (req, res) => {
         }
 
         const promptQuestions = items.map(x =>
-            JSON.stringify({ i: x.i, question: x.question, options: x.options, answer: x.answer, explanation: x.explanation })
+            JSON.stringify({ i: x.i, question: x.question, options: x.options, answer: x.answer, explanation: x.explanation, figure: x.figure })
         ).join('\n');
 
         // ── ٣) الـ prompt ──
@@ -230,6 +238,7 @@ module.exports = async (req, res) => {
 - خلّي الشرح صغيراً: flow بحد أقصى 6 خطوات، code بحد أقصى 8 أسطر، table بحد أقصى 5 صفوف و5 أعمدة، cells بحد أقصى 12 عنصراً، cards بحد أقصى 5 بطاقات، taccount بحد أقصى 5 بنود في كل جانب، calc بحد أقصى 8 أسطر.
 - لا تستخدم مصفوفات داخل مصفوفات في أي قالب (استخدم كائنات كما في الأشكال أعلاه).
 - يمكنك إضافة sub (سطر فرعي قصير تحت العنوان) لأي قالب.
+- لو للسؤال حقل figure (جدول أو شكل مرفق بالسؤال) فالشرح لازم يتوافق مع بياناته ولا يخالفها. لا تنشئ شرحاً من نوع transport أبداً (شرح مسألة النقل بيتولّد تلقائياً من المنصة).
 - اختر القالب الأبسط الذي يوصّل الفكرة؛ لا تعقّد الشرح.
 - النصوص داخل الرسومات لازم تكون قصيرة: عناوين venn وعناصر scale (l وs) وتسميات منحنيات graph ونقاط timeline كلمة أو كلمتين (أقل من 25 حرفاً)، والتفاصيل الأطول تُكتب في caption أو في عناصر القوائم.
 - في timeline: ضع y كسنة أو رقم أو كلمة قصيرة، واستخدم l فقط للنقطة الأولى والأخيرة.
