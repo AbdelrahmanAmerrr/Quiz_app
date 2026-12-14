@@ -1428,6 +1428,28 @@ html, body {
         .vs-vn .lbl { position:absolute; top:50%; width:24%; transform:translate(-50%,-50%); text-align:center; font-size:12px; font-weight:800; line-height:1.4; }
         .vs-axl { max-width:380px; margin:0 auto 4px; font-size:12px; font-weight:700; text-align:start; direction:ltr; }
         .vs-axl.x { text-align:end; margin:-8px auto 14px; }
+        /* مسألة النقل + الشكل المرفق بالسؤال */
+        .vs-tp-wrap { overflow-x:auto; margin-bottom:12px; }
+        .vs-tp { border-collapse:collapse; width:100%; min-width:300px; text-align:center; font-size:13px; background:var(--card-bg); }
+        .vs-tp th, .vs-tp td { border:1px solid var(--border); padding:6px 4px; }
+        .vs-tp thead th, .vs-tp .rn, .vs-tp .sp { background:var(--primary-light); font-weight:800; }
+        .vs-tp .rn { white-space:nowrap; padding:6px 8px; }
+        .vs-tp td.c { position:relative; height:66px; min-width:62px; }
+        .vs-tp .cs { position:absolute; top:4px; left:4px; min-width:20px; padding:0 4px; font-size:11px; font-weight:800; background:#fde047; color:#1f2937; border:1.5px solid #1f2937; border-radius:3px; line-height:1.5; }
+        .vs-tp .lb { position:absolute; bottom:3px; left:6px; font-size:10.5px; font-weight:800; color:var(--text-muted); }
+        .vs-tp .q { font-size:17px; font-weight:800; color:var(--success); }
+        .vs-tp .od { position:absolute; top:3px; right:4px; width:17px; height:17px; border-radius:50%; background:var(--primary-dark); color:#fff; font-size:10px; font-style:normal; font-weight:800; display:flex; align-items:center; justify-content:center; }
+        .vs-tp td.c.al { background:color-mix(in srgb, var(--success) 10%, var(--card-bg)); }
+        .vs-tp td.c.on { outline:3px solid var(--primary-dark); outline-offset:-3px; background:var(--primary-light); }
+        .vs-tp.fig td.c { height:auto; padding:8px 4px; }
+        .vs-tp.fig .cs { position:static; display:inline-block; font-size:15px; padding:2px 9px; }
+        .vs-tp.fig .lb { position:static; display:block; margin-top:3px; }
+        .vs-ftitle { font-weight:800; font-size:14px; text-align:center; margin:0 0 8px; }
+        #arena-figure { margin:0 0 14px; }
+        .vs-static *, .vs-static { animation:none !important; }
+        .vs-static .vs-pop, .vs-static .vs-fade, .vs-static .vs-chip, .vs-static .vs-row, .vs-static .vs-cell, .vs-static .vs-table tr, .vs-static .vs-card { opacity:1 !important; }
+        .vs-static .vs-draw { stroke-dashoffset:0 !important; }
+        .ai-fig-box { margin-top:8px; padding:8px; border:1px dashed var(--primary); border-radius:8px; }
     </style>
 
 </head>
@@ -2339,6 +2361,21 @@ html, body {
                                 <button type="button" class="ban-btn" style="background:var(--primary); color:#fff;" onclick="previewFormVisual()"><i class="fa-solid fa-eye"></i> معاينة</button>
                             </div>
                             <textarea id="form-q-visual" dir="ltr" rows="9" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace; font-size:12px;" placeholder='{"type":"flow", ...}  — سيبه فاضي لو مفيش شرح تفصيلي'></textarea>
+                        </details>
+                        <details class="admin-form-group" style="border:1px dashed var(--border); border-radius:10px; padding:10px 12px;">
+                            <summary style="cursor:pointer; font-weight:700; font-size:13.5px;">📎 شكل / جدول مرفق بالسؤال (اختياري)</summary>
+                            <div style="display:flex; gap:8px; margin:10px 0;">
+                                <select id="form-q-figure-type" class="search-box" style="margin:0; flex:1;" onchange="_vsInsertFigureTemplate()">
+                                    <option value="">إدراج قالب...</option>
+                                    <option value="transport">مسألة نقل (transport)</option>
+                                    <option value="table">جدول (table)</option>
+                                    <option value="cards">بطاقات (cards)</option>
+                                    <option value="compare">مقارنة (compare)</option>
+                                    <option value="code">كود (code)</option>
+                                </select>
+                                <button type="button" class="ban-btn" style="background:var(--primary); color:#fff;" onclick="previewFormFigure()"><i class="fa-solid fa-eye"></i> معاينة</button>
+                            </div>
+                            <textarea id="form-q-figure" dir="ltr" rows="8" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace; font-size:12px;" placeholder='يظهر فوق نص السؤال للطالب — سيبه فاضي لو السؤال مفيهوش شكل'></textarea>
                         </details>
                         <button class="btn-launch" style="background: var(--primary);" onclick="saveQuestionData()">حفظ السؤال بالسيرفر</button>
                         <button class="btn-launch" style="background: var(--danger); margin-top:10px; display:none;" id="btn-cancel-edit" onclick="resetQuestionForm()">إلغاء التعديل</button>
@@ -3990,6 +4027,7 @@ html, body {
                         answer: d.answer,
                         explanation: d.explanation || '',
                         ...(d.visual ? { visual: d.visual } : {}),
+                        ...(d.figure ? { figure: d.figure } : {}),
                         chapter: d.chapter || null, // ✅ [جديد] null = بدون فصل، بيظهر في "كل الفصول" فقط
                         // ✅ [تحسين] عشان نقدر نديله سياق اجتماعي في شات المراجعة ("أغلب زمايلك غلطوا فيه")
                         correctCount: d.correctCount || 0,
@@ -4319,6 +4357,7 @@ html, body {
             const activeQ = currentQuestions[qIndex];
             const questionTextEl = document.getElementById('arena-question-text');
             questionTextEl.innerText = activeQ.question;
+            _renderQuestionFigure(activeQ);
             // ✅ [FIX] زرار "تمييز" كان بيفضل شكله زي ما هو من السؤال اللي فات (مش بيتصفّر أو يتزامن مع
             // حالة السؤال الجديد) — دلوقتي بيتحدث فعلياً مع كل سؤال جديد حسب isFlagged بتاعه هو
             const flagBtn = document.getElementById('btn-flag-action');
@@ -6988,7 +7027,7 @@ html, body {
                 return `
                 <div class="ai-gen-card" data-index="${i}" data-search="${esc(q.question.toLowerCase())}" style="border:2px solid ${flag ? '#f59e0b' : 'var(--border)'}; border-radius:10px; margin-bottom:10px; background:var(--card-bg); overflow:hidden;">
                     <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; cursor:pointer;" onclick="toggleAiCard(${i})">
-                        <input type="checkbox" id="ai-inc-${i}" ${flag === 'exact' ? '' : 'checked'} onclick="event.stopPropagation(); updateAiGenSelectedCount();" style="width:18px; height:18px; flex-shrink:0;">
+                        <input type="checkbox" id="ai-inc-${i}" ${(flag === 'exact' || q.figureFailed) ? '' : 'checked'} onclick="event.stopPropagation(); updateAiGenSelectedCount();" style="width:18px; height:18px; flex-shrink:0;">
                         <span class="ai-card-preview" id="ai-preview-${i}" style="flex:1; font-size:13px; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1}. ${esc(q.question)}</span>
                         ${badge}
                         <i class="fa-solid fa-chevron-down ai-card-chevron" id="ai-chevron-${i}" style="transition:transform .2s; color:var(--text-muted); flex-shrink:0;"></i>
@@ -7003,6 +7042,14 @@ html, body {
                             <input type="text" id="ai-answer-${i}" class="search-box" style="width:100%; margin-top:4px; padding:8px;" value="${esc(q.answer)}">
                         </div>
                         <textarea id="ai-exp-${i}" class="search-box" style="width:100%; min-height:35px; padding:8px; font-size:12px;" placeholder="شرح الإجابة (اختياري)">${esc(q.explanation || '')}</textarea>
+                        ${q.figureFailed ? `<div class="ai-fig-box" style="border-color:#dc2626; color:#b91c1c; font-size:12px; font-weight:bold; line-height:1.7;">⚠️ السؤال بيعتمد على جدول/شكل بس الذكاء الاصطناعي ما قدرش يقراه صح (غالباً أرقام غير متوازنة). اتلغى تحديده تلقائياً: أضف الجدول يدوياً بعد الحفظ من تعديل السؤال، أو تجاهله.</div>` : ''}
+                        ${q.figure ? `
+                        <div class="ai-fig-box">
+                            <label style="font-size:12px; font-weight:bold; color:var(--primary-dark);">📎 شكل/جدول استخرجه الذكاء الاصطناعي من الصورة (راجعه)</label>
+                            ${q.figure.type === 'transport' && !_vsValidate(q.figure) ? `<div style="font-size:11.5px; color:var(--text-muted); margin:6px 0; direction:ltr; text-align:left;">الحل المحسوب: ${esc(_vsTransportSummary(q.figure))}</div>` : ''}
+                            <textarea id="ai-fig-${i}" dir="ltr" rows="6" spellcheck="false" class="search-box" style="width:100%; margin-top:6px; padding:8px; font-family:ui-monospace,Menlo,monospace; font-size:11.5px;">${esc(JSON.stringify(q.figure, null, 1))}</textarea>
+                            <button type="button" class="ban-btn" style="margin-top:6px; background:var(--primary); color:#fff;" onclick="previewAiFigure(${i})"><i class="fa-solid fa-eye"></i> معاينة الشكل والحل</button>
+                        </div>` : ''}
                         ${_getChaptersForSubject(subject).length > 0 ? `
                         <div style="margin-top:8px;">
                             <label style="font-size:12px; font-weight:bold; color:var(--text-muted);"><i class="fa-solid fa-layer-group"></i> فصل هذا السؤال:</label>
@@ -7138,6 +7185,10 @@ html, body {
                 const cardChapterSel = document.getElementById(`ai-chapter-${i}`);
                 const cardChapter = cardChapterSel ? (cardChapterSel.value || null) : aiGenCurrentChapter;
 
+                // الشكل/الجدول المرفق (لو الذكاء الاصطناعي استخرجه وراجعه الأدمن): بيتخزّن مع السؤال، ومسألة النقل بيتولّد لها شرح تفصيلي تلقائياً بدون أي نداء
+                let figObj = null;
+                const figEl = document.getElementById(`ai-fig-${i}`);
+                if (figEl && figEl.value.trim()) { try { const fv = JSON.parse(figEl.value); if (!_vsValidate(fv)) figObj = fv; } catch (e) { /* JSON غير صالح: بيتجاهل */ } }
                 const newRef = db.collection("questions").doc();
                 batch.set(newRef, {
                     subject: aiGenCurrentSubject,
@@ -7146,6 +7197,8 @@ html, body {
                     options: options,
                     answer: answer,
                     explanation: explanation,
+                    ...(figObj ? { figure: _vsToStore(figObj) } : {}),
+                    ...(figObj && figObj.type === 'transport' ? { visual: _vsToStore(figObj), visualAuto: true } : {}),
                     correctCount: 0,
                     wrongCount: 0,
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -8589,6 +8642,8 @@ html, body {
             if(!text || !o1 || !o2 || !ans) { showToast("⚠️ يرجى ملء نص السؤال والخيارات والإجابة الصحيحة على الأقل.", "error"); return; }
             const _vsr = _vsReadForm();
             if (_vsr.err) { showToast("⚠️ الشرح التفصيلي: " + _vsr.err, "error"); return; }
+            const _fgr = _vsReadField('form-q-figure');
+            if (_fgr.err) { showToast("⚠️ الشكل المرفق: " + _fgr.err, "error"); return; }
 
             const payload = {
                 subject: subject,
@@ -8601,6 +8656,8 @@ html, body {
             };
             if (_vsr.v) payload.visual = _vsToStore(_vsr.v);
             else if (qId) payload.visual = firebase.firestore.FieldValue.delete();
+            if (_fgr.v) payload.figure = _vsToStore(_fgr.v);
+            else if (qId) payload.figure = firebase.firestore.FieldValue.delete();
 
             if (qId) {
                 // تعديل: إيجاد السؤال القديم في الكاش لتحديث العداد إن تغيرت المادة
@@ -8684,6 +8741,7 @@ html, body {
             document.getElementById('form-q-answer').value = q.answer;
             document.getElementById('form-q-exp').value = q.explanation || "";
             document.getElementById('form-q-visual').value = q.visual ? JSON.stringify(_vsFromStore(q.visual), null, 1) : "";
+            document.getElementById('form-q-figure').value = q.figure ? JSON.stringify(_vsFromStore(q.figure), null, 1) : "";
             document.getElementById('btn-cancel-edit').style.display = "block";
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -8725,6 +8783,7 @@ html, body {
             document.getElementById('form-q-answer').value = "";
             document.getElementById('form-q-exp').value = "";
             document.getElementById('form-q-visual').value = "";
+            document.getElementById('form-q-figure').value = "";
             const chapterSel = document.getElementById('form-q-chapter');
             if (chapterSel) chapterSel.value = "";
             document.getElementById('btn-cancel-edit').style.display = "none";
@@ -9218,7 +9277,7 @@ html, body {
         var _THEME_SUN = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4.3\" fill=\"currentColor\"/><g stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\"><line x1=\"19.20\" y1=\"12.00\" x2=\"22.00\" y2=\"12.00\"/><line x1=\"17.09\" y1=\"17.09\" x2=\"19.07\" y2=\"19.07\"/><line x1=\"12.00\" y1=\"19.20\" x2=\"12.00\" y2=\"22.00\"/><line x1=\"6.91\" y1=\"17.09\" x2=\"4.93\" y2=\"19.07\"/><line x1=\"4.80\" y1=\"12.00\" x2=\"2.00\" y2=\"12.00\"/><line x1=\"6.91\" y1=\"6.91\" x2=\"4.93\" y2=\"4.93\"/><line x1=\"12.00\" y1=\"4.80\" x2=\"12.00\" y2=\"2.00\"/><line x1=\"17.09\" y1=\"6.91\" x2=\"19.07\" y2=\"4.93\"/></g></svg>";
         var _THEME_MOON = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z\"/></svg>";
         /* ═══════════ الشرح التفصيلي (Visual Explanation) ═══════════ */
-        var _VS_TYPES = ['flow','cells','code','table','compare','join','cards','taccount','calc','bars','split','journal','lists','nested','timeline','formula','scale','graph','pairs','venn','levels','cycle','tf','matrix'];
+        var _VS_TYPES = ['flow','cells','code','table','compare','join','cards','taccount','calc','bars','split','journal','lists','nested','timeline','formula','scale','graph','pairs','venn','levels','cycle','tf','matrix','transport'];
         var _VS_TEMPLATES = {
             flow:    { type:'flow', title:'دورة حياة الفورم', steps:[{t:'Load',d:'تحميل الفورم في الذاكرة'},{t:'Shown',d:'ظهور الفورم بعد تحميله'},{t:'Activated',d:'تنشيط نافذة الفورم'}], active:1, caption:'اكتب الخلاصة اللي الطالب يحفظها هنا' },
             cells:   { type:'cells', title:'خانات المصفوفة Pay(50)', cells:['0','1','2','…','49','50'], hl:[5], caption:'المصفوفة بتبدأ من 0، فـ Pay(50) فيها 51 خانة' },
@@ -9243,6 +9302,7 @@ html, body {
             cycle:   { type:'cycle', title:'دورة PDCA', center:'PDCA', steps:[{t:'Plan'},{t:'Do'},{t:'Check'},{t:'Act'}], caption:'الخلاصة هنا' },
             tf:      { type:'tf', title:'صح أم خطأ؟', items:[{t:'عبارة صحيحة',ok:true,d:'السبب'},{t:'عبارة خاطئة',ok:false,d:'السبب'}], caption:'الخلاصة هنا' },
             matrix:  { type:'matrix', title:'مصفوفة 2×2', xl:'التكلفة →', yl:'↑ الجودة', cells:[{t:'جودة عالية، تكلفة منخفضة',d:'الأفضل'},{t:'جودة عالية، تكلفة عالية',d:''},{t:'جودة منخفضة، تكلفة منخفضة',d:''},{t:'جودة منخفضة، تكلفة عالية',d:'الأسوأ'}], hl:[0], caption:'الخلاصة هنا' },
+            transport:{ type:'transport', title:'مسألة النقل', method:'least_cost', rows:['A1','A2','A3'], cols:['B1','B2','B3'], corner:'المصانع / المناطق', costs:[14,9,5,10,8,12,13,7,3], labels:['C','D','E','F','G','H','I','J','K'], supply:[90,130,180], demand:[150,120,130], hl:['F'], caption:'الخلاصة هنا' },
             join:    { type:'join', title:'INNER JOIN', kind:'inner', left:'Students', right:'Courses', sql:'SELECT * FROM Students s\nINNER JOIN Courses c ON s.CID = c.ID;', caption:'INNER JOIN بيرجّع المشترك بين الجدولين بس' }
         };
 
@@ -9253,7 +9313,7 @@ html, body {
             if (v.type === 'flow'  && (!Array.isArray(v.steps) || !v.steps.length || v.steps.length > 8)) return 'flow يحتاج steps من 1 إلى 8.';
             if (v.type === 'cells' && (!Array.isArray(v.cells) || !v.cells.length || v.cells.length > 20)) return 'cells يحتاج cells من 1 إلى 20.';
             if (v.type === 'code'  && (!Array.isArray(v.lines) || !v.lines.length || v.lines.length > 14)) return 'code يحتاج lines من 1 إلى 14.';
-            if (v.type === 'table' && (!Array.isArray(v.cols) || !Array.isArray(v.rows) || v.cols.length > 6 || v.rows.length > 8)) return 'table يحتاج cols (حتى 6) وrows (حتى 8).';
+            if (v.type === 'table' && (!Array.isArray(v.cols) || !Array.isArray(v.rows) || v.cols.length > 7 || v.rows.length > 12)) return 'table يحتاج cols (حتى 7) وrows (حتى 12).';
             if (v.type === 'compare' && (!v.left || !v.right)) return 'compare يحتاج left وright.';
             if (v.type === 'join' && ['inner','left','right','full','left_only','right_only'].indexOf(v.kind) < 0) return 'kind لازم يكون: inner / left / right / full / left_only / right_only.';
             if (v.type === 'cards' && (!Array.isArray(v.items) || !v.items.length || v.items.length > 8)) return 'cards يحتاج items من 1 إلى 8.';
@@ -9274,6 +9334,7 @@ html, body {
             if (v.type === 'cycle' && (!Array.isArray(v.steps) || v.steps.length < 3 || v.steps.length > 6)) return 'cycle يحتاج steps من 3 إلى 6.';
             if (v.type === 'tf' && (!Array.isArray(v.items) || !v.items.length || v.items.length > 6)) return 'tf يحتاج items من 1 إلى 6.';
             if (v.type === 'matrix' && (!Array.isArray(v.cells) || v.cells.length !== 4)) return 'matrix يحتاج 4 خلايا بالضبط.';
+            if (v.type === 'transport') { var te = _vsTransportCheck(v); if (te) return te; }
             return null;
         }
 
@@ -9296,9 +9357,89 @@ html, body {
         }
         function _vsRowCells(r) { return Array.isArray(r) ? r : ((r && r.c) || []); }
 
+        // ═══ مسألة النقل: الحل بيتحسب هنا في المتصفح (مش بالذكاء الاصطناعي) عشان يكون مضمون ═══
+        function _vsTransportCheck(v) {
+            var r = v.rows, c = v.cols;
+            if (!Array.isArray(r) || !Array.isArray(c) || r.length < 2 || r.length > 6 || c.length < 2 || c.length > 6) return 'transport يحتاج rows وcols من 2 إلى 6.';
+            var nums = function (a, n) { return Array.isArray(a) && a.length === n && a.every(function (x) { return typeof x === 'number' && isFinite(x) && x >= 0; }); };
+            if (!nums(v.costs, r.length * c.length)) return 'costs لازم تكون أرقام عددها = الصفوف × الأعمدة (صف صف).';
+            if (!nums(v.supply, r.length) || !nums(v.demand, c.length)) return 'supply وdemand لازم تكون أرقام بعدد الصفوف والأعمدة.';
+            var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+            if (sum(v.supply) !== sum(v.demand)) return 'المسألة غير متوازنة: مجموع الطاقة لا يساوي مجموع الاحتياج.';
+            if (v.method && ['least_cost', 'nw_corner', 'manual'].indexOf(v.method) < 0) return 'method لازم يكون: least_cost / nw_corner / manual.';
+            if (v.method === 'manual') {
+                if (!Array.isArray(v.alloc) || !v.alloc.length) return 'manual يحتاج alloc.';
+                var rs = r.map(function () { return 0; }), cs = c.map(function () { return 0; });
+                for (var k = 0; k < v.alloc.length; k++) {
+                    var a = v.alloc[k];
+                    if (!a || typeof a.i !== 'number' || a.i < 0 || a.i >= r.length * c.length || typeof a.q !== 'number' || a.q < 0) return 'alloc غير صالح.';
+                    rs[Math.floor(a.i / c.length)] += a.q; cs[a.i % c.length] += a.q;
+                }
+                for (var x = 0; x < r.length; x++) if (rs[x] !== v.supply[x]) return 'alloc لا يطابق الطاقة.';
+                for (var y = 0; y < c.length; y++) if (cs[y] !== v.demand[y]) return 'alloc لا يطابق الاحتياج.';
+            }
+            return null;
+        }
+        function _vsFmt(n) { return Number(n).toLocaleString('en-US'); }
+        function _vsSolveTransport(v) {
+            var R = v.rows.length, C = v.cols.length, rs = v.supply.slice(), cd = v.demand.slice(), steps = [], tie = false, method = v.method || 'least_cost';
+            var push = function (i, q) {
+                var r = Math.floor(i / C), c = i % C;
+                steps.push({ i: i, r: r, c: c, q: q, rs: rs[r], cd: cd[c], cost: v.costs[i] });
+                rs[r] -= q; cd[c] -= q;
+                steps[steps.length - 1].rowDone = rs[r] === 0; steps[steps.length - 1].colDone = cd[c] === 0;
+            };
+            if (method === 'manual') {
+                v.alloc.forEach(function (a) { if (a.q > 0) { var r = Math.floor(a.i / C), c = a.i % C; steps.push({ i: a.i, r: r, c: c, q: a.q, rs: v.supply[r], cd: v.demand[c], cost: v.costs[a.i] }); } });
+            } else if (method === 'nw_corner') {
+                var r0 = 0, c0 = 0;
+                while (r0 < R && c0 < C) {
+                    var q0 = Math.min(rs[r0], cd[c0]);
+                    if (q0 > 0) push(r0 * C + c0, q0);
+                    if (rs[r0] === 0 && r0 < R - 1) r0++;
+                    else if (cd[c0] === 0 && c0 < C - 1) c0++;
+                    else break;
+                }
+            } else {
+                while (true) {
+                    var best = -1, bq = -1, cands = [];
+                    for (var i = 0; i < R * C; i++) {
+                        var r = Math.floor(i / C), c = i % C;
+                        if (rs[r] > 0 && cd[c] > 0) {
+                            var q = Math.min(rs[r], cd[c]);
+                            cands.push({ i: i, q: q });
+                            if (best < 0 || v.costs[i] < v.costs[best] || (v.costs[i] === v.costs[best] && q > bq)) { best = i; bq = q; }
+                        }
+                    }
+                    if (best < 0) break;
+                    if (cands.filter(function (o) { return v.costs[o.i] === v.costs[best]; }).length > 1) tie = true;
+                    push(best, bq);
+                }
+            }
+            var total = steps.reduce(function (t, st) { return t + st.q * st.cost; }, 0);
+            return { steps: steps, total: total, tie: tie, method: method };
+        }
+        function _vsCellName(v, i) {
+            if (Array.isArray(v.labels) && v.labels[i]) return String(v.labels[i]);
+            var C = v.cols.length; return v.rows[Math.floor(i / C)] + '/' + v.cols[i % C];
+        }
+        function _vsTransportSummary(v) {
+            var sol = _vsSolveTransport(v);
+            return sol.steps.map(function (st) { return _vsCellName(v, st.i) + '=' + _vsFmt(st.q); }).join(' · ') + ' | التكلفة الكلية ' + _vsFmt(sol.total);
+        }
+        function _vsResolveHl(v) {
+            var out = [];
+            (Array.isArray(v.hl) ? v.hl : []).forEach(function (h) {
+                if (typeof h === 'number') out.push(h);
+                else if (Array.isArray(v.labels)) { var k = v.labels.indexOf(String(h)); if (k >= 0) out.push(k); }
+            });
+            return out;
+        }
+
         function _vsD(i, base, step) { return 'style="animation-delay:' + ((base || 0) + i * (step || 0.15)).toFixed(2) + 's"'; }
 
-        function _vsRender(v) {
+        function _vsRender(v, opts) {
+            opts = opts || {};
             var h = '', i;
             var hl = Array.isArray(v.hl) ? v.hl : [];
             if (v.type === 'flow') {
@@ -9508,6 +9649,35 @@ html, body {
                 });
                 h += '</div>';
                 if (v.xl) h += '<div class="vs-mxl" dir="auto">' + esc(v.xl) + '</div>';
+            } else if (v.type === 'transport') {
+                var TR = v.rows.length, TC = v.cols.length, figMode = !!opts.fig;
+                var tsol = figMode ? null : _vsSolveTransport(v), qtyAt = {}, ordAt = {}, thl = _vsResolveHl(v);
+                if (tsol) tsol.steps.forEach(function (st, k) { qtyAt[st.i] = st.q; ordAt[st.i] = k + 1; });
+                var supSum = v.supply.reduce(function (a, b) { return a + b; }, 0);
+                h += '<div class="vs-tp-wrap"><table class="vs-tp' + (figMode ? ' fig' : '') + '" dir="ltr"><thead><tr><th>' + esc(v.corner || '') + '</th>' + v.cols.map(function (c) { return '<th dir="auto">' + esc(c) + '</th>'; }).join('') + '<th class="sp" dir="auto">' + esc(v.supplyLabel || 'الطاقة') + '</th></tr></thead><tbody>';
+                for (var tr = 0; tr < TR; tr++) {
+                    h += '<tr><th class="rn" dir="auto">' + esc(v.rows[tr]) + '</th>';
+                    for (var tc = 0; tc < TC; tc++) {
+                        var ti = tr * TC + tc, lbl = Array.isArray(v.labels) && v.labels[ti] ? v.labels[ti] : '';
+                        h += '<td class="c' + (qtyAt[ti] != null ? ' al' : '') + (thl.indexOf(ti) >= 0 ? ' on' : '') + '"><span class="cs">' + esc(v.costs[ti]) + '</span>' + (lbl ? '<span class="lb">' + esc(lbl) + '</span>' : '') +
+                            (qtyAt[ti] != null ? '<b class="q vs-fade" style="animation-delay:' + (ordAt[ti] * 0.6).toFixed(1) + 's">' + _vsFmt(qtyAt[ti]) + '</b><i class="od vs-fade" style="animation-delay:' + (ordAt[ti] * 0.6).toFixed(1) + 's">' + ordAt[ti] + '</i>' : '') + '</td>';
+                    }
+                    h += '<td class="sp">' + _vsFmt(v.supply[tr]) + '</td></tr>';
+                }
+                h += '<tr><th class="rn" dir="auto">' + esc(v.demandLabel || 'الاحتياج') + '</th>' + v.demand.map(function (d) { return '<td class="sp">' + _vsFmt(d) + '</td>'; }).join('') + '<td class="sp">' + _vsFmt(supSum) + '</td></tr></tbody></table></div>';
+                if (tsol) {
+                    var how = tsol.method === 'nw_corner' ? 'طريقة الركن الشمالي الغربي: نبدأ من أعلى اليسار ونشحن أكبر كمية ممكنة، ثم ننتقل خلية بخلية.'
+                        : (tsol.method === 'manual' ? 'توزيع الكميات:' : 'طريقة أقل التكاليف: نبدأ بالخلية الأقل تكلفة ونشحن أكبر كمية ممكنة، ثم ننتقل للأقل التالية.');
+                    h += '<div class="vs-notes"><div class="vs-note" ' + _vsD(0, 0.2, 0) + '>' + esc(how) + '</div>';
+                    tsol.steps.forEach(function (st, k) {
+                        var txt = (k + 1) + ') الخلية ' + _vsCellName(v, st.i) + ' (التكلفة ' + _vsFmt(st.cost) + ') ← نشحن ' + _vsFmt(st.q) + (tsol.method === 'manual' ? '' : ' = أقل من (' + _vsFmt(st.rs) + ' ، ' + _vsFmt(st.cd) + ')') +
+                            (st.rowDone ? ' · انتهت طاقة ' + v.rows[st.r] : '') + (st.colDone ? ' · تشبّعت ' + v.cols[st.c] : '');
+                        h += '<div class="vs-note" dir="auto" ' + _vsD(k, 0.6, 0.6) + '>' + esc(txt) + '</div>';
+                    });
+                    if (tsol.tie) h += '<div class="vs-note" dir="auto" style="animation-delay:' + (tsol.steps.length * 0.6 + 0.6).toFixed(1) + 's">ملاحظة: حصل تعادل في التكلفة فاخترنا الخلية الأكبر كمية.</div>';
+                    h += '</div>';
+                    h += '<div class="vs-res" style="animation-delay:' + (tsol.steps.length * 0.6 + 1).toFixed(1) + 's"><b dir="ltr">' + esc(tsol.steps.map(function (st) { return _vsFmt(st.q) + '×' + _vsFmt(st.cost); }).join(' + ')) + ' = ' + _vsFmt(tsol.total) + '</b><small>التكلفة الكلية</small></div>';
+                }
             } else if (v.type === 'join') {
                 var id = 'vsj' + Math.floor(Math.random() * 1e6), k = v.kind;
                 var fillL = (k === 'left' || k === 'full' || k === 'left_only'), fillR = (k === 'right' || k === 'full' || k === 'right_only');
@@ -9578,6 +9748,40 @@ html, body {
             ta.value = JSON.stringify(_VS_TEMPLATES[sel.value], null, 1);
             sel.value = '';
         }
+        // ═══ الشكل/الجدول المرفق بالسؤال (يظهر فوق نص السؤال من أول لحظة) ═══
+        function _renderQuestionFigure(q) {
+            var qt = document.getElementById('arena-question-text'); if (!qt || !qt.parentNode) return;
+            var fg = document.getElementById('arena-figure');
+            if (!fg) { fg = document.createElement('div'); fg.id = 'arena-figure'; fg.className = 'vs-static'; qt.parentNode.insertBefore(fg, qt); }
+            var f = (q && q.figure) ? _vsFromStore(q.figure) : null;
+            if (!f || _vsValidate(f)) { fg.style.display = 'none'; fg.innerHTML = ''; return; }
+            fg.style.display = 'block';
+            fg.innerHTML = (f.title ? '<div class="vs-ftitle" dir="auto">' + esc(f.title) + '</div>' : '') + _vsRender(f, { fig: true });
+        }
+        function _vsReadField(id) {
+            var el = document.getElementById(id); var raw = el ? el.value.trim() : '';
+            if (!raw) return { v: null };
+            var v; try { v = JSON.parse(raw); } catch (e) { return { err: 'JSON غير صالح: ' + e.message }; }
+            var err = _vsValidate(v); return err ? { err: err } : { v: v };
+        }
+        function _vsInsertFigureTemplate() {
+            var sel = document.getElementById('form-q-figure-type'), ta = document.getElementById('form-q-figure');
+            if (!sel || !sel.value || !_VS_TEMPLATES[sel.value]) return;
+            ta.value = JSON.stringify(_VS_TEMPLATES[sel.value], null, 1); sel.value = '';
+        }
+        function previewFormFigure() {
+            var r = _vsReadField('form-q-figure');
+            if (r.err) { showToast('⚠️ ' + r.err, 'error'); return; }
+            if (!r.v) { showToast('اكتب الشكل أو اختار قالب الأول.', 'error'); return; }
+            openVisualSheet(r.v);
+        }
+        function previewAiFigure(i) {
+            var r = _vsReadField('ai-fig-' + i);
+            if (r.err) { showToast('⚠️ ' + r.err, 'error'); return; }
+            if (!r.v) { showToast('الخانة فاضية.', 'error'); return; }
+            openVisualSheet(r.v);
+        }
+
         function _vsReadForm() {
             var raw = document.getElementById('form-q-visual').value.trim();
             if (!raw) return { v: null };
@@ -9621,6 +9825,18 @@ html, body {
             var done = 0, skipped = 0, failed = 0, stopReason = '', hardFails = 0;
             var setBtn = function (txt) { btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + txt; };
             try {
+                // أسئلة مسألة النقل: الشرح هو نفس الجدول بحلّه المحسوب في المتصفح، فمفيش نداء للذكاء الاصطناعي ولا استهلاك حصة
+                var directList = pending.filter(function (q) { return q.figure && q.figure.type === 'transport' && !_vsValidate(_vsFromStore(q.figure)); });
+                if (directList.length) {
+                    for (var dj = 0; dj < directList.length; dj += 400) {
+                        var dbatch = db.batch();
+                        directList.slice(dj, dj + 400).forEach(function (q) { dbatch.update(db.collection('questions').doc(q.uid), { visual: q.figure, visualAuto: true }); });
+                        await dbatch.commit();
+                    }
+                    directList.forEach(function (q) { q.visual = q.figure; q.visualAuto = true; });
+                    done += directList.length;
+                    pending = pending.filter(function (q) { return directList.indexOf(q) < 0; });
+                }
                 var idToken = await firebase.auth().currentUser.getIdToken();
                 for (var i = 0; i < pending.length && !stopReason; i += VS_AUTO_BATCH) {
                     var chunk = pending.slice(i, i + VS_AUTO_BATCH);
@@ -9634,7 +9850,7 @@ html, body {
                                 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
                                 body: JSON.stringify({
                                     subject: subject,
-                                    questions: chunk.map(function (q) { return { id: q.uid, question: q.question, options: q.options, answer: q.answer, explanation: q.explanation || '' }; })
+                                    questions: chunk.map(function (q) { return { id: q.uid, question: q.question, options: q.options, answer: q.answer, explanation: q.explanation || '', figure: q.figure ? _vsFromStore(q.figure) : undefined }; })
                                 })
                             });
                             try { body = await res.json(); } catch (e) { body = {}; }
