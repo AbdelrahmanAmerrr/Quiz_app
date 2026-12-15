@@ -2362,6 +2362,7 @@ html, body {
                             </div>
                             <textarea id="form-q-visual" dir="ltr" rows="9" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace; font-size:12px;" placeholder='{"type":"flow", ...}  — سيبه فاضي لو مفيش شرح تفصيلي'></textarea>
                         </details>
+                        <div class="admin-form-group"><input type="number" id="form-q-seconds" min="10" max="900" inputmode="numeric" placeholder="⏱️ وقت خاص بالسؤال بالثواني (اختياري، مثال: 120)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;"></div>
                         <details class="admin-form-group" style="border:1px dashed var(--border); border-radius:10px; padding:10px 12px;">
                             <summary style="cursor:pointer; font-weight:700; font-size:13.5px;">📎 شكل / جدول مرفق بالسؤال (اختياري)</summary>
                             <div style="display:flex; gap:8px; margin:10px 0;">
@@ -2639,6 +2640,23 @@ html, body {
                         <label style="font-size:12px; color:var(--text-muted);">تاريخ أول امتحان (اختياري — للعدّاد):</label>
                         <input type="date" id="season-date" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin:4px 0 10px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;">
                         <button class="btn-launch" onclick="saveSeason()"><i class="fa-solid fa-floppy-disk"></i> حفظ</button>
+                    </div>
+
+                    <!-- ⏱️ وقت الإجابة لكل مادة -->
+                    <div style="border:2px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:18px; background:var(--bg-gradient);">
+                        <h4 style="margin:0 0 6px 0;"><i class="fa-solid fa-stopwatch"></i> وقت الإجابة لكل مادة</h4>
+                        <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px; line-height:1.8;">
+                            حدّد وقت السؤال بالثواني لكل مادة (من 10 إلى 900). الفاضي = 45 ثانية. المسائل اللي فيها جدول مرفق ليها وقت منفصل، وممكن كمان تحدد وقتاً لسؤال بعينه من نموذج تعديل السؤال (بيتغلّب على الباقي).
+                        </p>
+                        <div style="display:grid; grid-template-columns:1fr 110px; gap:8px; align-items:center;">
+                            <label style="font-size:13px;">البرمجة الهيكلية</label><input type="number" id="admin-qsec-structured_programming" min="10" max="900" inputmode="numeric" placeholder="45" style="padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                            <label style="font-size:13px;">قواعد البيانات</label><input type="number" id="admin-qsec-databases" min="10" max="900" inputmode="numeric" placeholder="45" style="padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                            <label style="font-size:13px;">محاسبة شركات</label><input type="number" id="admin-qsec-corporate_accounting" min="10" max="900" inputmode="numeric" placeholder="45" style="padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                            <label style="font-size:13px;">إدارة الانتاج والعمليات</label><input type="number" id="admin-qsec-operations_management" min="10" max="900" inputmode="numeric" placeholder="45" style="padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                            <label style="font-size:13px;">انجليزي اقتصاد</label><input type="number" id="admin-qsec-economics_english" min="10" max="900" inputmode="numeric" placeholder="45" style="padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                            <label style="font-size:13px; font-weight:700;">مسائل الجداول (أي مادة)</label><input type="number" id="admin-qsec-figure" min="10" max="900" inputmode="numeric" placeholder="زي المادة" style="padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                        </div>
+                        <button class="btn-launch" style="margin-top:12px;" onclick="saveQuestionSeconds()"><i class="fa-solid fa-floppy-disk"></i> حفظ الأوقات</button>
                     </div>
 
                     <!-- أيقونات لينكات اختيارية بالهيدر (حتى 4) — الفاضي مبيظهرش -->
@@ -2964,6 +2982,17 @@ html, body {
         let timerInterval;
         const BANK_QUESTION_SECONDS = 45;   // مدة السؤال في البنك العام
         let timeRemaining = BANK_QUESTION_SECONDS;
+        // ⏱️ وقت الإجابة: الأدمن بيحدده لكل مادة (من تاب الأدوات)، ولأسئلة الجداول/المسائل، وممكن لسؤال بعينه. الافتراضي 45 ثانية
+        let questionSecondsBySubject = {};            // { subjectKey: seconds } من مستند --metadata--
+        let figureQuestionSeconds = 0;                // وقت أسئلة المسائل (اللي فيها جدول مرفق)، 0 = زي وقت المادة
+        let currentQuestionSeconds = BANK_QUESTION_SECONDS;
+        function _clampSeconds(n) { n = Math.round(Number(n)); return (isFinite(n) && n >= 10 && n <= 900) ? n : null; }
+        function getQuestionSeconds(q) {
+            return _clampSeconds(q && q.seconds)
+                || (q && q.figure ? _clampSeconds(figureQuestionSeconds) : null)
+                || _clampSeconds(questionSecondsBySubject[activeCategory])
+                || BANK_QUESTION_SECONDS;
+        }
         let hasAnsweredCurrent = false;
         let subjectCounts = {};
         // ✅ [FIX] رقم إصدار لكل مادة — يُستخدم لإبطال كاش الأسئلة عند الطلاب فور أي تعديل/حذف من الأدمن
@@ -3135,6 +3164,8 @@ html, body {
                     aiChatEnabled = data.aiChatEnabled !== false; // ✅ [جديد] نفس الفكرة لمفتاح إظهار/إخفاء شات الذكاء الاصطناعي
                     socialLinks = _parseSocialLinks(data);
                     seasonCfg = (data.season && data.season.theme) ? data.season : null;
+                    questionSecondsBySubject = (data.questionSeconds && typeof data.questionSeconds === 'object') ? data.questionSeconds : {};
+                    figureQuestionSeconds = Number(data.figureQuestionSeconds) || 0;
                     renderSeason();
                     renderHomeSocialLink();
                     _applySubjectCounts();
@@ -4028,6 +4059,7 @@ html, body {
                         explanation: d.explanation || '',
                         ...(d.visual ? { visual: d.visual } : {}),
                         ...(d.figure ? { figure: d.figure } : {}),
+                        ...(d.seconds ? { seconds: d.seconds } : {}),
                         chapter: d.chapter || null, // ✅ [جديد] null = بدون فصل، بيظهر في "كل الفصول" فقط
                         // ✅ [تحسين] عشان نقدر نديله سياق اجتماعي في شات المراجعة ("أغلب زمايلك غلطوا فيه")
                         correctCount: d.correctCount || 0,
@@ -4383,6 +4415,7 @@ html, body {
             box.innerHTML = "";
             
             clearInterval(timerInterval);
+            currentQuestionSeconds = getQuestionSeconds(activeQ);
             
             const dynamicLog = userQuizAnswersLog[qIndex];
             
@@ -4392,7 +4425,7 @@ html, body {
                 renderFrozenAnsweredQuestionUI(dynamicLog, activeQ, box);
             } else {
                 hasAnsweredCurrent = false;
-                if (!isResumedFirstLoad) { timeRemaining = BANK_QUESTION_SECONDS; }
+                if (!isResumedFirstLoad) { timeRemaining = currentQuestionSeconds; }
                 // ✅ [UX-NEW] تسجيل وقت بداية السؤال — لحساب متوسط زمن الحل لاحقاً
                 questionStartTime = Date.now();
                 updateCircularTimerUI();
@@ -4449,7 +4482,7 @@ html, body {
             const circleFill = document.getElementById('arena-circle-fill');
             // r=20 → circumference = 2π×20 ≈ 125.6 → نستخدم 126
             const C = 126;
-            const strokeOffset = C - (timeRemaining / BANK_QUESTION_SECONDS) * C;
+            const strokeOffset = C - (timeRemaining / currentQuestionSeconds) * C;
             circleFill.style.strokeDasharray  = C;
             circleFill.style.strokeDashoffset = strokeOffset;
             // ✅ [UX-NEW] تفعيل حالة التحذير البصري (نبضة حمراء) في آخر 5 ثوانٍ
@@ -5800,6 +5833,9 @@ html, body {
                     document.getElementById('season-subtitle').value = sc.subtitle || '';
                     document.getElementById('season-date').value     = sc.examDate || '';
                 }
+                const qsMap = (data.questionSeconds && typeof data.questionSeconds === 'object') ? data.questionSeconds : {};
+                Object.keys(fixedSubjects).forEach(k => { const el = document.getElementById('admin-qsec-' + k); if (el) el.value = qsMap[k] || ''; });
+                const qsFig = document.getElementById('admin-qsec-figure'); if (qsFig) qsFig.value = data.figureQuestionSeconds || '';
                 const savedLinks = _parseSocialLinks(data);
                 for (let i = 0; i < SOCIAL_LINK_SLOTS; i++) {
                     const u = document.getElementById('admin-social-url-' + i);
@@ -5984,6 +6020,25 @@ html, body {
         function renderHomeSocialLink() {
             const el = document.getElementById('header-social-link');
             if (el) el.innerHTML = socialLinksHtml();
+        }
+
+        function saveQuestionSeconds() {
+            const map = {};
+            for (const k of Object.keys(fixedSubjects)) {
+                const raw = (document.getElementById('admin-qsec-' + k).value || '').trim();
+                if (!raw) continue;
+                const n = _clampSeconds(raw);
+                if (n === null) { showToast(`❌ وقت "${fixedSubjects[k]}" لازم يكون رقم من 10 إلى 900 ثانية.`, "error"); return; }
+                map[k] = n;
+            }
+            const rawFig = (document.getElementById('admin-qsec-figure').value || '').trim();
+            let figSec = 0;
+            if (rawFig) { figSec = _clampSeconds(rawFig); if (figSec === null) { showToast("❌ وقت مسائل الجداول لازم يكون رقم من 10 إلى 900 ثانية.", "error"); return; } }
+            db.collection("questions").doc("--metadata--").set({ questionSeconds: map, figureQuestionSeconds: figSec }, { merge: true }).then(() => {
+                questionSecondsBySubject = map; figureQuestionSeconds = figSec;
+                showToast("✅ تم حفظ أوقات الإجابة");
+                logAdminAction("تحديث أوقات الإجابة", Object.keys(map).map(k => (fixedSubjects[k] || k) + ': ' + map[k]).join(' · ') + (figSec ? ' · مسائل الجداول: ' + figSec : ''));
+            }).catch(err => showToast("❌ فشل الحفظ: " + err.message, "error"));
         }
 
         function saveSocialLinks() {
@@ -8644,6 +8699,9 @@ html, body {
             if (_vsr.err) { showToast("⚠️ الشرح التفصيلي: " + _vsr.err, "error"); return; }
             const _fgr = _vsReadField('form-q-figure');
             if (_fgr.err) { showToast("⚠️ الشكل المرفق: " + _fgr.err, "error"); return; }
+            const _secRaw = (document.getElementById('form-q-seconds').value || '').trim();
+            const _secVal = _secRaw ? _clampSeconds(_secRaw) : null;
+            if (_secRaw && _secVal === null) { showToast("⚠️ وقت السؤال لازم يكون رقم من 10 إلى 900 ثانية.", "error"); return; }
 
             const payload = {
                 subject: subject,
@@ -8658,6 +8716,8 @@ html, body {
             else if (qId) payload.visual = firebase.firestore.FieldValue.delete();
             if (_fgr.v) payload.figure = _vsToStore(_fgr.v);
             else if (qId) payload.figure = firebase.firestore.FieldValue.delete();
+            if (_secVal) payload.seconds = _secVal;
+            else if (qId) payload.seconds = firebase.firestore.FieldValue.delete();
 
             if (qId) {
                 // تعديل: إيجاد السؤال القديم في الكاش لتحديث العداد إن تغيرت المادة
@@ -8742,6 +8802,7 @@ html, body {
             document.getElementById('form-q-exp').value = q.explanation || "";
             document.getElementById('form-q-visual').value = q.visual ? JSON.stringify(_vsFromStore(q.visual), null, 1) : "";
             document.getElementById('form-q-figure').value = q.figure ? JSON.stringify(_vsFromStore(q.figure), null, 1) : "";
+            document.getElementById('form-q-seconds').value = q.seconds || "";
             document.getElementById('btn-cancel-edit').style.display = "block";
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -8784,6 +8845,7 @@ html, body {
             document.getElementById('form-q-exp').value = "";
             document.getElementById('form-q-visual').value = "";
             document.getElementById('form-q-figure').value = "";
+            document.getElementById('form-q-seconds').value = "";
             const chapterSel = document.getElementById('form-q-chapter');
             if (chapterSel) chapterSel.value = "";
             document.getElementById('btn-cancel-edit').style.display = "none";
@@ -9366,7 +9428,7 @@ html, body {
             if (!nums(v.supply, r.length) || !nums(v.demand, c.length)) return 'supply وdemand لازم تكون أرقام بعدد الصفوف والأعمدة.';
             var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
             if (sum(v.supply) !== sum(v.demand)) return 'المسألة غير متوازنة: مجموع الطاقة لا يساوي مجموع الاحتياج.';
-            if (v.method && ['least_cost', 'nw_corner', 'manual'].indexOf(v.method) < 0) return 'method لازم يكون: least_cost / nw_corner / manual.';
+            if (v.method && ['least_cost', 'nw_corner', 'vogel', 'manual'].indexOf(v.method) < 0) return 'method لازم يكون: least_cost / nw_corner / vogel / manual.';
             if (v.method === 'manual') {
                 if (!Array.isArray(v.alloc) || !v.alloc.length) return 'manual يحتاج alloc.';
                 var rs = r.map(function () { return 0; }), cs = c.map(function () { return 0; });
@@ -9400,6 +9462,57 @@ html, body {
                     else if (cd[c0] === 0 && c0 < C - 1) c0++;
                     else break;
                 }
+            } else if (method === 'vogel') {
+                // طريقة فوجل (VAM): عقوبة كل صف/عمود = الفرق بين أقل تكلفتين متاحتين، ونشحن في أقل خلية بأعلى خط عقوبة
+                var pickMin = function (cells) { // أقل تكلفة؛ التعادل لأكبر كمية ثم الأقل ترتيباً
+                    var b = -1, bq3 = -1;
+                    cells.forEach(function (i) {
+                        var rr = Math.floor(i / C), cc = i % C, qq = Math.min(rs[rr], cd[cc]);
+                        if (b < 0 || v.costs[i] < v.costs[b] || (v.costs[i] === v.costs[b] && qq > bq3)) { b = i; bq3 = qq; }
+                    });
+                    return { i: b, q: bq3 };
+                };
+                var vguard = 0;
+                while (vguard++ < 60) {
+                    var aR = [], aC = [], x1, y1;
+                    for (x1 = 0; x1 < R; x1++) if (rs[x1] > 0) aR.push(x1);
+                    for (y1 = 0; y1 < C; y1++) if (cd[y1] > 0) aC.push(y1);
+                    if (!aR.length || !aC.length) break;
+                    if (aR.length === 1 || aC.length === 1) { // باقي خط واحد: نوزّع الباقي بالأرخص
+                        var rest = []; aR.forEach(function (rr) { aC.forEach(function (cc) { rest.push(rr * C + cc); }); });
+                        while (true) {
+                            var avail = rest.filter(function (i) { return rs[Math.floor(i / C)] > 0 && cd[i % C] > 0; });
+                            if (!avail.length) break;
+                            var pk = pickMin(avail); push(pk.i, pk.q); steps[steps.length - 1].last = true;
+                        }
+                        break;
+                    }
+                    var lines = [], penR = [], penC = [];
+                    aR.forEach(function (rr) {
+                        var cs = aC.map(function (cc) { return rr * C + cc; });
+                        var sr = cs.map(function (i) { return v.costs[i]; }).sort(function (a, b) { return a - b; });
+                        var pr = sr[1] - sr[0], pk2 = pickMin(cs);
+                        penR.push(v.rows[rr] + '=' + pr);
+                        lines.push({ kind: 'r', idx: rr, pen: pr, min: v.costs[pk2.i], cell: pk2.i, q: pk2.q });
+                    });
+                    aC.forEach(function (cc) {
+                        var cs = aR.map(function (rr) { return rr * C + cc; });
+                        var sc = cs.map(function (i) { return v.costs[i]; }).sort(function (a, b) { return a - b; });
+                        var pc = sc[1] - sc[0], pk3 = pickMin(cs);
+                        penC.push(v.cols[cc] + '=' + pc);
+                        lines.push({ kind: 'c', idx: cc, pen: pc, min: v.costs[pk3.i], cell: pk3.i, q: pk3.q });
+                    });
+                    var maxPen = Math.max.apply(null, lines.map(function (l) { return l.pen; }));
+                    var top = lines.filter(function (l) { return l.pen === maxPen; });
+                    if (top.length > 1) tie = true;
+                    // عند تعادل العقوبات: الخط الأقل تكلفة، ثم الأكبر كمية، ثم الصفوف قبل الأعمدة
+                    top.sort(function (a, b) { return a.min - b.min || b.q - a.q || (a.kind === b.kind ? a.idx - b.idx : (a.kind === 'r' ? -1 : 1)); });
+                    var ch = top[0];
+                    push(ch.cell, ch.q);
+                    var stv = steps[steps.length - 1];
+                    stv.pen = ch.pen; stv.line = ch.kind === 'r' ? v.rows[ch.idx] : v.cols[ch.idx];
+                    stv.penText = 'العقوبات — الصفوف: ' + penR.join(' · ') + ' | الأعمدة: ' + penC.join(' · ');
+                }
             } else {
                 while (true) {
                     var best = -1, bq = -1, cands = [];
@@ -9425,7 +9538,7 @@ html, body {
         }
         function _vsTransportSummary(v) {
             var sol = _vsSolveTransport(v);
-            return sol.steps.map(function (st) { return _vsCellName(v, st.i) + '=' + _vsFmt(st.q); }).join(' · ') + ' | التكلفة الكلية ' + _vsFmt(sol.total);
+            return sol.steps.map(function (st) { return _vsCellName(v, st.i) + '=' + _vsFmt(st.q); }).join(' · ') + ' | التكلفة الكلية ' + _vsFmt(sol.total) + (sol.tie ? ' | ⚠️ حصل تعادل: راجع الحل مع طريقة المحاضر' : '');
         }
         function _vsResolveHl(v) {
             var out = [];
@@ -9667,14 +9780,17 @@ html, body {
                 h += '<tr><th class="rn" dir="auto">' + esc(v.demandLabel || 'الاحتياج') + '</th>' + v.demand.map(function (d) { return '<td class="sp">' + _vsFmt(d) + '</td>'; }).join('') + '<td class="sp">' + _vsFmt(supSum) + '</td></tr></tbody></table></div>';
                 if (tsol) {
                     var how = tsol.method === 'nw_corner' ? 'طريقة الركن الشمالي الغربي: نبدأ من أعلى اليسار ونشحن أكبر كمية ممكنة، ثم ننتقل خلية بخلية.'
-                        : (tsol.method === 'manual' ? 'توزيع الكميات:' : 'طريقة أقل التكاليف: نبدأ بالخلية الأقل تكلفة ونشحن أكبر كمية ممكنة، ثم ننتقل للأقل التالية.');
+                        : (tsol.method === 'vogel' ? 'طريقة فوجل (VAM): نحسب العقوبة (الفرق بين أقل تكلفتين) لكل صف وعمود، ونختار الأعلى عقوبة، ونشحن في أقل خلية فيه، ونكرر.'
+                        : (tsol.method === 'manual' ? 'توزيع الكميات:' : 'طريقة أقل التكاليف: نبدأ بالخلية الأقل تكلفة ونشحن أكبر كمية ممكنة، ثم ننتقل للأقل التالية.'));
                     h += '<div class="vs-notes"><div class="vs-note" ' + _vsD(0, 0.2, 0) + '>' + esc(how) + '</div>';
                     tsol.steps.forEach(function (st, k) {
-                        var txt = (k + 1) + ') الخلية ' + _vsCellName(v, st.i) + ' (التكلفة ' + _vsFmt(st.cost) + ') ← نشحن ' + _vsFmt(st.q) + (tsol.method === 'manual' ? '' : ' = أقل من (' + _vsFmt(st.rs) + ' ، ' + _vsFmt(st.cd) + ')') +
-                            (st.rowDone ? ' · انتهت طاقة ' + v.rows[st.r] : '') + (st.colDone ? ' · تشبّعت ' + v.cols[st.c] : '');
-                        h += '<div class="vs-note" dir="auto" ' + _vsD(k, 0.6, 0.6) + '>' + esc(txt) + '</div>';
+                        var txt, flags = (st.rowDone ? ' · انتهت طاقة ' + v.rows[st.r] : '') + (st.colDone ? ' · تشبّعت ' + v.cols[st.c] : '');
+                        if (tsol.method === 'vogel' && st.last) txt = (k + 1) + ') باقي خط واحد فقط: نشحن ' + _vsFmt(st.q) + ' في الخلية ' + _vsCellName(v, st.i) + ' (التكلفة ' + _vsFmt(st.cost) + ')';
+                        else if (tsol.method === 'vogel') txt = (k + 1) + ') أعلى عقوبة = ' + _vsFmt(st.pen) + ' في ' + st.line + ' ← أقل تكلفة فيه الخلية ' + _vsCellName(v, st.i) + ' (' + _vsFmt(st.cost) + ') ← نشحن ' + _vsFmt(st.q) + ' = أقل من (' + _vsFmt(st.rs) + ' ، ' + _vsFmt(st.cd) + ')' + flags;
+                        else txt = (k + 1) + ') الخلية ' + _vsCellName(v, st.i) + ' (التكلفة ' + _vsFmt(st.cost) + ') ← نشحن ' + _vsFmt(st.q) + (tsol.method === 'manual' ? '' : ' = أقل من (' + _vsFmt(st.rs) + ' ، ' + _vsFmt(st.cd) + ')') + flags;
+                        h += '<div class="vs-note" dir="auto" ' + _vsD(k, 0.6, 0.6) + '>' + esc(txt) + (st.penText ? '<div dir="auto" style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">' + esc(st.penText) + '</div>' : '') + '</div>';
                     });
-                    if (tsol.tie) h += '<div class="vs-note" dir="auto" style="animation-delay:' + (tsol.steps.length * 0.6 + 0.6).toFixed(1) + 's">ملاحظة: حصل تعادل في التكلفة فاخترنا الخلية الأكبر كمية.</div>';
+                    if (tsol.tie) h += '<div class="vs-note" dir="auto" style="animation-delay:' + (tsol.steps.length * 0.6 + 0.6).toFixed(1) + 's">' + (tsol.method === 'vogel' ? 'ملاحظة: حصل تعادل في العقوبات فاخترنا الخط اللي فيه أقل تكلفة.' : 'ملاحظة: حصل تعادل في التكلفة فاخترنا الخلية الأكبر كمية.') + '</div>';
                     h += '</div>';
                     h += '<div class="vs-res" style="animation-delay:' + (tsol.steps.length * 0.6 + 1).toFixed(1) + 's"><b dir="ltr">' + esc(tsol.steps.map(function (st) { return _vsFmt(st.q) + '×' + _vsFmt(st.cost); }).join(' + ')) + ' = ' + _vsFmt(tsol.total) + '</b><small>التكلفة الكلية</small></div>';
                 }
