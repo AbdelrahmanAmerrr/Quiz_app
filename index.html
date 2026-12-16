@@ -3792,6 +3792,7 @@ html, body {
             if (startReminderShown || !c || (!text && !url)) { startQuizArena(); return; }
             startReminderShown = true;
             const old = document.getElementById('start-reminder-overlay'); if (old) old.remove();
+            const isWa = /(^|\.)whatsapp\.com\/|(^|\/\/)wa\.me\//i.test(url);
             const ov = document.createElement('div');
             ov.id = 'start-reminder-overlay';
             ov.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; padding:18px;';
@@ -3799,8 +3800,10 @@ html, body {
                 <div style="background:var(--card-bg); color:var(--text-main); border-radius:16px; padding:20px 18px; width:100%; max-width:380px; box-shadow:0 12px 40px rgba(0,0,0,0.35); text-align:center;">
                     <div style="font-size:34px; margin-bottom:6px;">📢</div>
                     ${text ? `<div style="font-size:14.5px; line-height:1.9; white-space:pre-wrap; word-break:break-word; margin-bottom:16px;">${esc(text)}</div>` : ''}
-                    ${url ? `<button type="button" id="sr-link-btn" class="btn-launch" style="margin-bottom:10px;"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(c.label || 'ادخل الجروب')}</button>` : ''}
-                    <button type="button" id="sr-go-btn" style="width:100%; padding:12px; border-radius:10px; border:1.5px solid var(--border); background:transparent; color:var(--text-main); font-size:14px; font-weight:700; cursor:pointer;">لا أريد، ابدأ الامتحان</button>
+                    <div style="display:flex; gap:10px; align-items:stretch;">
+                        ${url ? `<button type="button" id="sr-link-btn" class="btn-launch" style="flex:1; width:auto; margin:0; padding:12px 8px; display:flex; align-items:center; justify-content:center; gap:8px; ${isWa ? 'background:linear-gradient(135deg,#25D366,#128C7E); color:#fff;' : ''}"><i class="${isWa ? 'fa-brands fa-whatsapp' : 'fa-solid fa-arrow-up-right-from-square'}" style="font-size:${isWa ? '22px' : '16px'};"></i> <span>${esc(c.label || 'الجروب')}</span></button>` : ''}
+                        <button type="button" id="sr-go-btn" style="flex:1; padding:12px 8px; border-radius:10px; border:1.5px solid var(--border); background:transparent; color:var(--text-main); font-size:14px; font-weight:700; cursor:pointer;">${url ? 'لا أريد' : 'ابدأ الامتحان'}</button>
+                    </div>
                 </div>`;
             document.body.appendChild(ov);
             const goBtn = ov.querySelector('#sr-go-btn');
@@ -3808,7 +3811,7 @@ html, body {
             const linkBtn = ov.querySelector('#sr-link-btn');
             if (linkBtn) linkBtn.onclick = () => {
                 window.open(url, '_blank', 'noopener');
-                goBtn.textContent = 'تمام، ابدأ الامتحان'; // الامتحان ما بيبدأش لحد ما يرجع ويدوس بنفسه
+                goBtn.textContent = 'ابدأ الامتحان'; // الامتحان ما بيبدأش لحد ما يرجع ويدوس بنفسه
             };
         }
 
