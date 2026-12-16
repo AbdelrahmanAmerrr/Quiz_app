@@ -1445,7 +1445,8 @@ html, body {
         .vs-tp.fig .cs { position:static; display:inline-block; font-size:15px; padding:2px 9px; }
         .vs-tp.fig .lb { position:static; display:block; margin-top:3px; }
         .vs-ftitle { font-weight:800; font-size:14px; text-align:center; margin:0 0 8px; }
-        #arena-figure { margin:0 0 14px; }
+        #arena-figure, #quiz-arena-figure { margin:0 0 14px; }
+        .review-fig { margin:8px 0 10px; }
         .vs-static *, .vs-static { animation:none !important; }
         .vs-static .vs-pop, .vs-static .vs-fade, .vs-static .vs-chip, .vs-static .vs-row, .vs-static .vs-cell, .vs-static .vs-table tr, .vs-static .vs-card { opacity:1 !important; }
         .vs-static .vs-draw { stroke-dashoffset:0 !important; }
@@ -1572,7 +1573,7 @@ html, body {
                         <div id="home-quizzes-list" style="display:flex; flex-direction:column; gap:10px;"></div>
                     </div>
 
-                    <h3 style="margin-top:25px;"><i class="fa-solid fa-book"></i> اختر المادة الدراسية لتحدي بنك الأسئلة المحدث:</h3>
+                    <h3 style="margin-top:25px;"><i class="fa-solid fa-book"></i> اختر المادة الدراسية لتحدي بنك الأسئلة:</h3>
                     <div class="subject-grid" id="subjects-container"></div>
 
                     <div style="margin-top: 25px; border-top: 2px dashed var(--border); padding-top: 15px;">
@@ -1585,8 +1586,8 @@ html, body {
                                 <i class="fa-solid fa-rotate-right"></i> استئناف من حيث توقفت
                             </button>
                         </div>
-                        <button class="btn-launch" id="btn-start-quiz" onclick="startQuizArena()">
-                            <i class="fa-solid fa-play"></i> بدء التحدي الآن
+                        <button class="btn-launch" id="btn-start-quiz" onclick="onStartExamClick()">
+                            <i class="fa-solid fa-play"></i> بدء الامتحان
                         </button>
                     </div>
                 </div>
@@ -2659,6 +2660,18 @@ html, body {
                         <button class="btn-launch" style="margin-top:12px;" onclick="saveQuestionSeconds()"><i class="fa-solid fa-floppy-disk"></i> حفظ الأوقات</button>
                     </div>
 
+                    <!-- 📢 رسالة التذكير قبل بدء الامتحان -->
+                    <div style="border:2px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:18px; background:var(--bg-gradient);">
+                        <h4 style="margin:0 0 6px 0;"><i class="fa-solid fa-bullhorn"></i> رسالة قبل بدء الامتحان</h4>
+                        <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px; line-height:1.8;">
+                            بتظهر للطالب لما يدوس "بدء الامتحان" (مرة كل فتح للمنصة). فيها زرارين: واحد بيفتح اللينك اللي تحطه، وواحد "لا أريد" بيكمّل للامتحان. سيب الرسالة واللينك فاضيين لو عايز توقفها.
+                        </p>
+                        <textarea id="admin-sr-text" rows="4" maxlength="600" placeholder="اكتب رسالتك هنا..." style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); margin-bottom:8px; font-family:inherit; resize:vertical;"></textarea>
+                        <input type="text" id="admin-sr-url" dir="ltr" placeholder="https://... لينك الجروب" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); margin-bottom:8px;">
+                        <input type="text" id="admin-sr-label" maxlength="30" placeholder="اسم زرار اللينك (الافتراضي: ادخل الجروب)" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                        <button class="btn-launch" style="margin-top:12px;" onclick="saveStartReminder()"><i class="fa-solid fa-floppy-disk"></i> حفظ الرسالة</button>
+                    </div>
+
                     <!-- أيقونات لينكات اختيارية بالهيدر (حتى 4) — الفاضي مبيظهرش -->
                     <div style="border:2px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:18px; background:var(--bg-gradient);">
                         <h4 style="margin:0 0 6px 0;"><i class="fa-solid fa-link"></i> أيقونات اللينكات بالأعلى</h4>
@@ -3166,6 +3179,7 @@ html, body {
                     seasonCfg = (data.season && data.season.theme) ? data.season : null;
                     questionSecondsBySubject = (data.questionSeconds && typeof data.questionSeconds === 'object') ? data.questionSeconds : {};
                     figureQuestionSeconds = Number(data.figureQuestionSeconds) || 0;
+                    startReminderCfg = (data.startReminder && typeof data.startReminder === 'object') ? data.startReminder : null;
                     renderSeason();
                     renderHomeSocialLink();
                     _applySubjectCounts();
@@ -3767,6 +3781,37 @@ html, body {
         let pendingQuestions = [];
         let pendingQuestionsAll = []; // ✅ [جديد] النسخة الكاملة قبل فلترة الفصل — نرجعلها لو الطالب غيّر اختياره
 
+        // ═══ رسالة التذكير قبل بدء الامتحان (نص + لينك من الأدمن) — بتظهر مرة واحدة كل فتح للمنصة ═══
+        let startReminderCfg = null;       // { text, url, label } من مستند --metadata--
+        let startReminderShown = false;
+        function _safeHttpUrl(u) { u = String(u || '').trim(); return /^https?:\/\/\S+$/i.test(u) ? u : ''; }
+        function onStartExamClick() {
+            const c = startReminderCfg;
+            const url = c ? _safeHttpUrl(c.url) : '';
+            const text = c ? String(c.text || '').trim() : '';
+            if (startReminderShown || !c || (!text && !url)) { startQuizArena(); return; }
+            startReminderShown = true;
+            const old = document.getElementById('start-reminder-overlay'); if (old) old.remove();
+            const ov = document.createElement('div');
+            ov.id = 'start-reminder-overlay';
+            ov.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; padding:18px;';
+            ov.innerHTML = `
+                <div style="background:var(--card-bg); color:var(--text-main); border-radius:16px; padding:20px 18px; width:100%; max-width:380px; box-shadow:0 12px 40px rgba(0,0,0,0.35); text-align:center;">
+                    <div style="font-size:34px; margin-bottom:6px;">📢</div>
+                    ${text ? `<div style="font-size:14.5px; line-height:1.9; white-space:pre-wrap; word-break:break-word; margin-bottom:16px;">${esc(text)}</div>` : ''}
+                    ${url ? `<button type="button" id="sr-link-btn" class="btn-launch" style="margin-bottom:10px;"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(c.label || 'ادخل الجروب')}</button>` : ''}
+                    <button type="button" id="sr-go-btn" style="width:100%; padding:12px; border-radius:10px; border:1.5px solid var(--border); background:transparent; color:var(--text-main); font-size:14px; font-weight:700; cursor:pointer;">لا أريد، ابدأ الامتحان</button>
+                </div>`;
+            document.body.appendChild(ov);
+            const goBtn = ov.querySelector('#sr-go-btn');
+            goBtn.onclick = () => { ov.remove(); startQuizArena(); };
+            const linkBtn = ov.querySelector('#sr-link-btn');
+            if (linkBtn) linkBtn.onclick = () => {
+                window.open(url, '_blank', 'noopener');
+                goBtn.textContent = 'تمام، ابدأ الامتحان'; // الامتحان ما بيبدأش لحد ما يرجع ويدوس بنفسه
+            };
+        }
+
         function startQuizArena() {
             const startBtn = document.getElementById('btn-start-quiz');
             startBtn.disabled = true;
@@ -3790,7 +3835,7 @@ html, body {
 
             function _onQuestionsLoaded(questions) {
                 startBtn.disabled = false;
-                startBtn.innerHTML = `<i class="fa-solid fa-play"></i> بدء التحدي الآن`;
+                startBtn.innerHTML = `<i class="fa-solid fa-play"></i> بدء الامتحان`;
 
                 if (!questions || questions.length === 0) {
                     showToast("لا توجد أسئلة مضافة في هذه المادة حالياً.", "error");
@@ -3848,7 +3893,7 @@ html, body {
                 _onQuestionsLoaded(questions);
             }).catch(err => {
                 startBtn.disabled = false;
-                startBtn.innerHTML = `<i class="fa-solid fa-play"></i> بدء التحدي الآن`;
+                startBtn.innerHTML = `<i class="fa-solid fa-play"></i> بدء الامتحان`;
                 showToast("تعذّر تحميل الأسئلة، يرجى التحقق من اتصالك بالإنترنت.", "error");
             });
         }
@@ -4506,7 +4551,7 @@ html, body {
 
             // ✅ [UX-NEW] حساب زمن حل هذا السؤال بالثواني (محدود بـ 45 ثانية كحد أقصى للمؤقت)
             const timeSpentSec = questionStartTime > 0
-                ? Math.min(30, Math.max(0, Math.round((Date.now() - questionStartTime) / 1000)))
+                ? Math.min(currentQuestionSeconds || 45, Math.max(0, Math.round((Date.now() - questionStartTime) / 1000)))
                 : null;
 
             userQuizAnswersLog[qIndex] = {
@@ -4515,7 +4560,8 @@ html, body {
                 correctAnswer: cleanAnswer,
                 isCorrect: isCorrect,
                 explanation: questionObj.explanation,
-                timeSpentSec: timeSpentSec
+                timeSpentSec: timeSpentSec,
+                allowedSec: currentQuestionSeconds
             };
 
             // ✅ [OPT-15] تجميع الإحصائيات محلياً — ترسل دفعة batch واحدة عند انتهاء الاختبار
@@ -4992,8 +5038,9 @@ html, body {
                         <span style="font-size:11px;color:${log.isCorrect ? 'var(--success)' : 'var(--danger)'};font-weight:700;">
                             ${log.isCorrect ? '✅ صحيح' : '❌ خطأ'}
                         </span>
-                        ${typeof log.timeSpentSec === 'number' ? `<span style="font-size:11px;color:var(--text-muted);font-weight:600;"><i class="fa-solid fa-stopwatch"></i> ${log.timeSpentSec} ث</span>` : ''}
+                        ${typeof log.timeSpentSec === 'number' ? `<span style="font-size:11px;color:var(--text-muted);font-weight:600;"><i class="fa-solid fa-stopwatch"></i> ${log.timeSpentSec}${typeof log.allowedSec === 'number' ? ' / ' + log.allowedSec : ''} ث</span>` : ''}
                     </div>
+                    ${_figureHtml(currentQuestions[i])}
                     <strong style="font-size:14px;">س${i+1}: ${log.question}</strong>
                     <p style="margin:6px 0 3px 0; font-size:13px;">
                         إجابتك: <span style="color:${log.isCorrect ? 'var(--success)' : 'var(--danger)'}; font-weight:600;">
@@ -5836,6 +5883,10 @@ html, body {
                 const qsMap = (data.questionSeconds && typeof data.questionSeconds === 'object') ? data.questionSeconds : {};
                 Object.keys(fixedSubjects).forEach(k => { const el = document.getElementById('admin-qsec-' + k); if (el) el.value = qsMap[k] || ''; });
                 const qsFig = document.getElementById('admin-qsec-figure'); if (qsFig) qsFig.value = data.figureQuestionSeconds || '';
+                const sr = (data.startReminder && typeof data.startReminder === 'object') ? data.startReminder : {};
+                const srT = document.getElementById('admin-sr-text'); if (srT) srT.value = sr.text || '';
+                const srU = document.getElementById('admin-sr-url'); if (srU) srU.value = sr.url || '';
+                const srL = document.getElementById('admin-sr-label'); if (srL) srL.value = sr.label || '';
                 const savedLinks = _parseSocialLinks(data);
                 for (let i = 0; i < SOCIAL_LINK_SLOTS; i++) {
                     const u = document.getElementById('admin-social-url-' + i);
@@ -6038,6 +6089,20 @@ html, body {
                 questionSecondsBySubject = map; figureQuestionSeconds = figSec;
                 showToast("✅ تم حفظ أوقات الإجابة");
                 logAdminAction("تحديث أوقات الإجابة", Object.keys(map).map(k => (fixedSubjects[k] || k) + ': ' + map[k]).join(' · ') + (figSec ? ' · مسائل الجداول: ' + figSec : ''));
+            }).catch(err => showToast("❌ فشل الحفظ: " + err.message, "error"));
+        }
+
+        function saveStartReminder() {
+            const text  = (document.getElementById('admin-sr-text').value || '').trim();
+            const rawUrl = (document.getElementById('admin-sr-url').value || '').trim();
+            const label = (document.getElementById('admin-sr-label').value || '').trim();
+            const url = rawUrl ? _safeHttpUrl(rawUrl) : '';
+            if (rawUrl && !url) { showToast("❌ اللينك لازم يبدأ بـ https://", "error"); return; }
+            const cfg = (text || url) ? { text, url, label } : null;
+            db.collection("questions").doc("--metadata--").set({ startReminder: cfg || firebase.firestore.FieldValue.delete() }, { merge: true }).then(() => {
+                startReminderCfg = cfg; startReminderShown = false;
+                showToast(cfg ? "✅ تم حفظ الرسالة" : "✅ تم إيقاف الرسالة");
+                logAdminAction("تحديث رسالة بدء الامتحان", cfg ? (url || 'نص فقط') : 'إيقاف');
             }).catch(err => showToast("❌ فشل الحفظ: " + err.message, "error"));
         }
 
@@ -7197,7 +7262,10 @@ html, body {
                     if (!questionText || options.length < 2 || !answer) return;
                     if (!options.includes(answer)) { skippedMismatch++; return; }
 
-                    quizBuilderQuestions.push({ question: questionText, options, answer, explanation });
+                    let qFig = null;
+                    const qFigEl = document.getElementById(`ai-fig-${i}`);
+                    if (qFigEl && qFigEl.value.trim()) { try { const fv = JSON.parse(qFigEl.value); if (!_vsValidate(fv)) qFig = fv; } catch (e) { /* JSON غير صالح: بيتجاهل */ } }
+                    quizBuilderQuestions.push({ question: questionText, options, answer, explanation, ...(qFig ? { figure: _vsToStore(qFig) } : {}) });
                     addedCount++;
                 });
 
@@ -7626,7 +7694,9 @@ html, body {
                 question: q.question,
                 options: q.options || [],
                 answer: q.answer,
-                explanation: q.explanation || ''
+                explanation: q.explanation || '',
+                ...(q.figure ? { figure: q.figure } : {}),
+                ...(q.seconds ? { seconds: q.seconds } : {})
             });
             renderQuizBuilderQuestionsList();
             showToast("✅ اتضاف للكويز");
@@ -7719,7 +7789,7 @@ html, body {
                 listEl.innerHTML = quizBuilderQuestions.map((q, i) => `
                     <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
                         <div style="display:flex; align-items:center; gap:8px; padding:7px 9px; font-size:12.5px; cursor:pointer;" onclick="toggleQuizBuilderQuestionDetails(${i})">
-                            <span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1}. ${esc(q.question)}</span>
+                            <span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1}. ${q.figure ? '📎 ' : ''}${esc(q.question)}</span>
                             <i class="fa-solid fa-chevron-down" id="quiz-qb-chevron-${i}" style="transition:transform .2s; color:var(--text-muted); font-size:11px; flex-shrink:0;"></i>
                             <button onclick="event.stopPropagation(); removeQuizBuilderQuestion(${i})" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:13px; flex-shrink:0;" title="إزالة"><i class="fa-solid fa-trash"></i></button>
                         </div>
@@ -9008,10 +9078,19 @@ html, body {
         const QUIZ_QUESTION_SECONDS = 45;
         let quizTimerInterval = null;
         let quizTimeRemaining = QUIZ_QUESTION_SECONDS;
+        let quizCurrentSeconds = QUIZ_QUESTION_SECONDS;
+        // نفس أولوية البنك العادي: وقت السؤال ← وقت مسائل الجداول ← وقت المادة ← 45
+        function getQuizQuestionSeconds(q) {
+            return _clampSeconds(q && q.seconds)
+                || (q && q.figure ? _clampSeconds(figureQuestionSeconds) : null)
+                || _clampSeconds(questionSecondsBySubject[activeQuizData && activeQuizData.subject])
+                || QUIZ_QUESTION_SECONDS;
+        }
 
         function startQuizTimer() {
             clearInterval(quizTimerInterval);
-            quizTimeRemaining = QUIZ_QUESTION_SECONDS;
+            quizCurrentSeconds = getQuizQuestionSeconds(quizArenaQuestions[quizArenaIndex]);
+            quizTimeRemaining = quizCurrentSeconds;
             updateQuizTimerUI();
             quizTimerInterval = setInterval(() => {
                 quizTimeRemaining--;
@@ -9035,7 +9114,7 @@ html, body {
             if (circleFill) {
                 const C = 126; // محيط دائرة نصف قطرها 20 (زي مؤقت الامتحان الأساسي)
                 circleFill.style.strokeDasharray = C;
-                circleFill.style.strokeDashoffset = C - (quizTimeRemaining / QUIZ_QUESTION_SECONDS) * C;
+                circleFill.style.strokeDashoffset = C - (quizTimeRemaining / quizCurrentSeconds) * C;
             }
             const timerBox = document.getElementById('quiz-circular-timer');
             if (timerBox) timerBox.classList.toggle('quiz-timer-urgent', quizTimeRemaining <= 5 && quizTimeRemaining > 0);
@@ -9046,6 +9125,7 @@ html, body {
             document.getElementById('quiz-arena-counter').innerText = `السؤال ${quizArenaIndex + 1} من ${quizArenaQuestions.length}`;
             document.getElementById('quiz-arena-progress-fill').style.width = `${(quizArenaIndex / quizArenaQuestions.length) * 100}%`;
             document.getElementById('quiz-arena-question-text').innerText = q.question;
+            _renderQuestionFigure(q, 'quiz-arena-question-text', 'quiz-arena-figure');
 
             const box = document.getElementById('quiz-arena-options-box');
             box.innerHTML = '';
@@ -9270,6 +9350,7 @@ html, body {
                             <div style="display:flex; gap:8px; align-items:flex-start;">
                                 <span style="font-size:15px;">${statusIcon}</span>
                                 <div style="flex:1; min-width:0;">
+                                    ${_figureHtml(q)}
                                     <div style="font-size:13px; font-weight:bold; margin-bottom:5px;">${i + 1}. ${esc(q.question)}</div>
                                     ${!correct ? `<div style="font-size:12px; color:var(--danger);">إجابتك: ${answered ? esc(String(ans)) : 'بدون إجابة (انتهى الوقت)'}</div>` : ''}
                                     <div style="font-size:12px; color:var(--success);">الإجابة الصحيحة: ${esc(String(q.answer))}</div>
@@ -9865,14 +9946,23 @@ html, body {
             sel.value = '';
         }
         // ═══ الشكل/الجدول المرفق بالسؤال (يظهر فوق نص السؤال من أول لحظة) ═══
-        function _renderQuestionFigure(q) {
-            var qt = document.getElementById('arena-question-text'); if (!qt || !qt.parentNode) return;
-            var fg = document.getElementById('arena-figure');
-            if (!fg) { fg = document.createElement('div'); fg.id = 'arena-figure'; fg.className = 'vs-static'; qt.parentNode.insertBefore(fg, qt); }
+        function _renderQuestionFigure(q, textId, figId) {
+            textId = textId || 'arena-question-text'; figId = figId || 'arena-figure';
+            var qt = document.getElementById(textId); if (!qt || !qt.parentNode) return;
+            var fg = document.getElementById(figId);
+            if (!fg) { fg = document.createElement('div'); fg.id = figId; fg.className = 'vs-static'; qt.parentNode.insertBefore(fg, qt); }
             var f = (q && q.figure) ? _vsFromStore(q.figure) : null;
             if (!f || _vsValidate(f)) { fg.style.display = 'none'; fg.innerHTML = ''; return; }
             fg.style.display = 'block';
             fg.innerHTML = (f.title ? '<div class="vs-ftitle" dir="auto">' + esc(f.title) + '</div>' : '') + _vsRender(f, { fig: true });
+        }
+        // نفس الشكل المرفق بس كنص HTML جاهز — لشاشات المراجعة (بدون حل، نفس ما الطالب شافه في السؤال)
+        function _figureHtml(q) {
+            try {
+                var f = (q && q.figure) ? _vsFromStore(q.figure) : null;
+                if (!f || _vsValidate(f)) return '';
+                return '<div class="vs-static review-fig">' + (f.title ? '<div class="vs-ftitle" dir="auto">' + esc(f.title) + '</div>' : '') + _vsRender(f, { fig: true }) + '</div>';
+            } catch (e) { return ''; }
         }
         function _vsReadField(id) {
             var el = document.getElementById(id); var raw = el ? el.value.trim() : '';
