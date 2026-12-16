@@ -3810,7 +3810,9 @@ html, body {
             goBtn.onclick = () => { ov.remove(); startQuizArena(); };
             const linkBtn = ov.querySelector('#sr-link-btn');
             if (linkBtn) linkBtn.onclick = () => {
-                window.open(url, '_blank', 'noopener');
+                // بنفتح اللينك في نفس التبويب: فتح تبويب جديد (_blank) على سفاري الآيفون بيسيب تبويب فاضي about:blank بعد الرجوع من واتساب
+                goBtn.textContent = 'ابدأ الامتحان';
+                window.location.href = url;
                 goBtn.textContent = 'ابدأ الامتحان'; // الامتحان ما بيبدأش لحد ما يرجع ويدوس بنفسه
             };
         }
