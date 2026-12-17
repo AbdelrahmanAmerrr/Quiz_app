@@ -1447,6 +1447,16 @@ html, body {
         .vs-ftitle { font-weight:800; font-size:14px; text-align:center; margin:0 0 8px; }
         #arena-figure, #quiz-arena-figure { margin:0 0 14px; }
         .review-fig { margin:8px 0 10px; }
+        .tools-sec { border:2px solid var(--border); border-radius:14px; margin-bottom:14px; background:var(--card-bg); overflow:hidden; }
+        .tools-sec > summary { list-style:none; cursor:pointer; padding:14px 16px; display:flex; flex-direction:column; gap:3px; position:relative; }
+        .tools-sec > summary::-webkit-details-marker { display:none; }
+        .tools-sec > summary::after { content:'▾'; position:absolute; left:16px; top:50%; transform:translateY(-50%); font-size:18px; color:var(--text-muted); transition:transform .2s; }
+        .tools-sec[open] > summary::after { transform:translateY(-50%) rotate(180deg); }
+        .tools-sec[open] > summary { border-bottom:1px solid var(--border); }
+        .tools-sec .ts-t { font-size:15px; font-weight:800; }
+        .tools-sec .ts-d { font-size:11.5px; color:var(--text-muted); padding-left:28px; }
+        .tools-sec-body { padding:14px 14px 0; }
+
         .vs-static *, .vs-static { animation:none !important; }
         .vs-static .vs-pop, .vs-static .vs-fade, .vs-static .vs-chip, .vs-static .vs-row, .vs-static .vs-cell, .vs-static .vs-table tr, .vs-static .vs-card { opacity:1 !important; }
         .vs-static .vs-draw { stroke-dashoffset:0 !important; }
@@ -2594,7 +2604,10 @@ html, body {
                 <div id="tab-tools" class="admin-tab-content hidden-tab">
                     <h3>⚙️ أدوات الإدارة والصيانة</h3>
 
-                    <!-- ✅ [جديد] مفتاح عام: وضع البنك العادي — نظام XP الرسمي (أيام الامتحانات) ولا مراجعة حرة بلا حدود (أيام المذاكرة) -->
+                    <details class="tools-sec" open>
+                        <summary><span class="ts-t">🎛️ مفاتيح المنصة</span><span class="ts-d">وضع البنك (XP / مراجعة حرة) • مساعد الذكاء الاصطناعي</span></summary>
+                        <div class="tools-sec-body">
+<!-- ✅ [جديد] مفتاح عام: وضع البنك العادي — نظام XP الرسمي (أيام الامتحانات) ولا مراجعة حرة بلا حدود (أيام المذاكرة) -->
                     <div style="border:2px solid var(--primary); border-radius:12px; padding:14px 16px; margin-bottom:18px; background:var(--bg-gradient);">
                         <h4 style="margin:0 0 6px 0; color:var(--primary);"><i class="fa-solid fa-toggle-on"></i> وضع بنك الأسئلة العام</h4>
                         <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px;">
@@ -2624,26 +2637,13 @@ html, body {
                         </div>
                     </div>
 
-                    <!-- أجواء الموسم: شعار بأعلى المنصة + بانر فوق المواد (فاينل / ميدترم / نتائج) -->
-                    <div style="border:2px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:18px; background:var(--bg-gradient);">
-                        <h4 style="margin:0 0 6px 0;"><i class="fa-solid fa-fire"></i> أجواء الموسم الدراسي</h4>
-                        <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px;">
-                            اختر ثيم الموسم وهيظهر شريط بألوان الموسم أعلى المنصة وبانر فوق المواد. لو كتبت تاريخ الامتحان بيظهر عدّاد "باقي X يوم"، وبيختفي كل ده لوحده بعد التاريخ. اختار "بدون" وحفظ لو عايز تلغيه.
-                        </p>
-                        <select id="season-theme" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; background:var(--card-bg); color:var(--text-main);">
-                            <option value="">بدون (إيقاف)</option>
-                            <option value="final">🔥 ليالي الفاينل</option>
-                            <option value="midterm">⚡ أجواء الميدترم</option>
-                            <option value="results">🎓 موسم النتائج والتهنئة</option>
-                        </select>
-                        <input type="text" id="season-title" maxlength="40" placeholder="العنوان (اختياري — الافتراضي حسب الثيم)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;">
-                        <input type="text" id="season-subtitle" maxlength="80" placeholder="السطر الثاني (اختياري)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;">
-                        <label style="font-size:12px; color:var(--text-muted);">تاريخ أول امتحان (اختياري — للعدّاد):</label>
-                        <input type="date" id="season-date" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin:4px 0 10px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;">
-                        <button class="btn-launch" onclick="saveSeason()"><i class="fa-solid fa-floppy-disk"></i> حفظ</button>
-                    </div>
+                                            </div>
+                    </details>
 
-                    <!-- ⏱️ وقت الإجابة لكل مادة -->
+                    <details class="tools-sec">
+                        <summary><span class="ts-t">⏱️ الامتحان والأوقات</span><span class="ts-d">وقت الإجابة لكل مادة • رسالة قبل بدء الامتحان</span></summary>
+                        <div class="tools-sec-body">
+<!-- ⏱️ وقت الإجابة لكل مادة -->
                     <div style="border:2px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:18px; background:var(--bg-gradient);">
                         <h4 style="margin:0 0 6px 0;"><i class="fa-solid fa-stopwatch"></i> وقت الإجابة لكل مادة</h4>
                         <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px; line-height:1.8;">
@@ -2664,12 +2664,41 @@ html, body {
                     <div style="border:2px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:18px; background:var(--bg-gradient);">
                         <h4 style="margin:0 0 6px 0;"><i class="fa-solid fa-bullhorn"></i> رسالة قبل بدء الامتحان</h4>
                         <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px; line-height:1.8;">
-                            بتظهر للطالب لما يدوس "بدء الامتحان" (مرة كل فتح للمنصة). فيها زرارين: واحد بيفتح اللينك اللي تحطه، وواحد "لا أريد" بيكمّل للامتحان. سيب الرسالة واللينك فاضيين لو عايز توقفها.
+                            بتظهر للطالب لما يدوس "بدء الامتحان" (مرة كل فتح للمنصة). فيها زرارين: واحد بيفتح اللينك، وواحد "لا، أنا منضم" بيكمّل للامتحان، وعلامة X بترجّعه للرئيسية.
                         </p>
+                        <label style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--card-bg); border-radius:8px; padding:10px 12px; margin-bottom:10px; cursor:pointer;">
+                            <span id="admin-sr-enabled-label" style="font-weight:800; font-size:13.5px;">الرسالة مفعّلة</span>
+                            <input type="checkbox" id="admin-sr-enabled" checked onchange="saveStartReminder()" style="width:22px; height:22px; accent-color:var(--primary);">
+                        </label>
                         <textarea id="admin-sr-text" rows="4" maxlength="600" placeholder="اكتب رسالتك هنا..." style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); margin-bottom:8px; font-family:inherit; resize:vertical;"></textarea>
                         <input type="text" id="admin-sr-url" dir="ltr" placeholder="https://... لينك الجروب" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); margin-bottom:8px;">
                         <input type="text" id="admin-sr-label" maxlength="30" placeholder="اسم زرار اللينك (الافتراضي: ادخل الجروب)" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
                         <button class="btn-launch" style="margin-top:12px;" onclick="saveStartReminder()"><i class="fa-solid fa-floppy-disk"></i> حفظ الرسالة</button>
+                    </div>
+
+                                            </div>
+                    </details>
+
+                    <details class="tools-sec">
+                        <summary><span class="ts-t">🎨 المظهر والروابط</span><span class="ts-d">أجواء الموسم • أيقونات اللينكات بالأعلى</span></summary>
+                        <div class="tools-sec-body">
+<!-- أجواء الموسم: شعار بأعلى المنصة + بانر فوق المواد (فاينل / ميدترم / نتائج) -->
+                    <div style="border:2px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:18px; background:var(--bg-gradient);">
+                        <h4 style="margin:0 0 6px 0;"><i class="fa-solid fa-fire"></i> أجواء الموسم الدراسي</h4>
+                        <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px;">
+                            اختر ثيم الموسم وهيظهر شريط بألوان الموسم أعلى المنصة وبانر فوق المواد. لو كتبت تاريخ الامتحان بيظهر عدّاد "باقي X يوم"، وبيختفي كل ده لوحده بعد التاريخ. اختار "بدون" وحفظ لو عايز تلغيه.
+                        </p>
+                        <select id="season-theme" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; background:var(--card-bg); color:var(--text-main);">
+                            <option value="">بدون (إيقاف)</option>
+                            <option value="final">🔥 ليالي الفاينل</option>
+                            <option value="midterm">⚡ أجواء الميدترم</option>
+                            <option value="results">🎓 موسم النتائج والتهنئة</option>
+                        </select>
+                        <input type="text" id="season-title" maxlength="40" placeholder="العنوان (اختياري — الافتراضي حسب الثيم)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;">
+                        <input type="text" id="season-subtitle" maxlength="80" placeholder="السطر الثاني (اختياري)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;">
+                        <label style="font-size:12px; color:var(--text-muted);">تاريخ أول امتحان (اختياري — للعدّاد):</label>
+                        <input type="date" id="season-date" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin:4px 0 10px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;">
+                        <button class="btn-launch" onclick="saveSeason()"><i class="fa-solid fa-floppy-disk"></i> حفظ</button>
                     </div>
 
                     <!-- أيقونات لينكات اختيارية بالهيدر (حتى 4) — الفاضي مبيظهرش -->
@@ -2729,7 +2758,13 @@ html, body {
                         <button class="btn-launch" onclick="saveSocialLinks()"><i class="fa-solid fa-floppy-disk"></i> حفظ</button>
                     </div>
 
-                    <div class="tools-grid">
+                                            </div>
+                    </details>
+
+                    <details class="tools-sec">
+                        <summary><span class="ts-t">🛠️ النسخ والصيانة</span><span class="ts-d">نسخ احتياطي • استعادة • لوحة الأوائل • تصفير المحاولات • إصلاح العدادات</span></summary>
+                        <div class="tools-sec-body">
+<div class="tools-grid">
                         <!-- Backup -->
                         <div class="tool-card">
                             <h4 style="color:#0369a1;"><i class="fa-solid fa-download"></i> نسخ احتياطي</h4>
@@ -2776,7 +2811,10 @@ html, body {
                             </button>
                         </div>
                     </div>
-                </div>
+                                        </div>
+                    </details>
+
+                    </div>
 
                 <!-- ══════════ تبويب: الذكاء الاصطناعي ══════════ -->
                 <div id="tab-ai" class="admin-tab-content hidden-tab">
@@ -3789,7 +3827,7 @@ html, body {
             const c = startReminderCfg;
             const url = c ? _safeHttpUrl(c.url) : '';
             const text = c ? String(c.text || '').trim() : '';
-            if (startReminderShown || !c || (!text && !url)) { startQuizArena(); return; }
+            if (startReminderShown || !c || c.enabled === false || (!text && !url)) { startQuizArena(); return; }
             startReminderShown = true;
             const old = document.getElementById('start-reminder-overlay'); if (old) old.remove();
             const isWa = /(^|\.)whatsapp\.com\/|(^|\/\/)wa\.me\//i.test(url);
@@ -3797,16 +3835,19 @@ html, body {
             ov.id = 'start-reminder-overlay';
             ov.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; padding:18px;';
             ov.innerHTML = `
-                <div style="background:var(--card-bg); color:var(--text-main); border-radius:16px; padding:20px 18px; width:100%; max-width:380px; box-shadow:0 12px 40px rgba(0,0,0,0.35); text-align:center;">
+                <div style="background:var(--card-bg); color:var(--text-main); border-radius:16px; padding:20px 18px; width:100%; max-width:380px; position:relative; box-shadow:0 12px 40px rgba(0,0,0,0.35); text-align:center;">
+                    <button type="button" id="sr-x-btn" aria-label="إغلاق" style="position:absolute; top:8px; left:8px; width:34px; height:34px; border:none; border-radius:50%; background:transparent; color:var(--text-muted); font-size:20px; line-height:1; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
                     <div style="font-size:34px; margin-bottom:6px;">📢</div>
                     ${text ? `<div style="font-size:14.5px; line-height:1.9; white-space:pre-wrap; word-break:break-word; margin-bottom:16px;">${esc(text)}</div>` : ''}
                     <div style="display:flex; gap:10px; align-items:stretch;">
                         ${url ? `<button type="button" id="sr-link-btn" class="btn-launch" style="flex:1; width:auto; margin:0; padding:12px 8px; display:flex; align-items:center; justify-content:center; gap:8px; ${isWa ? 'background:linear-gradient(135deg,#25D366,#128C7E); color:#fff;' : ''}"><i class="${isWa ? 'fa-brands fa-whatsapp' : 'fa-solid fa-arrow-up-right-from-square'}" style="font-size:${isWa ? '22px' : '16px'};"></i> <span>${esc(c.label || 'الجروب')}</span></button>` : ''}
-                        <button type="button" id="sr-go-btn" style="flex:1; padding:12px 8px; border-radius:10px; border:1.5px solid var(--border); background:transparent; color:var(--text-main); font-size:14px; font-weight:700; cursor:pointer;">${url ? 'لا أريد' : 'ابدأ الامتحان'}</button>
+                        <button type="button" id="sr-go-btn" style="flex:1; padding:12px 8px; border-radius:10px; border:1.5px solid var(--border); background:transparent; color:var(--text-main); font-size:14px; font-weight:700; cursor:pointer;">${url ? 'لا، أنا منضم' : 'ابدأ الامتحان'}</button>
                     </div>
                 </div>`;
             document.body.appendChild(ov);
             const goBtn = ov.querySelector('#sr-go-btn');
+            // علامة X: رجوع للرئيسية كأنه ما داسش "بدء الامتحان" (والرسالة تظهر تاني لو داس مرة تانية)
+            ov.querySelector('#sr-x-btn').onclick = () => { ov.remove(); startReminderShown = false; };
             goBtn.onclick = () => { ov.remove(); startQuizArena(); };
             const linkBtn = ov.querySelector('#sr-link-btn');
             if (linkBtn) linkBtn.onclick = () => {
@@ -5892,6 +5933,7 @@ html, body {
                 const srT = document.getElementById('admin-sr-text'); if (srT) srT.value = sr.text || '';
                 const srU = document.getElementById('admin-sr-url'); if (srU) srU.value = sr.url || '';
                 const srL = document.getElementById('admin-sr-label'); if (srL) srL.value = sr.label || '';
+                const srE = document.getElementById('admin-sr-enabled'); if (srE) { srE.checked = sr.enabled !== false; _refreshReminderLabel(); }
                 const savedLinks = _parseSocialLinks(data);
                 for (let i = 0; i < SOCIAL_LINK_SLOTS; i++) {
                     const u = document.getElementById('admin-social-url-' + i);
@@ -6097,17 +6139,23 @@ html, body {
             }).catch(err => showToast("❌ فشل الحفظ: " + err.message, "error"));
         }
 
+        function _refreshReminderLabel() {
+            const cb = document.getElementById('admin-sr-enabled'), lb = document.getElementById('admin-sr-enabled-label');
+            if (cb && lb) lb.textContent = cb.checked ? '✅ الرسالة مفعّلة' : '⏸️ الرسالة متوقفة (محفوظة ومش بتظهر)';
+        }
         function saveStartReminder() {
             const text  = (document.getElementById('admin-sr-text').value || '').trim();
             const rawUrl = (document.getElementById('admin-sr-url').value || '').trim();
             const label = (document.getElementById('admin-sr-label').value || '').trim();
             const url = rawUrl ? _safeHttpUrl(rawUrl) : '';
             if (rawUrl && !url) { showToast("❌ اللينك لازم يبدأ بـ https://", "error"); return; }
-            const cfg = (text || url) ? { text, url, label } : null;
+            const enabled = document.getElementById('admin-sr-enabled').checked;
+            const cfg = (text || url) ? { enabled, text, url, label } : null;
             db.collection("questions").doc("--metadata--").set({ startReminder: cfg || firebase.firestore.FieldValue.delete() }, { merge: true }).then(() => {
                 startReminderCfg = cfg; startReminderShown = false;
-                showToast(cfg ? "✅ تم حفظ الرسالة" : "✅ تم إيقاف الرسالة");
-                logAdminAction("تحديث رسالة بدء الامتحان", cfg ? (url || 'نص فقط') : 'إيقاف');
+                showToast(!cfg ? "✅ تم مسح الرسالة" : (enabled ? "✅ تم حفظ الرسالة (مفعّلة)" : "✅ تم الحفظ — الرسالة متوقفة"));
+                _refreshReminderLabel();
+                logAdminAction("تحديث رسالة بدء الامتحان", !cfg ? 'مسح' : (enabled ? (url || 'نص فقط') : 'إيقاف'));
             }).catch(err => showToast("❌ فشل الحفظ: " + err.message, "error"));
         }
 
