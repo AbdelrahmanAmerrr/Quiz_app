@@ -9069,6 +9069,9 @@ html, body {
         let quizAttemptOfficial  = false;  // هل الجلسة الحالية هي المحاولة الرسمية (اللي بتاخد XP)؟
         let quizSessionFinalized = false;  // هل اتسجّلت نتيجتها فعلاً؟
         let quizStarting         = false;  // يمنع الضغط المزدوج أثناء التسجيل
+        // ✅ [QUIZ-ATTEMPT] مستند المحاولة مابيتكتبش غير لما الطالب يجاوب أول سؤال.
+        // قبل كده كان بيتكتب لحظة الضغط على "ابدأ"، فأي خروج أو نتاية شبكة قبل أول سؤال كان بيحرق المحاولة.
+        let quizAttemptDocPromise = null;  // وعد إنشاء المستند (أو null = لسه ما اتكتبش)
 
         function _quizUid() {
             return currentUser ? currentUser.uid : (auth.currentUser ? auth.currentUser.uid : null);
@@ -9091,21 +9094,11 @@ html, body {
 
                 showModal({
                     icon: '⚡', title: 'بدء الكويز',
-                    message: 'للكويز ده محاولة رسمية واحدة بس. المحاولة بتتسجّل بمجرد ما تبدأ، ولو خرجت في النص أو قفلت الصفحة بتتحسب بنتيجتك الحالية ومش بتقدر تاخد XP تاني. تبدأ دلوقتي؟',
+                    message: 'للكويز ده محاولة رسمية واحدة بس. المحاولة بتتحسب أول ما تجاوب أول سؤال — لو خرجت قبل ما تجاوب حاجة مش بتتحسب خالص. بعد كده لو خرجت في النص بتتحسب بنتيجتك الحالية ومش بتاخد XP تاني. تبدأ دلوقتي؟',
                     confirmText: 'ابدأ', cancelText: 'تراجع', type: 'warning',
                     onConfirm: () => {
-                        quizStarting = true;
-                        attemptRef.set({
-                            completed: false,
-                            total: quiz.questions.length,
-                            startedAt: firebase.firestore.FieldValue.serverTimestamp()
-                        }).then(() => {
-                            quizStarting = false;
-                            _beginQuizArena(quiz, true);
-                        }).catch(() => {
-                            quizStarting = false;
-                            showToast("تعذّر بدء الكويز، تأكد من الاتصال وحاول تاني.", "error");
-                        });
+                        quizStarting = false;
+                        _beginQuizArena(quiz, true);   // [QUIZ-ATTEMPT] مفيش كتابة هنا — المستند بيتكتب عند أول إجابة
                     }
                 });
             }).catch(() => {
@@ -9117,6 +9110,7 @@ html, body {
         function _beginQuizArena(quiz, official) {
             quizAttemptOfficial  = official;
             quizSessionFinalized = false;
+            quizAttemptDocPromise = null;
             activeQuizData = quiz;
             quizArenaQuestions = quiz.questions.map(q => ({
                 ...q,
@@ -9230,9 +9224,30 @@ html, body {
             if (isAnswered) stopQuizTimer(); else startQuizTimer();
         }
 
+        // [QUIZ-ATTEMPT] أول إجابة = أول لحظة "مشاركة" حقيقية → هنا بس بنكتب مستند المحاولة
+        function _ensureQuizAttemptDoc() {
+            if (!quizAttemptOfficial || quizSessionFinalized || quizAttemptDocPromise) return quizAttemptDocPromise;
+            const uid = _quizUid();
+            if (!uid || !activeQuizData) return null;
+            const ref = db.collection("users").doc(uid).collection("quizAttempts").doc(activeQuizData.uid);
+            quizAttemptDocPromise = ref.set({
+                completed: false,
+                total: quizArenaQuestions.length,
+                startedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).then(() => true).catch(() => {
+                // ماقدرناش نسجّل (نت/صلاحيات) → الجلسة تكمل كتدريب بدون XP بدل ما الطالب يتعلّق
+                quizAttemptOfficial = false;
+                quizAttemptDocPromise = null;
+                showToast("⚠️ تعذّر تسجيل المحاولة، هتكمل كتدريب من غير XP.", "error");
+                return false;
+            });
+            return quizAttemptDocPromise;
+        }
+
         function handleQuizArenaSelection(opt) {
             stopQuizTimer();
             quizArenaAnswers[quizArenaIndex] = opt;
+            _ensureQuizAttemptDoc();
             const q = quizArenaQuestions[quizArenaIndex];
             const isCorrect = String(opt).trim() === String(q.answer).trim();
             playSound(isCorrect ? 'correct' : 'wrong'); // ✅ [جديد] نفس أصوات البنك العادي بالظبط
@@ -9271,12 +9286,13 @@ html, body {
             quizArenaQuestions = [];
             quizAttemptOfficial = false;
             quizSessionFinalized = false;
+            quizAttemptDocPromise = null;
             showView('view-dashboard');
         }
 
         function exitQuizArena() {
             // محاولة رسمية لسه ما اتسجّلتش نتيجتها = الخروج بيقفلها بالنتيجة الحالية (الأسئلة المتبقية غلط)
-            if (quizAttemptOfficial && !quizSessionFinalized && activeQuizData) {
+            if (quizAttemptOfficial && !quizSessionFinalized && quizAttemptDocPromise && activeQuizData) {
                 showModal({
                     icon: '⚠️', title: 'إنهاء الكويز؟',
                     message: 'محاولتك الرسمية اتسجّلت بالفعل. لو خرجت دلوقتي هتتحسب نتيجتك الحالية والأسئلة اللي ما جاوبتهاش تتحسب غلط، ومش هتقدر تاخد XP للكويز ده تاني.',
@@ -9303,28 +9319,31 @@ html, body {
             const attemptRef = db.collection("users").doc(uid).collection("quizAttempts").doc(quizId);
             const userRef = db.collection("users").doc(uid);
 
-            const batch = db.batch();
-            batch.update(attemptRef, {
-                completed: true, correctCount, xpEarned,
-                completedAt: firebase.firestore.FieldValue.serverTimestamp()
+            // [QUIZ-ATTEMPT] لو المستند لسه بيتكتب، نستناه الأول — وبعدها نقفله
+            return (quizAttemptDocPromise || Promise.resolve(false)).then((created) => {
+                if (!created) { quizSessionFinalized = false; return 0; }   // مفيش مستند = مفيش محاولة تتسجل
+                const batch = db.batch();
+                batch.update(attemptRef, {
+                    completed: true, correctCount, xpEarned,
+                    completedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                // lastActivityAt: عشان طالب نشط بالكويزات بس يظهر في فلتر "الشهر الحالي" بلوحة الأوائل
+                const userUpdate = { lastActivityAt: firebase.firestore.FieldValue.serverTimestamp() };
+                if (xpEarned > 0) userUpdate.xp = firebase.firestore.FieldValue.increment(xpEarned);
+                batch.update(userRef, userUpdate);
+                return batch.commit().then(() => {
+                    if (currentUser) currentUser.xp = (currentUser.xp || 0) + xpEarned;
+                    return xpEarned;
+                }).catch(err => { quizSessionFinalized = false; throw err; });
             });
-            // lastActivityAt: عشان طالب نشط بالكويزات بس يظهر في فلتر "الشهر الحالي" بلوحة الأوائل
-            const userUpdate = { lastActivityAt: firebase.firestore.FieldValue.serverTimestamp() };
-            if (xpEarned > 0) userUpdate.xp = firebase.firestore.FieldValue.increment(xpEarned);
-            batch.update(userRef, userUpdate);
-
-            return batch.commit().then(() => {
-                if (currentUser) currentUser.xp = (currentUser.xp || 0) + xpEarned;
-                return xpEarned;
-            }).catch(err => { quizSessionFinalized = false; throw err; });
         }
 
         function finishQuizArena() {
             stopQuizTimer();
             const correctCount = _quizCorrectCount();
 
-            // جلسة تدريبية (محاولة سابقة موجودة) أو اتقفلت قبل كده
-            if (!quizAttemptOfficial || quizSessionFinalized) {
+            // جلسة تدريبية (محاولة سابقة موجودة) أو اتقفلت قبل كده، أو الطالب ماجاوبش ولا سؤال فمفيش محاولة تتسجل
+            if (!quizAttemptOfficial || quizSessionFinalized || !quizAttemptDocPromise) {
                 renderQuizArenaResult(correctCount, 0, true);
                 return;
             }
