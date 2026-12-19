@@ -3762,6 +3762,16 @@ html, body {
             }).join('');
         }
         function _wtMaybe(text, q) { return _wtIsSample(q) ? _wtWrap(text) : esc(text); }
+        // الشرح عربي في الأغلب وفيه جملة إنجليزية: اتجاه النص من محتواه، والجزء الإنجليزي معزول
+        // عشان الترقيم بتاعه ما يتشدّش لبرّه. مفيش أي تغيير في نص الشرح نفسه.
+        function _wtExpHtml(text) {
+            const s = String(text == null ? '' : text);
+            return s.split(/([\u0600-\u06ff][\u0600-\u06ff\s\u060c\u061f.,\u061b:!?()«»\-]*)/).map(function (seg, i) {
+                if (!seg) return '';
+                if (i % 2 === 1) return esc(seg);
+                return /[A-Za-z]/.test(seg) ? '<span dir="ltr" style="unicode-bidi:isolate">' + esc(seg) + '</span>' : esc(seg);
+            }).join('');
+        }
         // بعد الإجابة: الخيارات تفضل قابلة للضغط عشان الترجمة، والقفل الحقيقي في hasAnsweredCurrent
         function _wtAfterAnswer(questionObj) {
             if (!_wtIsSample(questionObj)) return;
@@ -5381,7 +5391,9 @@ html, body {
                 box.appendChild(node);
             });
             
-            document.getElementById('arena-explanation-text').innerText = questionObj.explanation || "لا يوجد توضيح علمي مُسجل.";
+            const _expEl = document.getElementById('arena-explanation-text');
+            _expEl.setAttribute('dir', _wtDir(questionObj.explanation));
+            _expEl.innerHTML = _wtExpHtml(questionObj.explanation) || "لا يوجد توضيح علمي مُسجل.";
             _setArenaVisual(questionObj);
             const expBoxFrozen = document.getElementById('arena-explanation-box');
             expBoxFrozen.style.display = "block";
@@ -5485,7 +5497,9 @@ html, body {
                 }
             }
 
-            document.getElementById('arena-explanation-text').innerText = questionObj.explanation || "لا يوجد توضيح علمي مُسجل لهذا السؤال من قبل المشرف.";
+            const _expEl2 = document.getElementById('arena-explanation-text');
+            _expEl2.setAttribute('dir', _wtDir(questionObj.explanation));
+            _expEl2.innerHTML = _wtExpHtml(questionObj.explanation) || "لا يوجد توضيح علمي مُسجل لهذا السؤال من قبل المشرف.";
             _setArenaVisual(questionObj);
             const expBoxAnswered = document.getElementById('arena-explanation-box');
             expBoxAnswered.style.display = "block";
@@ -5945,8 +5959,8 @@ html, body {
                         <p style="margin:6px 0 3px 0; font-size:13px; color:var(--success);">
                             ✔ الإجابة الصحيحة: <strong dir="${_wtDir(log.correctAnswer)}">${_wtMaybe(log.correctAnswer, currentQuestions[i])}</strong>
                         </p>
-                        <small style="color:var(--text-muted);display:block;margin-top:5px;">
-                            💡 ${esc(log.explanation) || 'لا يوجد شرح متوفر.'}
+                        <small dir="${_wtDir(log.explanation)}" style="color:var(--text-muted);display:block;margin-top:5px;">
+                            💡 ${_wtExpHtml(log.explanation) || 'لا يوجد شرح متوفر.'}
                         </small>
                     </details>
                     ${(isFlag && aiChatEnabled) ? `<button class="review-chat-open-btn" onclick="openReviewChatPanel(${i})">
