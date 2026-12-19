@@ -98,20 +98,16 @@ html, body {
         }
         
         body.dark-mode {
-            --bg-main:        #18223D;          /* كحلي العلامة */
-            --bg-gradient:    linear-gradient(135deg, #18223D 0%, #121D33 100%);
-            --card-bg:        #1D2C4B;          /* كارت أفتح درجة */
-            --text-main:      #F8EBDA;          /* كريمي العلامة */
-            --text-muted:     #B2AEAC;
-            --primary:        #CEB460;          /* ذهبي العلامة */
-            --primary-dark:   #B1A14C;
-            --primary-light:  #223254;
-            --border:         #3B5183;
+            --bg-main:        #0B111E;          /* أزرق نفطي عميق */
+            --bg-gradient:    linear-gradient(135deg, #0B111E 0%, #0F1828 100%);
+            --card-bg:        #162032;          /* أزرق أكسفورد */
+            --text-main:      #E2E8F0;          /* أبيض حليبي */
+            --text-muted:     #8899AA;
+            --primary:        #D4AF37;          /* ذهبي معتق */
+            --primary-dark:   #B8960D;
+            --primary-light:  rgba(212,175,55,0.10);
+            --border:         #1E3050;
             --shadow:         0 4px 20px rgba(0,0,0,0.35);
-            --success:        #57C99A;
-            --danger:         #F07A80;
-            --warning:        #CEB460;
-            --on-primary:     #121D33;
         }
 
         body {
@@ -165,8 +161,8 @@ html, body {
             flex-shrink: 0; letter-spacing: -1px;
         }
         body.dark-mode .logo-badge {
-            background: linear-gradient(135deg, #CEB460 0%, #B1A14C 100%);
-            box-shadow: 0 2px 10px rgba(206,180,96,0.4);
+            background: linear-gradient(135deg, #D4AF37 0%, #B8960D 100%);
+            box-shadow: 0 2px 10px rgba(212,175,55,0.4);
         }
         .brand-name {
             font-family: 'Playfair Display', serif;
@@ -296,8 +292,8 @@ html, body {
         .btn-launch:active { transform: translateY(0); }
         .btn-launch:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
         body.dark-mode .btn-launch {
-            background: linear-gradient(135deg, #CEB460 0%, #B1A14C 100%);
-            color: #121D33;
+            background: linear-gradient(135deg, #D4AF37 0%, #B8960D 100%);
+            color: #0F1A2C;
         }
         /* ═══ [LOGIN-POLISH] سطر التعريف + تباين زر الدخول ═══ */
         .login-facts {
@@ -351,14 +347,14 @@ html, body {
             border: 1px solid rgba(139,38,53,0.2);
         }
         body.dark-mode .picker-badge.has-attempts {
-            background: rgba(206,180,96,0.14);
+            background: rgba(212,175,55,0.12);
             color: var(--primary);
-            border-color: rgba(206,180,96,0.35);
+            border-color: rgba(212,175,55,0.3);
         }
         body.dark-mode .picker-badge.practice-mode {
-            background: rgba(240,122,128,0.16);
-            color: #F07A80;
-            border-color: rgba(240,122,128,0.38);
+            background: rgba(139,38,53,0.18);
+            color: #f87171;
+            border-color: rgba(139,38,53,0.4);
         }
 
         /* نقاط التنقل الديكورية */
@@ -600,17 +596,17 @@ html, body {
             background: var(--primary-light); }
         /* ═══ إصلاح الوضع الليلي ═══ */
         body.dark-mode .ban-btn.ban-inactive { background: rgba(255,255,255,0.04) !important; color: var(--text-muted) !important; border-color: var(--border) !important; }
-        body.dark-mode .ban-btn.ban-active   { background: rgba(206,180,96,0.16) !important; color: var(--primary) !important; border-color: var(--primary) !important; }
+        body.dark-mode .ban-btn.ban-active   { background: rgba(212,175,55,0.14) !important; color: var(--primary) !important; border-color: var(--primary) !important; }
 
         /* كروت نتيجة الاختبار */
-        body.dark-mode .stat-box[style*="#d1fae5"] { background: #10402F !important; }
-        body.dark-mode .stat-box[style*="#f1f5f9"] { background: #223254 !important; }
-        body.dark-mode .stat-box[style*="#fef3c7"] { background: #3A2E14 !important; }
+        body.dark-mode .stat-box[style*="#d1fae5"] { background: #064e3b !important; }
+        body.dark-mode .stat-box[style*="#f1f5f9"] { background: #1e293b !important; }
+        body.dark-mode .stat-box[style*="#fef3c7"] { background: #422006 !important; }
         body.dark-mode .stat-box[style*="primary-light"],
-        body.dark-mode .stat-box[style*="var(--primary-light)"] { background: #223254 !important; }
-        body.dark-mode .stat-box[style*="#ede9fe"] { background: #262A4A !important; }
+        body.dark-mode .stat-box[style*="var(--primary-light)"] { background: #1e3a8a !important; }
+        body.dark-mode .stat-box[style*="#ede9fe"] { background: #3730a3 !important; }
         body.dark-mode .stat-box[style*="#ede9fe"] i,
-        body.dark-mode .stat-box[style*="#ede9fe"] #result-avg-time { color: #B9AEE8 !important; }
+        body.dark-mode .stat-box[style*="#ede9fe"] #result-avg-time { color: #c4b5fd !important; }
 
         /* كروت الأدمن */
         body.dark-mode #tab-upload .stat-box { background: var(--bg-gradient) !important; color: var(--text-main) !important; }
@@ -618,11 +614,11 @@ html, body {
         body.dark-mode #tab-upload .stat-box div { color: var(--text-main) !important; }
 
         /* أزرار الأدمن ذات الألوان المحددة */
-        body.dark-mode [style*="background:#e0f2fe"] { background: #223254 !important; color: #F8EBDA !important; }
-        body.dark-mode [style*="background:#f0fdf4"] { background: #10402F !important; color: #A8F0CF !important; }
-        body.dark-mode [style*="color:#0369a1"]       { color: #F8EBDA !important; }
-        body.dark-mode [style*="color:#16a34a"]       { color: #57C99A !important; }
-        body.dark-mode [style*="color:#b45309"]       { color: #CEB460 !important; }
+        body.dark-mode [style*="background:#e0f2fe"] { background: #0c4a6e !important; color: #7dd3fc !important; }
+        body.dark-mode [style*="background:#f0fdf4"] { background: #052e16 !important; color: #86efac !important; }
+        body.dark-mode [style*="color:#0369a1"]       { color: #7dd3fc !important; }
+        body.dark-mode [style*="color:#16a34a"]       { color: #86efac !important; }
+        body.dark-mode [style*="color:#b45309"]       { color: #fbbf24 !important; }
 
         /* ══════ أنيميشن شعار التحميل — Fade-in & Scale ══════ */
         #view-loading { display: flex; width: 100%; }
@@ -756,7 +752,7 @@ html, body {
         }
 
         /* نص المعلومات والشرح */
-        body.dark-mode .explanation-box { background: #223254; color: #F8EBDA; border-right-color: #CEB460; }
+        body.dark-mode .explanation-box { background: #1e3a8a; color: #bfdbfe; border-right-color: #3b82f6; }
 
         /* نص السؤال */
         .arena-question-text {
@@ -829,22 +825,22 @@ html, body {
         }
         /* ✅ إصلاح الوضع الليلي — الخيارات واضحة بتباين كافٍ */
         body.dark-mode .option-node {
-            background: #223254;
-            border-color: #3B5183;
-            color: #F8EBDA;
+            background: #1e2d45;
+            border-color: #3a4f6a;
+            color: #e2e8f0;
         }
         body.dark-mode .option-node:hover:not(:disabled) {
-            background: #2A3E63;
+            background: #1a3a5c;
             border-color: var(--primary);
-            color: #F8EBDA;
+            color: #f0f6ff;
         }
         body.dark-mode .option-node.correct {
-            background: #10402F !important; border-color: #57C99A !important;
-            color: #A8F0CF !important;
+            background: #064e3b !important; border-color: #10b981 !important;
+            color: #a7f3d0 !important;
         }
         body.dark-mode .option-node.wrong {
-            background: #48161F !important; border-color: #F07A80 !important;
-            color: #FFC4C8 !important;
+            background: #450a0a !important; border-color: #ef4444 !important;
+            color: #fca5a5 !important;
         }
 
         /* الشرح */
@@ -937,8 +933,8 @@ html, body {
         .resume-alert-box { background: linear-gradient(135deg, #fff9db 0%, #fff3bf 100%); border: 2px solid var(--warning);
             border-radius: var(--radius-sm); padding: 15px; margin-bottom: 20px; display: none; color: #856404;
             }
-        body.dark-mode .resume-alert-box { background: linear-gradient(135deg, #3A2E14 0%, #2A2210 100%); color: #F0DCA0;
-            border-color: #CEB460; }
+        body.dark-mode .resume-alert-box { background: linear-gradient(135deg, #2c2401 0%, #463a03 100%); color: #ffe066;
+            border-color: #ecc94b; }
 
         .admin-form-group { margin-bottom: 15px; text-align: right;
             }
@@ -1027,7 +1023,7 @@ html, body {
         .achievement-badge.unlocked { opacity: 1; filter: grayscale(0%); border-color: var(--warning);
             background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); color: #92400e; box-shadow: 0 4px 10px rgba(245, 158, 11, 0.15);
             }
-        body.dark-mode .achievement-badge.unlocked { background: linear-gradient(135deg, #3A2E14 0%, #2A2210 100%); color: #F8EBDA;
+        body.dark-mode .achievement-badge.unlocked { background: linear-gradient(135deg, #78350f 0%, #451a03 100%); color: #fef3c7;
             }
 
         /* ✅ إصلاح أزرار "العودة للوحة التحكم" في الوضع الليلي */
@@ -1036,8 +1032,8 @@ html, body {
             color: #f1f5f9 !important;
         }
         body.dark-mode .btn-back-to-dash {
-            background: #223254 !important;
-            color: #F8EBDA !important;
+            background: #334155 !important;
+            color: #f8fafc !important;
         }
 
         /* ✅ تبويبات الأدمن الأفقية الجديدة */
@@ -1384,7 +1380,7 @@ html, body {
         .vs-caption { margin-top:14px; padding:12px 14px; border-radius:12px; border:1px solid var(--primary); background:var(--primary-light); font-size:13.5px; line-height:1.8; font-weight:600; opacity:0; animation: vsPop .5s ease 1s forwards; }
         @media (prefers-reduced-motion: reduce) { .vs-pop, .vs-chip, .vs-arrow, .vs-row, .vs-cell, .vs-code .ln, .vs-table tr, .vs-col, .vs-note, .vs-caption { animation-duration:.01s !important; animation-delay:0s !important; } }
         .vs-c0 { --cc:#3b6bb5; } .vs-c1 { --cc:#2d6a4f; } .vs-c2 { --cc:#a8741a; } .vs-c3 { --cc:#8b2635; } .vs-c4 { --cc:#6d3fd1; }
-        body.dark-mode .vs-c0 { --cc:#8FB4E8; } body.dark-mode .vs-c1 { --cc:#57C99A; } body.dark-mode .vs-c2 { --cc:#CEB460; } body.dark-mode .vs-c3 { --cc:#E2846B; } body.dark-mode .vs-c4 { --cc:#B9AEE8; }
+        body.dark-mode .vs-c0 { --cc:#6fa0e8; } body.dark-mode .vs-c1 { --cc:#4cc38a; } body.dark-mode .vs-c2 { --cc:#e0b04a; } body.dark-mode .vs-c3 { --cc:#e5738a; } body.dark-mode .vs-c4 { --cc:#a98bf0; }
         .vs-sub { text-align:center; font-size:12px; color:var(--text-muted); margin:-12px 0 16px; }
         .vs-card { display:flex; gap:12px; align-items:flex-start; padding:14px; margin-bottom:10px; border:2px solid var(--cc); border-radius:16px; background:var(--card-bg); background:color-mix(in srgb, var(--cc) 8%, var(--card-bg)); opacity:0; animation: vsPop .5s ease forwards; }
         .vs-card.on { box-shadow:0 0 0 4px color-mix(in srgb, var(--cc) 22%, transparent); }
@@ -1551,56 +1547,6 @@ html, body {
             font-size: 15px; font-weight: 700; line-height: 1.45;
         }
         .wt-pop .wt-pop-word { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .3px; color: var(--text-muted); direction: ltr; text-align: left; margin-bottom: 1px; }
-
-        /* ═══ الوضع الليلي — هوية AmerQuiz (كحلي / كريمي / ذهبي) ═══
-           القواعد اللي تحت مالهاش نسخة ليلية في مكانها، فبتتكتب هنا. */
-        /* أزرار بتستخدم --success/--danger كخلفية بنص أبيض — اللون الفاتح للكلام بس */
-        body.dark-mode .arena-nav-next,
-        body.dark-mode .modal-btn-confirm.success,
-        body.dark-mode .tab-btn.active-students,
-        body.dark-mode .practice-badge,
-        body.dark-mode .q-nav-dot.answered,
-        body.dark-mode .toast-success,
-        body.dark-mode .admin-tab-top-btn.atab-active-green { background:#1E6B4E !important; color:#FFFFFF !important; border-color:#1E6B4E !important; }
-        body.dark-mode .modal-btn-confirm,
-        body.dark-mode .q-nav-dot.flagged,
-        body.dark-mode .toast-error,
-        body.dark-mode .admin-tab-top-btn.atab-active-red { background:#7A2530 !important; color:#FFFFFF !important; border-color:#7A2530 !important; }
-        body.dark-mode .modal-btn-confirm.warning { background:#CEB460 !important; color:#121D33 !important; border-color:#CEB460 !important; }
-
-        /* لوحة الأوائل */
-        body.dark-mode #leaders-filter-bar { background:#223254 !important; }
-        body.dark-mode .tab-btn.active-upload,
-        body.dark-mode .tab-btn.active-logs { background:#CEB460 !important; color:#121D33 !important; }
-        body.dark-mode .podium-step.first .podium-pillar { background:linear-gradient(to top,#CEB460,#B1A14C) !important; color:#121D33 !important; }
-        body.dark-mode .podium-step.second .podium-pillar { background:linear-gradient(to top,#2E3F63,#223254) !important; color:#F8EBDA !important; }
-        body.dark-mode .podium-step.third .podium-pillar { background:linear-gradient(to top,#8A4433,#6B3225) !important; color:#F8EBDA !important; }
-        body.dark-mode .podium-step.first .podium-avatar { border-color:#CEB460 !important; }
-        body.dark-mode .podium-step.second .podium-avatar { border-color:#B2AEAC !important; }
-        body.dark-mode .podium-step.third .podium-avatar { border-color:#E2846B !important; }
-        body.dark-mode .q-count-badge { background:#223254 !important; }
-        /* أيقونة الترتيب كانت أزرق سماوي خارج الهوية */
-        body.dark-mode .stat-box i[style*="#0ea5e9"] { color:#CEB460 !important; }
-
-        /* ═══ الوضع الليلي — تكملة: لوحة الأدمن، مولد الأسئلة، وأزرار الأخضر ═══
-           البنفسجي/الوردي في الأدمن لون ميزة، مش من بالِت الليل القديم، بس على الكحلي
-           النص الوردي #be185d بيقع تحت 3:1 — فبيتحول ذهبي في الوضع الليلي بس. */
-        body.dark-mode [style*="color:#7c3aed"],
-        body.dark-mode [style*="color:#be185d"],
-        body.dark-mode h4[style*="#7c3aed"],
-        body.dark-mode h4[style*="#be185d"] { color:#CEB460 !important; }
-        body.dark-mode [style*="background:#ede9fe"],
-        body.dark-mode [style*="background:#f3e8ff"],
-        body.dark-mode [style*="background:#fce7f3"] { background:#223254 !important; }
-        body.dark-mode [style*="border-color:#f9a8d4"],
-        body.dark-mode [style*="border-color:#c4b5fd"] { border-color:#3B5183 !important; }
-        body.dark-mode [style*="background:#7c3aed"],
-        body.dark-mode [style*="linear-gradient(135deg,#7c3aed,#c026d3)"] { background:linear-gradient(135deg,#CEB460,#B1A14C) !important; color:#121D33 !important; }
-        body.dark-mode .admin-tab-top-btn.atab-active-purple { background:#CEB460 !important; color:#121D33 !important; border-color:#CEB460 !important; }
-        body.dark-mode .picker-card-accent { background:linear-gradient(90deg,#CEB460,#E2846B) !important; }
-        body.dark-mode .btn-launch[style*="var(--success)"] { background:#1E6B4E !important; color:#FFFFFF !important; }
-        body.dark-mode .stat-box[style*="#f3e8ff"] i,
-        body.dark-mode .stat-box[style*="#ede9fe"] i { color:#CEB460 !important; }
     </style>
 
 </head>
