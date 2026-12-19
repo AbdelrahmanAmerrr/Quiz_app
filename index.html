@@ -775,16 +775,6 @@ html, body {
             border-color: var(--primary); background: var(--primary-light);
             color: var(--text-main);
         }
-        /* ✅ [SKIP] زرار ثانوي تحت الاختيارات — مش بديل عنها، بس للطالب اللي مش عارف */
-        .arena-skip-btn {
-            display: block; width: 100%; margin: 10px 0 0 0; padding: 11px 14px;
-            background: transparent; border: 1.5px dashed var(--border); border-radius: var(--radius-sm);
-            color: var(--text-muted); font-family: inherit; font-size: 13.5px; font-weight: 600;
-            cursor: pointer; transition: var(--transition);
-        }
-        .arena-skip-btn:hover { border-color: var(--primary); color: var(--primary-dark); background: var(--primary-light); }
-        .arena-skip-btn:active { transform: scale(0.99); }
-        body.dark-mode .arena-skip-btn:hover { color: var(--primary); }
         /* ═══ [UX-R4] صف فلتر المراجعة + كروت مطوية ═══ */
         .review-filter-row { display: flex; gap: 8px; margin: 0 0 12px 0; }
         .review-filter-btn {
@@ -1910,10 +1900,6 @@ html, body {
 
                 <!-- الخيارات -->
                 <div id="arena-options-box"></div>
-                <!-- ✅ [SKIP] اختيار تالت هادي: مش عارف — بيقفل السؤال فوراً ويفتح الشرح، وبيتحسب زي فاتك الوقت بالظبط -->
-                <button type="button" id="btn-skip-question" class="arena-skip-btn" onclick="skipCurrentQuestion()">
-                    <i class="fa-regular fa-circle-question"></i> مش عارف
-                </button>
 
                 <!-- أزرار التنقل — فوق الشرح مباشرة -->
                 <div class="arena-nav-row" id="arena-nav-buttons" style="display:none;">
@@ -2021,8 +2007,6 @@ html, body {
                     <h2 style="margin:10px 0 4px 0; font-size:21px;">مراجعة الأسئلة</h2>
                     <p style="color:var(--text-muted); font-size:13.5px; margin:0;">راجع إجاباتك بالتفصيل، وبعدين كمّل للإحصائيات</p>
                 </div>
-                <!-- ✅ [UX-R3] اختصار: النتيجة على طول من أول صفحة المراجعة، من غير ما يلف على كل سؤال -->
-                <button class="btn-launch" onclick="goToResultStatsPage()" style="margin-bottom:14px; color:var(--on-primary);"><i class="fa-solid fa-chart-simple"></i> شوف نتيجتك</button>
                 <div id="review-filter-row" class="review-filter-row">
                     <button type="button" class="review-filter-btn active" data-filter="all" onclick="setReviewFilter('all', this)">الكل</button>
                     <button type="button" class="review-filter-btn" data-filter="wrong" onclick="setReviewFilter('wrong', this)">غلط</button>
@@ -4598,8 +4582,6 @@ html, body {
             
             document.getElementById('arena-explanation-box').style.display = "none";
             document.getElementById('arena-nav-buttons').style.display  = "none";
-            const skipBtnEl = document.getElementById('btn-skip-question');
-            if (skipBtnEl) skipBtnEl.style.display = "none";   // [SKIP] يظهر بس وهو لسه ما جاوبش
 
             const box = document.getElementById('arena-options-box');
             box.innerHTML = "";
@@ -4617,7 +4599,6 @@ html, body {
                 renderFrozenAnsweredQuestionUI(dynamicLog, activeQ, box);
             } else {
                 hasAnsweredCurrent = false;
-                if (skipBtnEl) skipBtnEl.style.display = "block";   // [SKIP] السؤال لسه مفتوح
                 if (!isResumedFirstLoad) { timeRemaining = currentQuestionSeconds; }
                 // ✅ [UX-NEW] تسجيل وقت بداية السؤال — لحساب متوسط زمن الحل لاحقاً
                 questionStartTime = Date.now();
@@ -4780,8 +4761,6 @@ html, body {
             _fadeInEl(expBoxAnswered);
             document.getElementById('arena-nav-buttons').style.display  = "flex";
             document.getElementById('btn-prev-question').style.display  = qIndex > 0 ? "flex" : "none";
-            const _skipEl = document.getElementById('btn-skip-question');
-            if (_skipEl) _skipEl.style.display = "none";   // [SKIP] خلاص اتقفل السؤال
             updateNextButtonLabel();
             updateQuestionsNavigationDotsUI();
             // ✅ [UX-NEW] حفظ تلقائي وصامت بعد كل إجابة — الحماية الأساسية من ضياع التقدم
@@ -9428,14 +9407,6 @@ html, body {
         }
 
         // ✅ [جديد] انتهاء وقت السؤال من غير ما يجاوب — يتحسب غلط تلقائياً وتفضل شفافة للطالب في المراجعة
-        // ✅ [SKIP] "مش عارف" = نفس مسار انتهاء الوقت بالظبط (إجابة null + شرح فوري + نفس الحساب)
-        function skipCurrentQuestion() {
-            const q = currentQuestions[qIndex];
-            if (!q) return;
-            if (userQuizAnswersLog[qIndex] !== null) return;   // اتجاوب خلاص
-            handleSelection(null, null, q);
-        }
-
         function handleQuizArenaTimeout() {
             stopQuizTimer();
             quizArenaAnswers[quizArenaIndex] = null;
