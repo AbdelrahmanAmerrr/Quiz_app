@@ -3101,10 +3101,9 @@ html, body {
             "economics_english": "انجليزي اقتصاد"
         };
 
-        // ══════ [WT-SAMPLE] عيّنة ترجمة الكلمة عند الضغط ══════
+        // ══════ [WT] ترجمة الكلمة عند الضغط ══════
         // قاموس ثابت داخل الصفحة — مفيش أي طلب شبكة ولا قراءة/كتابة Firestore.
-        // العيّنة شغالة على سؤال واحد بس من بنك "انجليزي اقتصاد" (نفسه في الامتحان والمراجعة).
-        const WT_SAMPLE_QID = '7ITQ3gnp2x3CDAQcq7aT';
+        // شغال على أسئلة مادة "انجليزي اقتصاد" كلها (مش سؤال واحد)، والعربي زي ما هو.
         const WT_GLOSS = {
             "a": "أداة تنكير: واحد / أي",
             "ability": "قدرة",
@@ -3751,7 +3750,13 @@ html, body {
         }
         // اتجاه النص: عربي = rtl، إنجليزي = ltr — عشان علامة الاستفهام والنقطة يقفوا في مكانهم
         function _wtDir(text) { return /[\u0600-\u06ff]/.test(String(text == null ? '' : text)) ? 'rtl' : 'ltr'; }
-        function _wtIsSample(q) { return !!(q && q.id === WT_SAMPLE_QID); }
+        // البوابة: مادة السؤال نفسها — وأي سؤال مالهوش مادة يتحدد من نصّه (إنجليزي بس = يشتغل)
+        function _wtOn(q) {
+            const subj = (q && q.subject) || (typeof activeCategory === 'string' ? activeCategory : '');
+            const txt  = String((q && q.question) || '');
+            if (subj) return subj === 'economics_english' && !/[\u0600-\u06ff]/.test(txt);
+            return /[A-Za-z]/.test(txt) && !/[\u0600-\u06ff]/.test(txt);
+        }
         function _wtWrap(text) {
             return String(text == null ? '' : text).split(/(\s+)/).map(function (part) {
                 if (!part) return '';
@@ -3761,7 +3766,10 @@ html, body {
                 return '<span class="wt-w" data-w="' + key + '">' + esc(part) + '</span>';
             }).join('');
         }
-        function _wtMaybe(text, q) { return _wtIsSample(q) ? _wtWrap(text) : esc(text); }
+        function _wtMaybe(text, q) {
+            const s = String(text == null ? '' : text);
+            return (_wtOn(q) && /[A-Za-z]/.test(s) && !/[\u0600-\u06ff]/.test(s)) ? _wtWrap(s) : esc(s);
+        }
         // الشرح عربي في الأغلب وفيه جملة إنجليزية: اتجاه النص من محتواه، والجزء الإنجليزي معزول
         // عشان الترقيم بتاعه ما يتشدّش لبرّه. مفيش أي تغيير في نص الشرح نفسه.
         function _wtExpHtml(text) {
@@ -3774,7 +3782,7 @@ html, body {
         }
         // بعد الإجابة: الخيارات تفضل قابلة للضغط عشان الترجمة، والقفل الحقيقي في hasAnsweredCurrent
         function _wtAfterAnswer(questionObj) {
-            if (!_wtIsSample(questionObj)) return;
+            if (!_wtOn(questionObj)) return;
             document.querySelectorAll('#arena-options-box .option-node').forEach(function (b) {
                 const span = b.querySelector('span');
                 if (span && !span.querySelector('.wt-w')) span.innerHTML = _wtWrap(span.textContent);
@@ -5299,7 +5307,7 @@ html, body {
 
             const activeQ = currentQuestions[qIndex];
             const questionTextEl = document.getElementById('arena-question-text');
-            questionTextEl.innerHTML = _wtIsSample(activeQ) ? _wtWrap(activeQ.question) : esc(activeQ.question);
+            questionTextEl.innerHTML = _wtOn(activeQ) ? _wtWrap(activeQ.question) : esc(activeQ.question);
             questionTextEl.setAttribute('dir', _wtDir(activeQ.question));
             _renderQuestionFigure(activeQ);
             // ✅ [FIX] زرار "تمييز" كان بيفضل شكله زي ما هو من السؤال اللي فات (مش بيتصفّر أو يتزامن مع
@@ -5381,7 +5389,7 @@ html, body {
                 node.className = "option-node";
                 node.disabled = true;
                 node.innerHTML = `<span dir="${_wtDir(opt)}">${_wtMaybe(opt, questionObj)}</span><i class="fa-regular fa-circle"></i>`;
-                if (_wtIsSample(questionObj)) { node.disabled = false; node.setAttribute('data-wt-lock', '1'); }
+                if (_wtOn(questionObj)) { node.disabled = false; node.setAttribute('data-wt-lock', '1'); }
                 
                 if (opt.toString().trim() === cleanAnswer) {
                     node.classList.add('correct');
