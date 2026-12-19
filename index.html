@@ -715,6 +715,16 @@ html, body {
         .ux-slide-fwd-fast  { animation: uxSlideInFwdFast 0.09s ease-out; }
         .ux-slide-back-fast { animation: uxSlideInBackFast 0.09s ease-out; }
 
+        /* ✅ [UX-v4] انتقال الصفحات والتبويبات: تلاشي + ارتفاع خفيف 8px في 200ms.
+           الجديد بيظهر فوق القديم فوراً (مفيش فاضي في النص)، والحركة على opacity/translate بس
+           فمفيش أي إزاحة في الليّاوت. بنستخدم خاصية translate مش transform عشان صفحة الامتحان
+           عندها transform: none !important، ولأن transform على الكارت بيتعارض مع حركة الهوفر.
+           لو النظام طالب تقليل الحركة: تلاشي بدون أي حركة. */
+        @keyframes uxPageIn  { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+        @keyframes uxPageFade { from { opacity: 0; } to { opacity: 1; } }
+        .ux-page-in { animation: uxPageIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+        @media (prefers-reduced-motion: reduce) { .ux-page-in { animation: uxPageFade 0.15s linear; } }
+
         /* ✅ [UX-v3] ظهور متتالٍ خفيف لخيارات الإجابة — كل خيار يظهر بعد اللي قبله بفارق بسيط جداً،
            بيدي إحساس "مصمم" بدل ما الخيارات كلها تطلع فجأة مرة واحدة، بدون أي تأخير محسوس فعلياً */
         @keyframes uxOptionPop { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
@@ -6630,18 +6640,18 @@ html, body {
             if (tabName === 'dash') {
                 dashTab.classList.remove('hidden-tab');
                 dashLink.classList.add('active');
-                _fadeInEl(dashTab);
+                _pageIn(dashTab);
             } else if (tabName === 'profile') {
                 profileTab.classList.remove('hidden-tab');
                 profileLink.classList.add('active');
                 toggleProfileInnerTab('main');
-                _fadeInEl(profileTab);
+                _pageIn(profileTab);
             } else if (tabName === 'leaders') {
                 leadersTab.classList.remove('hidden-tab');
                 if (leadersLink) leadersLink.classList.add('active');
                 // تحميل اللوحة عند أول فتح للتاب فقط
                 loadGlobalLeaderboard();
-                _fadeInEl(leadersTab);
+                _pageIn(leadersTab);
             }
         }
 
@@ -10410,6 +10420,15 @@ html, body {
             }
         }
 
+        // ✅ [UX-v4] دخول الصفحة الجديدة: تلاشي + ارتفاع خفيف. مش بنستخدم fill-mode عشان ميفضلش
+           // transform على الشاشة بعد ما الأنيميشن يخلص (كان هيأثر على أي عنصر position:fixed جوّاها).
+        function _pageIn(el) {
+            if (!el) return;
+            el.classList.remove('ux-slide-fwd', 'ux-slide-back', 'ux-slide-fwd-fast', 'ux-slide-back-fast', 'ux-page-in');
+            void el.offsetWidth; // إعادة تشغيل الأنيميشن حتى لو نفس العنصر
+            el.classList.add('ux-page-in');
+        }
+
         function showView(viewId) {
             // [WT] أي انتقال بين الشاشات يقفل أي ترجمة مفتوحة
             try { if (typeof _wtClose === 'function') _wtClose(); } catch(e) {}
@@ -10423,7 +10442,7 @@ html, body {
             const target = document.getElementById(viewId);
             if (target) {
                 target.style.display = (viewId === 'view-loading' || viewId === 'view-register') ? "flex" : "block";
-                _fadeInEl(target);
+                if (viewId === 'view-loading') _fadeInEl(target); else _pageIn(target);
             }
         }
 
