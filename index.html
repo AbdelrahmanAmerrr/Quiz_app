@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AmerQuiz - نظام الامتحانات والكويزات</title>
+    <!-- ✅ [UX-R3] أيقونة التاب — نفس علامة المنصة (A ذهبي على كحلي) بدل ما التاب يفضل فاضي ويرمي 404 -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- خطوط الهوية البصرية الجديدة -->
@@ -1963,6 +1965,8 @@ html, body {
                     <h2 style="margin:10px 0 4px 0; font-size:21px;">مراجعة الأسئلة</h2>
                     <p style="color:var(--text-muted); font-size:13.5px; margin:0;">راجع إجاباتك بالتفصيل، وبعدين كمّل للإحصائيات</p>
                 </div>
+                <!-- ✅ [UX-R3] اختصار: النتيجة على طول من أول صفحة المراجعة، من غير ما يلف على كل سؤال -->
+                <button class="btn-launch" onclick="goToResultStatsPage()" style="margin-bottom:14px; color:var(--on-primary);"><i class="fa-solid fa-chart-simple"></i> شوف نتيجتك</button>
                 <div id="review-cards-container" style="max-height: 55vh; overflow-y:auto; border:1.5px solid var(--border); padding:14px; border-radius:10px; margin-bottom:20px; background:var(--bg-gradient);"></div>
                 <button class="btn-launch" onclick="goToResultStatsPage()"><i class="fa-solid fa-arrow-left"></i> التالي: عرض الإحصائيات</button>
             </div>
@@ -3401,6 +3405,9 @@ html, body {
             setTimeout(() => {
                 const current = document.getElementById('view-loading');
                 if (current && current.style.display !== 'none') {
+                    // ✅ [UX-R3] لو الجلسة الحالية ليها uid مختلف عن المخزّن، الكاش بتاع uid تاني ومش دليل دخول
+                    const liveUid = auth.currentUser ? auth.currentUser.uid : null;
+                    if (liveUid && cachedUid && liveUid !== cachedUid) { showView('view-register'); return; }
                     const cached = cachedUid ? localStorage.getItem('aq_user_' + cachedUid) : null;
                     if (cached) {
                         try {
@@ -3447,7 +3454,16 @@ html, body {
                         localStorage.setItem('amer_quiz_uid', user.uid);
                         showView('view-register');
                     } else {
-                        fetchUserRecord(cachedUid);
+                        // ✅ [UX-R3] الـ uid المخزّن مش بتاع الجلسة الحالية = جلسة جديدة مش استعادة.
+                        // قبل كده كنا بنقرأ مستند الـ uid القديم (بيترفض) وبعدها نعرض الداشبورد من الكاش،
+                        // فالطالب يفتكر إنه داخل وكل كتابة بتترفض بصمت. دلوقتي بنمسح كاش الجلسة القديمة ونبدأ تسجيل.
+                        try {
+                            localStorage.removeItem('aq_user_' + cachedUid);
+                            localStorage.removeItem('saved_quiz_' + cachedUid);
+                            localStorage.removeItem('last_login_write_' + cachedUid);
+                        } catch(e) {}
+                        localStorage.setItem('amer_quiz_uid', user.uid);
+                        showView('view-register');
                     }
 
                 } else {
@@ -8253,24 +8269,39 @@ html, body {
         }
 
         function resetStudentAttemptsSpecific(uid, studentName) {
-            const subKey = prompt(`الرجاء كتابة رمز المادة المراد تصفير محاولاتها للطالب ${studentName}:\n (databases / structured_programming / corporate_accounting / operations_management / economics_english)`);
-            if(!subKey) return;
-            if(!fixedSubjects[subKey]) { showToast("⚠️ رمز المادة غير صحيح!", "error"); return; }
+            // ✅ [UX-R3] بدل prompt() اللي كان سهل تغلط في رمز المادة: اختيار من قائمة + تأكيد صريح باسم المادة
+            const _subOptions = Object.keys(fixedSubjects)
+                .map(k => `<option value="${esc(k)}">${esc(fixedSubjects[k])}</option>`).join('');
             showModal({
                 icon: '🔄', title: 'تصفير مادة',
-                message: `سيتم تصفير محاولات مادة <strong>${esc(fixedSubjects[subKey])}</strong> للطالب <strong>${esc(studentName)}</strong>.`,
-                confirmText: 'تصفير', cancelText: 'إلغاء', type: 'warning',
+                message: `اختار المادة اللي عايز تصفّر محاولاتها للطالب <strong>${esc(studentName)}</strong>:`
+                    + `<select id="reset-subject-select" style="display:block; width:100%; margin-top:12px; padding:11px 12px; border-radius:8px; border:2px solid var(--border); background:var(--card-bg); color:var(--text-main); font-family:inherit; font-size:15px; direction:rtl;">`
+                    + `<option value="">— اختر المادة —</option>${_subOptions}</select>`,
+                confirmText: 'التالي', cancelText: 'إلغاء', type: 'warning',
                 onConfirm: () => {
-                    db.collection("users").doc(uid).collection("attempts").doc(subKey).delete().then(() => {
-                        db.collection("users").doc(uid).update({
-                            completedSubjects: firebase.firestore.FieldValue.arrayRemove(subKey)
-                        }).then(() => {
-                            showToast(`🎯 تم تصفير محاولات مادة ${fixedSubjects[subKey]} للطالب بنجاح!`);
-                            logAdminAction("تصفير مادة لطالب", `تصفير مادة ${fixedSubjects[subKey]} للطالب ${studentName}`);
-                        });
+                    const sel = document.getElementById('reset-subject-select');
+                    const subKey = sel ? sel.value : '';
+                    if (!fixedSubjects[subKey]) { showToast("⚠️ اختر مادة من القائمة الأول.", "error"); return; }
+                    showModal({
+                        icon: '⚠️', title: 'تأكيد التصفير',
+                        message: `هتتصفّر محاولات مادة <strong>${esc(fixedSubjects[subKey])}</strong> للطالب <strong>${esc(studentName)}</strong>، وهيرجع يبدأها من الأول. الخطوة دي مالهاش رجوع.`,
+                        confirmText: 'أيوه، صفّرها', cancelText: 'إلغاء', type: 'danger',
+                        onConfirm: () => _doResetStudentSubject(uid, studentName, subKey)
                     });
                 }
             });
+        }
+
+        function _doResetStudentSubject(uid, studentName, subKey) {
+            if(!fixedSubjects[subKey]) { showToast("⚠️ رمز المادة غير صحيح!", "error"); return; }
+            db.collection("users").doc(uid).collection("attempts").doc(subKey).delete().then(() => {
+                db.collection("users").doc(uid).update({
+                    completedSubjects: firebase.firestore.FieldValue.arrayRemove(subKey)
+                }).then(() => {
+                    showToast(`🎯 تم تصفير محاولات مادة ${fixedSubjects[subKey]} للطالب بنجاح!`);
+                    logAdminAction("تصفير مادة لطالب", `تصفير مادة ${fixedSubjects[subKey]} للطالب ${studentName}`);
+                });
+            }).catch(err => showToast("⚠️ تعذّر التصفير: " + err.message, "error"));
         }
 
         // ══════════════════════════════════════════════════════
@@ -8456,13 +8487,17 @@ html, body {
             confirmBtn.className   = `modal-btn modal-btn-confirm ${type}`;
             confirmBtn.onclick = () => { closeModal(); if (onConfirm) onConfirm(); };
             cancelBtn.onclick  = () => { closeModal(); if (onCancel)  onCancel();  };
+            // ✅ [UX-R3] إلغاء أي مؤقت إخفاء قديم — من غير كده مودال جديد بيفتح بعد قفل واحد قبله بيتخفي فوراً
+            clearTimeout(_modalHideTimer);
             overlay.style.display = 'flex';
             requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('modal-show')));
         }
+        let _modalHideTimer = null;
         function closeModal() {
             const box = document.getElementById('modal-box');
             box.classList.remove('modal-show');
-            setTimeout(() => { document.getElementById('custom-modal-overlay').style.display = 'none'; }, 220);
+            clearTimeout(_modalHideTimer);
+            _modalHideTimer = setTimeout(() => { document.getElementById('custom-modal-overlay').style.display = 'none'; }, 220);
         }
         function handleModalOverlayClick(e) {
             if (e.target === document.getElementById('custom-modal-overlay')) closeModal();
