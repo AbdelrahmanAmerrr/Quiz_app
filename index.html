@@ -88,6 +88,7 @@ html, body {
             --danger:         #8B2635;          /* أحمر داكن رصين */
             --warning:        #B8860B;          /* ذهبي محروق */
             --border:         #DDD5C5;          /* حدود بيجية دافئة */
+            --on-primary:     #0F1A2C;          /* نص فوق الذهبي — تباين 7:1 */
             --radius-sm:      8px;
             --radius-md:      8px;
             --shadow:         0 4px 20px rgba(15,26,44,0.07);
@@ -128,6 +129,20 @@ html, body {
             flex-wrap: wrap; gap: 12px;
         }
         .header-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+        /* ═══ [LOGIN-POLISH] صف أدوات الهيدر — نفس المقاس، سطح خفيف، وحد شعري ═══ */
+        .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+        .hdr-btn {
+            width: 36px; height: 36px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: var(--bg-main); border: 1px solid var(--border);
+            color: var(--text-main); font-size: 17px; line-height: 1;
+            padding: 0; cursor: pointer; text-decoration: none; flex-shrink: 0;
+            transition: var(--transition);
+        }
+        .hdr-btn:hover { border-color: var(--primary); color: var(--primary-dark); }
+        body.dark-mode .hdr-btn:hover { color: var(--primary); }
+        .hdr-social img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
 
         /* ═══ شعار المنصة — مونوغرام A ═══ */
         .brand-wrap {
@@ -278,6 +293,14 @@ html, body {
             background: linear-gradient(135deg, #D4AF37 0%, #B8960D 100%);
             color: #0F1A2C;
         }
+        /* ═══ [LOGIN-POLISH] سطر التعريف + تباين زر الدخول ═══ */
+        .login-facts {
+            margin: 16px 0 0; text-align: center;
+            color: var(--text-muted); font-size: 13px; line-height: 1.7;
+        }
+        #btn-manual-register { color: var(--on-primary); }
+        /* الحارس العام * { max-width:100vw !important } بيمنع أي max-width عادي، فالسقف هنا بـ !important */
+        @media (min-width: 769px) { #view-register > .card { max-width: 520px !important; } }
         
         /* === شاشة اختيار عدد الأسئلة — تصميم جديد === */
         #view-count-picker {
@@ -1477,9 +1500,9 @@ html, body {
 
     <header>
         <div class="brand-wrap" onclick="showDashboardTab('dash')"><div class="logo-badge">A</div><span class="brand-name">Amer<span>Quiz</span></span></div>
-        <div style="display: flex; align-items: center; gap: 15px;">
+        <div class="header-actions">
             <span id="header-social-link" style="display:contents;"></span>
-            <button id="theme-toggle-btn" onclick="toggleTheme(event)" aria-label="تبديل الوضع الليلي" style="background:none; border:none; color:var(--text-main); font-size:22px; cursor:pointer; padding:2px;"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg></button>
+            <button id="theme-toggle-btn" class="hdr-btn" onclick="toggleTheme(event)" aria-label="تبديل الوضع الليلي"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg></button>
             <button id="btn-goto-admin" onclick="showAdminLogin()" style="background:var(--warning); color:white; border:none; padding:6px 12px; border-radius:8px; font-weight:bold; cursor:pointer; display:none;">لوحة التحكم ⚙️</button>
         </div>
     </header>
@@ -1498,8 +1521,8 @@ html, body {
                 <p class="loading-sub-text">جاري التحقق من هويتك...</p>
             </div>
 
-            <div id="view-register" style="display: none; min-height:65vh; align-items:center; justify-content:center;">
-                <div class="card" style="max-width:420px; width:100%;">
+            <div id="view-register" style="display: none; min-height:calc(100vh - 111px); min-height:calc(100dvh - 111px); align-items:center; justify-content:center;">
+                <div class="card" style="width:100%;">
                     <div style="text-align:center; margin-bottom:6px;">
                         <div class="logo-badge" style="width:60px; height:60px; font-size:26px; margin:0 auto 14px;">A</div>
                         <h2 style="margin:0 0 8px 0; font-family:'Playfair Display', serif; font-weight:800; font-size:22px;">تسجيل الدخول</h2>
@@ -1509,7 +1532,8 @@ html, body {
                     </div>
 
                     <input type="text" id="reg-student-name" placeholder="اكتب اسمك الثلاثي بدقة..." class="reg-name-input" style="width:100%; padding:14px; border-radius:8px; border:2px solid var(--border); box-sizing:border-box; font-size:16px; background: var(--card-bg); color: var(--text-main); transition:border-color .15s; margin-top:18px;">
-                    <button id="btn-manual-register" class="btn-launch" onclick="handleStudentRegistration()" style="margin-top: 20px;"><i class="fa-solid fa-arrow-left-to-bracket"></i> دخول سريع بالمنصة</button>
+                    <p class="login-facts">امتحانات وشروحات في المواد الخمس، وتقدمك ومستواك ونتائجك محفوظة.</p>
+                    <button id="btn-manual-register" class="btn-launch" onclick="handleStudentRegistration()" style="margin-top: 16px;"><i class="fa-solid fa-arrow-left-to-bracket"></i> دخول سريع بالمنصة</button>
                     <p id="register-admin-link" style="text-align: center; margin-top: 18px; display:none;"><a href="#" onclick="toggleLoginForm('admin')" style="color:var(--text-muted); text-decoration:none; font-weight:600; font-size:12px; opacity:0.7;"><i class="fa-solid fa-lock"></i> دخول إدارة المنصة</a></p>
                 </div>
             </div>
@@ -6089,12 +6113,9 @@ html, body {
         function socialLinksHtml() {
             return (socialLinks || []).map(l => {
                 const m = _socialLinkMeta(l.url);
-                return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label)}"
-                            style="display:flex; flex-direction:column; align-items:center; gap:3px; text-decoration:none; flex-shrink:0;">
-                            <span style="width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; background:var(--card-bg); border:1.5px solid var(--primary); color:${m.color}; overflow:hidden;">
-                                ${l.logo ? `<img src="${esc(l.logo)}" alt="" style="width:100%; height:100%; object-fit:cover; display:block;">` : `<i class="${m.icon}"></i>`}
-                            </span>
-                            ${l.label ? `<span style="font-size:9px; font-weight:700; color:var(--text-muted); max-width:56px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1;">${esc(l.label)}</span>` : ''}
+                return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" class="hdr-btn hdr-social"
+                            title="${esc(l.label)}" aria-label="${esc(l.label)}" style="color:${m.color};">
+                            ${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<i class="${m.icon}"></i>`}
                         </a>`;
             }).join('');
         }
