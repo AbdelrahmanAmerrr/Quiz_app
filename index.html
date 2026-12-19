@@ -886,7 +886,11 @@ html, body {
 
         .leaderboard-list { display: flex; flex-direction: column; gap: 10px; max-height: 480px; overflow-y: auto;
             }
-        .user-row { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-radius: var(--radius-sm);
+        /* [LB-DELTA] سهم الصعود/الهبوط جنب رقم المركز — نفس بالِت الصفحة */
+        .lb-delta { font-size: 9.5px; font-weight: 800; margin-inline-start: 3px; }
+        .lb-delta.up { color: var(--success); }
+        .lb-delta.down { color: var(--danger); }
+        .user-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 12px; border-radius: var(--radius-sm);
             border: 1px solid var(--border); background: var(--bg-gradient); transition: var(--transition); }
         .user-row:hover { transform: scale(1.02);
             }
@@ -6308,6 +6312,15 @@ html, body {
             if (el && count != null) el.innerHTML = `<i class="fa-solid fa-users"></i> ${count} طالب على المنصة`;
         }
 
+        // [LB-DELTA] حركة المركز منذ آخر بناء للكاش — سهم صغير جنب الرقم، مفيش أي قراءة زيادة
+        function _rankDeltaHtml(d) {
+            if (d === null || d === undefined || d === 0 || isNaN(d)) return '';
+            const n = Math.abs(d);
+            return d > 0
+                ? `<span class="lb-delta up" title="صعدت ${n}">▲${n}</span>`
+                : `<span class="lb-delta down" title="تراجعت ${n}">▼${n}</span>`;
+        }
+
         function loadGlobalLeaderboard() {
             const listEl = document.getElementById('dom-leaderboard');
             const podiumEl = document.getElementById('leaderboard-podium');
@@ -6400,7 +6413,7 @@ html, body {
                     listHtml += `
                         <div class="user-row">
                             <div style="display:flex; align-items:center; gap:10px;">
-                                <span style="font-weight:bold; min-width:50px;">${medalBadge}</span>
+                                <span style="font-weight:bold; min-width:34px; white-space:nowrap;">${medalBadge}${_rankDeltaHtml(u.rankDelta)}</span>
                                 <img src="${esc(avatarSrc)}">
                                 <span>${esc(u.name)}</span>
                             </div>
@@ -6519,6 +6532,15 @@ html, body {
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري جلب الطلاب...`;
 
             try {
+                // [LB-DELTA] نقرا الكاش القديم (قراءة واحدة وقت البناء بس) عشان نعرف مركز كل طالب قبل التحديث
+                let _prevRankByUid = {};
+                try {
+                    const _prevSnap = await db.collection("questions").doc("leaderboard-cache").get();
+                    if (_prevSnap.exists) {
+                        (_prevSnap.data().users || []).forEach((u, i) => { if (u && u.uid) _prevRankByUid[u.uid] = i + 1; });
+                    }
+                } catch (e) { _prevRankByUid = {}; }
+
                 const snapshot = await db.collection("users").orderBy("xp", "desc").limit(100).get();
 
                 // جمع بيانات الطلاب الخام أولاً (مع الـ uid لكل مستند لاستخدامه لاحقاً عند الحظر/فك الحظر)
@@ -6553,7 +6575,9 @@ html, body {
                         createdAt:      u.createdAt      || null,
                         lastActivityAt: u.lastActivityAt || null,
                         // ✅ [SEC-3] حالة الحظر تُنسخ للكاش لإخفاء المحظورين فوراً من لوحة الأوائل
-                        isBanned:       u.isBanned === true
+                        isBanned:       u.isBanned === true,
+                        // [LB-DELTA] الفرق بين مركزه في الكاش القديم ومركزه الجديد (موجب = صعد)
+                        rankDelta:      _prevRankByUid[u.uid] ? (_prevRankByUid[u.uid] - (idx + 1)) : null
                     };
                 }));
 
