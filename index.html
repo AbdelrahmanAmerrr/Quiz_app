@@ -3752,8 +3752,9 @@ html, body {
         function _wtDir(text) { return /[\u0600-\u06ff]/.test(String(text == null ? '' : text)) ? 'rtl' : 'ltr'; }
         // البوابة: مادة السؤال نفسها — وأي سؤال مالهوش مادة يتحدد من نصّه (إنجليزي بس = يشتغل)
         function _wtOn(q) {
-            const subj = (q && q.subject) || (typeof activeCategory === 'string' ? activeCategory : '');
             const txt  = String((q && q.question) || '');
+            const subj = String((q && q.subject) || '');
+            // السؤال بيقول مادته: نحكم بالمادة. مفيش مادة: نحكم من نص السؤال نفسه (إنجليزي بس = يشتغل)
             if (subj) return subj === 'economics_english' && !/[\u0600-\u06ff]/.test(txt);
             return /[A-Za-z]/.test(txt) && !/[\u0600-\u06ff]/.test(txt);
         }
