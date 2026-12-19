@@ -2226,6 +2226,10 @@ html, body {
                 </div>
                 
                 <button class="btn-launch" style="background: var(--success); margin-bottom: 12px;" onclick="showView('view-review')"><i class="fa-solid fa-magnifying-glass"></i> مراجعة الأسئلة تاني</button>
+                <!-- ✅ [RETRY] جولة تدريب على اللي غلطت فيه — مش محاولة ومش XP -->
+                <button class="btn-launch" id="btn-retry-wrong" style="display:none; color:var(--on-primary); margin-bottom: 12px;" onclick="startRetryWrongRound()">
+                    <i class="fa-solid fa-rotate-right"></i> امتحن اللي غلطت فيه (تدريب)
+                </button>
                 <button class="btn-launch btn-back-to-dash" onclick="backToDashboard()"><i class="fa-solid fa-house"></i> العودة للوحة التحكم الرئيسية</button>
             </div>
 
@@ -4289,6 +4293,7 @@ html, body {
         }
 
         function launchArenaWithCount() {
+            isRetryRound = false;   // [RETRY] أي بداية عادية بتصفّر وضع جولة التدريب
             const count = parseInt(document.getElementById('picker-slider').value);
             currentQuestions = pendingQuestions.slice(0, count);
 
@@ -4484,6 +4489,7 @@ html, body {
         // ✅ [UX-NEW] حفظ تلقائي وصامت بعد كل إجابة — يحمي تقدم الطالب من الضياع
         // (إغلاق تاب بالغلط، رجوع المتصفح، تعليق الجهاز...) بدون انتظار "حفظ وخروج" اليدوي
         function autoSaveQuizProgress() {
+            if (isRetryRound) return;   // [RETRY] جولة تدريب مالهاش جلسة محفوظة
             if (!currentUser || currentQuestions.length === 0) return;
             try {
                 localStorage.setItem(`saved_quiz_${currentUser.uid}`, JSON.stringify(_buildQuizSaveState()));
@@ -4705,6 +4711,8 @@ html, body {
             _fadeInEl(expBoxAnswered);
             document.getElementById('arena-nav-buttons').style.display  = "flex";
             document.getElementById('btn-prev-question').style.display  = qIndex > 0 ? "flex" : "none";
+            const _skipEl = document.getElementById('btn-skip-question');
+            if (_skipEl) _skipEl.style.display = "none";   // [SKIP] خلاص اتقفل السؤال
             updateNextButtonLabel();
             updateQuestionsNavigationDotsUI();
             // ✅ [UX-NEW] حفظ تلقائي وصامت بعد كل إجابة — الحماية الأساسية من ضياع التقدم
@@ -5126,12 +5134,12 @@ html, body {
             function buildCard(log, i, isFlag) {
                 return `
                 <div style="padding:12px 14px; border-radius:8px; margin-bottom:10px;
-                    border: 1.5px solid ${isFlag ? '#f59e0b' : (log.isCorrect ? '#10b981' : '#ef4444')};
+                    border: 1.5px solid ${isFlag ? '#f59e0b' : (log.isCorrect ? '#10b981' : (log.chosen ? '#ef4444' : 'var(--border)'))};
                     background: ${isFlag ? 'rgba(245,158,11,0.06)' : 'var(--card-bg)'};">
                     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
                         ${isFlag ? '<span style="background:#f59e0b;color:#fff;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700;">📌 ممُيَّز للمراجعة</span>' : ''}
-                        <span style="font-size:11px;color:${log.isCorrect ? 'var(--success)' : 'var(--danger)'};font-weight:700;">
-                            ${log.isCorrect ? '✅ صحيح' : '❌ خطأ'}
+                        <span style="font-size:11px;color:${log.isCorrect ? 'var(--success)' : (log.chosen ? 'var(--danger)' : 'var(--warning)')};font-weight:700;">
+                            ${log.isCorrect ? '✅ صحيح' : (log.chosen ? '❌ خطأ' : '⏱️ متروك')}
                         </span>
                         ${typeof log.timeSpentSec === 'number' ? `<span style="font-size:11px;color:var(--text-muted);font-weight:600;"><i class="fa-solid fa-stopwatch"></i> ${log.timeSpentSec}${typeof log.allowedSec === 'number' ? ' / ' + log.allowedSec : ''} ث</span>` : ''}
                     </div>
@@ -5218,8 +5226,36 @@ html, body {
             }).catch(err => console.warn("saveFlaggedQuestionsIfAny error:", err));
         }
 
+        // ✅ [RETRY] جولة تدريب على أسئلة الامتحان اللي غلط فيها — مفيش محاولة ولا XP ولا أي كتابة
+        let isRetryRound = false;
+        function _retryWrongIndexes() {
+            const idx = [];
+            (userQuizAnswersLog || []).forEach((log, i) => { if (log && !log.isCorrect) idx.push(i); });
+            return idx;
+        }
+        function _updateRetryWrongButton() {
+            const btn = document.getElementById('btn-retry-wrong');
+            if (!btn) return;
+            const n = _retryWrongIndexes().length;
+            btn.style.display = n > 0 ? 'block' : 'none';
+            btn.innerHTML = `<i class="fa-solid fa-rotate-right"></i> امتحن اللي غلطت فيه (${n}) — تدريب`;
+        }
+        function startRetryWrongRound() {
+            const idx = _retryWrongIndexes();
+            if (!idx.length) { showToast("مفيش أسئلة غلط تراجعها في الامتحان ده.", "error"); return; }
+            const questions = idx.map(i => currentQuestions[i]).filter(Boolean);
+            pendingQuestions = questions.slice();
+            const slider = document.getElementById('picker-slider');
+            if (slider) { slider.max = questions.length; slider.value = questions.length; }
+            launchArenaWithCount();          // نفس مسار بدء الامتحان بالظبط (تصفير الشات والستريك والحفظ)
+            isPracticeMode = true;           // جولة دراسة: مفيش XP
+            isRetryRound   = true;           // ومفيش إحصائيات ولا حفظ جلسة
+            showToast("🎯 جولة تدريب على اللي غلطت فيه — مش بتتحسب محاولة ولا XP.", "success");
+        }
+
         function finishQuizSession() {
-            flushQuestionStats(); // ✅ إرسال إحصائيات الاختبار الآن (كتابة batch واحدة)
+            if (isRetryRound) { pendingQuestionStats = {}; }   // [RETRY] مفيش كتابة إحصائيات في جولة التدريب
+            else flushQuestionStats(); // ✅ إرسال إحصائيات الاختبار الآن (كتابة batch واحدة)
             // ✅ [UX-2] تصفير الـ Streak عند انتهاء الاختبار
             streakCount = 0;
             const sbF = document.getElementById('streak-badge');
@@ -5244,6 +5280,7 @@ html, body {
                 }
             } catch(e) { /* تجاهل بصمت */ }
 
+            _updateRetryWrongButton();   // [RETRY] يظهر بس لو فيه أسئلة غلط
             document.getElementById('result-score').innerText = `${score} / ${currentQuestions.length}`;
             const percentage = currentQuestions.length > 0 ? Math.round((score / currentQuestions.length) * 100) : 0;
 
