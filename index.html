@@ -1528,6 +1528,21 @@ html, body {
         .vs-static .vs-pop, .vs-static .vs-fade, .vs-static .vs-chip, .vs-static .vs-row, .vs-static .vs-cell, .vs-static .vs-table tr, .vs-static .vs-card { opacity:1 !important; }
         .vs-static .vs-draw { stroke-dashoffset:0 !important; }
         .ai-fig-box { margin-top:8px; padding:8px; border:1px dashed var(--primary); border-radius:8px; }
+
+        /* ══ [WT-SAMPLE] ترجمة الكلمة عند الضغط — مفيش أي تغيير في شكل الكارت ══ */
+        .wt-w { cursor: pointer; }
+        .option-node[data-wt-lock] { cursor: default; }
+        .wt-pop {
+            position: fixed; z-index: 9999; display: none;
+            max-width: min(240px, calc(100vw - 24px));
+            padding: 7px 11px; border-radius: 10px;
+            background: var(--card-bg); color: var(--text-main);
+            border: 1px solid var(--border);
+            box-shadow: 0 6px 20px rgba(15,23,42,0.18);
+            direction: rtl; text-align: right;
+            font-size: 15px; font-weight: 700; line-height: 1.45;
+        }
+        .wt-pop .wt-pop-word { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .3px; color: var(--text-muted); direction: ltr; text-align: left; margin-bottom: 1px; }
     </style>
 
 </head>
@@ -3086,6 +3101,99 @@ html, body {
             "economics_english": "انجليزي اقتصاد"
         };
 
+        // ══════ [WT-SAMPLE] عيّنة ترجمة الكلمة عند الضغط ══════
+        // قاموس ثابت داخل الصفحة — مفيش أي طلب شبكة ولا قراءة/كتابة Firestore.
+        // العيّنة شغالة على سؤال واحد بس من بنك "انجليزي اقتصاد" (نفسه في الامتحان والمراجعة).
+        const WT_SAMPLE_QID = '7ITQ3gnp2x3CDAQcq7aT';
+        const WT_GLOSS = {
+            'a': 'أداة تنكير: واحد / أي',
+            'an': 'أداة تنكير: واحد / أي',
+            'the': 'أداة تعريف: الـ',
+            'public': 'حكومي / عام',
+            'financial': 'مالي',
+            'institution': 'مؤسسة',
+            'determines': 'يحدد',
+            'short-term': 'قصير الأجل',
+            'interest': 'فائدة',
+            'rates': 'معدلات / أسعار',
+            'lends': 'يُقرض / يمنح قروض',
+            'to': 'إلى',
+            'commercial': 'تجاري',
+            'banks': 'بنوك',
+            'bank': 'بنك',
+            'and': 'و',
+            'oversees': 'يشرف على / يراقب',
+            'credit': 'ائتمان',
+            'conditions': 'ظروف / أوضاع',
+            'which': 'أي',
+            'is': 'يكون (فعل مساعد للوصف)',
+            'described': 'موصوف / المشار إليه',
+            'commodity': 'سلعة',
+            'exchange': 'بورصة / سوق تبادل',
+            'central': 'مركزي',
+            'retailer': 'بائع تجزئة',
+            'household': 'أسرة / منزل',
+            'savings': 'مدخرات',
+            'association': 'جمعية / اتحاد'
+        };
+        let _wtPopEl = null, _wtAnchor = null;
+        function _wtKey(w) {
+            return String(w == null ? '' : w).toLowerCase().replace(/[^a-z\-]/g, '').replace(/^-+|-+$/g, '');
+        }
+        function _wtIsSample(q) { return !!(q && q.id === WT_SAMPLE_QID); }
+        function _wtWrap(text) {
+            return String(text == null ? '' : text).split(/(\s+)/).map(function (part) {
+                if (!part) return '';
+                if (/^\s+$/.test(part)) return part;
+                const key = _wtKey(part);
+                if (!key) return esc(part);
+                return '<span class="wt-w" data-w="' + key + '">' + esc(part) + '</span>';
+            }).join('');
+        }
+        function _wtMaybe(text, q) { return _wtIsSample(q) ? _wtWrap(text) : esc(text); }
+        function _wtClose() {
+            if (_wtPopEl) _wtPopEl.style.display = 'none';
+            _wtAnchor = null;
+        }
+        function _wtOpen(span) {
+            const key = span.getAttribute('data-w');
+            const ar  = WT_GLOSS[key];
+            if (!ar) return;
+            if (!_wtPopEl) {
+                _wtPopEl = document.createElement('div');
+                _wtPopEl.className = 'wt-pop';
+                document.body.appendChild(_wtPopEl);
+            }
+            _wtPopEl.innerHTML = '<span class="wt-pop-word">' + esc(key) + '</span>' + esc(ar);
+            _wtPopEl.style.display = 'block';
+            // قياس بعد الظهور، وبعدين تثبيت المكان فوق الكلمة مع منع الخروج من الشاشة من أي ناحية
+            const r = span.getBoundingClientRect();
+            const p = _wtPopEl.getBoundingClientRect();
+            const m = 8;
+            let left = r.left + (r.width / 2) - (p.width / 2);
+            left = Math.max(m, Math.min(left, window.innerWidth - p.width - m));
+            let top = r.top - p.height - 8;
+            if (top < m) top = Math.min(r.bottom + 8, window.innerHeight - p.height - m);
+            _wtPopEl.style.left = Math.round(left) + 'px';
+            _wtPopEl.style.top  = Math.round(Math.max(m, top)) + 'px';
+            _wtAnchor = span;
+        }
+        // كابشر: عشان ضغطة الكلمة جوه خيار ما تختارش الخيار بالغلط
+        document.addEventListener('click', function (e) {
+            const w = e.target && e.target.closest ? e.target.closest('.wt-w') : null;
+            if (w) {
+                e.preventDefault(); e.stopPropagation();
+                if (_wtAnchor === w) { _wtClose(); return; }
+                _wtOpen(w);
+                return;
+            }
+            if (_wtPopEl && _wtPopEl.contains(e.target)) return;
+            _wtClose();
+        }, true);
+        window.addEventListener('scroll', _wtClose, true);
+        window.addEventListener('resize', _wtClose);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') _wtClose(); });
+
         const subjectIcons = {
             "databases": "fa-database",
             "structured_programming": "fa-code",
@@ -4560,7 +4668,7 @@ html, body {
 
             const activeQ = currentQuestions[qIndex];
             const questionTextEl = document.getElementById('arena-question-text');
-            questionTextEl.innerText = activeQ.question;
+            questionTextEl.innerHTML = _wtIsSample(activeQ) ? _wtWrap(activeQ.question) : esc(activeQ.question);
             _renderQuestionFigure(activeQ);
             // ✅ [FIX] زرار "تمييز" كان بيفضل شكله زي ما هو من السؤال اللي فات (مش بيتصفّر أو يتزامن مع
             // حالة السؤال الجديد) — دلوقتي بيتحدث فعلياً مع كل سؤال جديد حسب isFlagged بتاعه هو
@@ -4618,7 +4726,7 @@ html, body {
                     const node = document.createElement('button');
                     node.className = "option-node";
                     node.style.animationDelay = (i * 25) + 'ms';
-                    node.innerHTML = `<span>${opt}</span><i class="fa-regular fa-circle"></i>`;
+                    node.innerHTML = `<span>${_wtMaybe(opt, activeQ)}</span><i class="fa-regular fa-circle"></i>`;
                     node.onclick = () => handleSelection(node, opt, activeQ);
                     box.appendChild(node);
                 });
@@ -4640,7 +4748,8 @@ html, body {
                 const node = document.createElement('button');
                 node.className = "option-node";
                 node.disabled = true;
-                node.innerHTML = `<span>${opt}</span><i class="fa-regular fa-circle"></i>`;
+                node.innerHTML = `<span>${_wtMaybe(opt, questionObj)}</span><i class="fa-regular fa-circle"></i>`;
+                if (_wtIsSample(questionObj)) { node.disabled = false; node.setAttribute('data-wt-lock', '1'); }
                 
                 if (opt.toString().trim() === cleanAnswer) {
                     node.classList.add('correct');
@@ -4679,6 +4788,10 @@ html, body {
 
             clearInterval(timerInterval);
             document.querySelectorAll('.option-node').forEach(b => b.disabled = true);
+            // [WT-SAMPLE] الخيارات بتفضل شغالة عشان الكلمات تتضغط، والقفل الحقيقي في hasAnsweredCurrent
+            if (_wtIsSample(questionObj)) {
+                document.querySelectorAll('.option-node').forEach(b => { b.disabled = false; b.setAttribute('data-wt-lock', '1'); });
+            }
             // ✅ [UX-NEW] إيقاف نبضة التحذير فور الإجابة
             const timerBoxEl = document.querySelector('.circular-timer');
             if (timerBoxEl) timerBoxEl.classList.remove('timer-urgent');
@@ -5202,16 +5315,16 @@ html, body {
                         ${typeof log.timeSpentSec === 'number' ? `<span style="font-size:11px;color:var(--text-muted);font-weight:600;"><i class="fa-solid fa-stopwatch"></i> ${log.timeSpentSec}${typeof log.allowedSec === 'number' ? ' / ' + log.allowedSec : ''} ث</span>` : ''}
                     </div>
                     ${_figureHtml(currentQuestions[i])}
-                    <strong style="font-size:14px;">س${i+1}: ${esc(log.question)}</strong>
+                    <strong style="font-size:14px;">س${i+1}: ${_wtMaybe(log.question, currentQuestions[i])}</strong>
                     <p style="margin:6px 0 3px 0; font-size:13px;">
                         إجابتك: <span style="color:${log.isCorrect ? 'var(--success)' : 'var(--danger)'}; font-weight:600;">
-                            ${esc(log.chosen) || 'فاتك الوقت ⏱️'}
+                            ${log.chosen ? _wtMaybe(log.chosen, currentQuestions[i]) : 'فاتك الوقت ⏱️'}
                         </span>
                     </p>
                     <details class="review-exp">
                         <summary>الإجابة الصحيحة والشرح</summary>
                         <p style="margin:6px 0 3px 0; font-size:13px; color:var(--success);">
-                            ✔ الإجابة الصحيحة: <strong>${esc(log.correctAnswer)}</strong>
+                            ✔ الإجابة الصحيحة: <strong>${_wtMaybe(log.correctAnswer, currentQuestions[i])}</strong>
                         </p>
                         <small style="color:var(--text-muted);display:block;margin-top:5px;">
                             💡 ${esc(log.explanation) || 'لا يوجد شرح متوفر.'}
