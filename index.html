@@ -1501,7 +1501,8 @@ html, body {
     <header>
         <div class="brand-wrap" onclick="showDashboardTab('dash')"><div class="logo-badge">A</div><span class="brand-name">Amer<span>Quiz</span></span></div>
         <div class="header-actions">
-            <span id="header-social-link" style="display:contents;"></span>
+            <!-- [HEADER-FIX] نفس ماركب socialLinksHtml() بالظبط، مكتوب ستاتيك عشان يظهر من أول رسم -->
+            <span id="header-social-link" style="display:contents;"><a href="https://chat.whatsapp.com/EEu0O6XNeYgCoqV2Dpxm5W?mode=gi_t" target="_blank" rel="noopener noreferrer" class="hdr-btn hdr-social" title="جروب تانية" aria-label="جروب تانية" style="color:#25D366;"><i class="fa-brands fa-whatsapp"></i></a></span>
             <button id="theme-toggle-btn" class="hdr-btn" onclick="toggleTheme(event)" aria-label="تبديل الوضع الليلي"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg></button>
             <button id="btn-goto-admin" onclick="showAdminLogin()" style="background:var(--warning); color:white; border:none; padding:6px 12px; border-radius:8px; font-weight:bold; cursor:pointer; display:none;">لوحة التحكم ⚙️</button>
         </div>
@@ -3044,7 +3045,10 @@ html, body {
         let activeCategory = "databases";
         let isPracticeMode = false;
         let bankXpSystemEnabled = true; // ✅ [جديد] مفتاح عام من الأدمن: البنك العادي شغال بنظام XP وحد المحاولات، ولا مفتوح للمراجعة الحرة (مراجعة أيام المذاكرة، XP وقت الامتحانات)
-        let socialLinks = [];  // أيقونات لينكات اختيارية بالهيدر (واتساب/إنستجرام/..) من تاب الأدوات — [{url,label}]
+        // ═══ [HEADER-FIX] أيقونة الهيدر بتترسم من أول لحظة — مستند الإعدادات بيحدّث اللينك لما يوصل بس
+        // (قبل كده كانت بتظهر متأخرة أو تختفي خالص لو القراءة اتفشلت أو المستخدم لسه مجهول)
+        const DEFAULT_SOCIAL_LINKS = [{ url: 'https://chat.whatsapp.com/EEu0O6XNeYgCoqV2Dpxm5W?mode=gi_t', label: 'جروب تانية', logo: '' }];
+        let socialLinks = DEFAULT_SOCIAL_LINKS.slice();  // أيقونات لينكات اختيارية بالهيدر (واتساب/إنستجرام/..) من تاب الأدوات — [{url,label}]
         // مسار الإدارة: /admin (أو #admin كبديل لو الريرايت مش متفعّل). غير كده، مفيش أي أثر لدخول الإدارة للطلاب
         const IS_ADMIN_ROUTE = /^\/admin\/?$/i.test(location.pathname) || location.hash.toLowerCase() === '#admin';
         let aiChatEnabled = true; // ✅ [جديد] مفتاح عام من الأدمن: إظهار أو إخفاء مساعد الذكاء الاصطناعي في صفحة المراجعة للطلاب كلهم
@@ -3233,7 +3237,9 @@ html, body {
                     // افتراضي true (نفس السلوك القديم) لو الحقل مش موجود أصلاً — توافق كامل مع أي بيانات سابقة
                     bankXpSystemEnabled = data.bankXpEnabled !== false;
                     aiChatEnabled = data.aiChatEnabled !== false; // ✅ [جديد] نفس الفكرة لمفتاح إظهار/إخفاء شات الذكاء الاصطناعي
-                    socialLinks = _parseSocialLinks(data);
+                    // [HEADER-FIX] الإعدادات بتحدّث اللينك فقط لو فيها لينكات فعلاً — مش بتفضّي الهيدر
+                    const _linksFromSettings = _parseSocialLinks(data);
+                    if (_linksFromSettings.length) socialLinks = _linksFromSettings;
                     seasonCfg = (data.season && data.season.theme) ? data.season : null;
                     questionSecondsBySubject = (data.questionSeconds && typeof data.questionSeconds === 'object') ? data.questionSeconds : {};
                     figureQuestionSeconds = Number(data.figureQuestionSeconds) || 0;
