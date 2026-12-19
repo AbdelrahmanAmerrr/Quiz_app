@@ -785,6 +785,45 @@ html, body {
         .arena-skip-btn:hover { border-color: var(--primary); color: var(--primary-dark); background: var(--primary-light); }
         .arena-skip-btn:active { transform: scale(0.99); }
         body.dark-mode .arena-skip-btn:hover { color: var(--primary); }
+        /* ═══ [UX-R4] صف فلتر المراجعة + كروت مطوية ═══ */
+        .review-filter-row { display: flex; gap: 8px; margin: 0 0 12px 0; }
+        .review-filter-btn {
+            flex: 1 1 0; padding: 9px 10px; border-radius: 8px; border: 1.5px solid var(--border);
+            background: var(--card-bg); color: var(--text-muted); font-family: inherit;
+            font-size: 13px; font-weight: 700; cursor: pointer; transition: var(--transition);
+        }
+        .review-filter-btn:hover { border-color: var(--primary); }
+        .review-filter-btn.active { border-color: var(--primary); color: var(--primary-dark); background: var(--primary-light); }
+        body.dark-mode .review-filter-btn.active { color: var(--primary); }
+        .review-exp { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 8px; }
+        .review-exp summary {
+            cursor: pointer; list-style: none; font-size: 12.5px; font-weight: 700;
+            color: var(--primary-dark); display: flex; align-items: center; gap: 6px;
+        }
+        .review-exp summary::-webkit-details-marker { display: none; }
+        .review-exp summary::after { content: "▾"; margin-inline-start: auto; font-size: 12px; opacity: .7; }
+        .review-exp[open] summary::after { content: "▴"; }
+        body.dark-mode .review-exp summary { color: var(--primary); }
+        /* ═══ [UX-R4] قراية أوضح على الشاشات الكبيرة: عرض سطر محدود + حجم أكبر شوية ═══ */
+        .arena-question-text { max-width: 68ch; }
+        @media (min-width: 900px) {
+            .arena-question-text { font-size: 19px; line-height: 1.7; max-width: 62ch; }
+            .option-node { font-size: 16px; }
+            body:has(#view-arena:not([style*="display: none"])) .app-layout,
+            body:has(#view-quiz-arena:not([style*="display: none"])) .app-layout {
+                min-height: calc(100dvh - 130px); align-content: center;
+            }
+        }
+        /* ═══ [UX-R4] السؤال اللي فات وقته يبان مختلف عن الغلط ═══ */
+        .arena-timed-out .option-node:not(.correct) {
+            background: var(--bg-gradient) !important; border-color: var(--border) !important;
+            color: var(--text-muted) !important; font-weight: 600;
+        }
+        .arena-timed-out .option-node.correct { box-shadow: 0 0 0 2px rgba(16,185,129,0.25); }
+        .arena-timed-out-note {
+            display: flex; align-items: center; gap: 6px; margin: 0 0 10px 0;
+            font-size: 12.5px; font-weight: 700; color: var(--warning);
+        }
         .option-node.correct {
             background: #d1fae5 !important; border-color: #10b981 !important;
             color: #065f46 !important; font-weight: 700;
@@ -1983,6 +2022,11 @@ html, body {
                 </div>
                 <!-- ✅ [UX-R3] اختصار: النتيجة على طول من أول صفحة المراجعة، من غير ما يلف على كل سؤال -->
                 <button class="btn-launch" onclick="goToResultStatsPage()" style="margin-bottom:14px; color:var(--on-primary);"><i class="fa-solid fa-chart-simple"></i> شوف نتيجتك</button>
+                <div id="review-filter-row" class="review-filter-row">
+                    <button type="button" class="review-filter-btn active" data-filter="all" onclick="setReviewFilter('all', this)">الكل</button>
+                    <button type="button" class="review-filter-btn" data-filter="wrong" onclick="setReviewFilter('wrong', this)">غلط</button>
+                    <button type="button" class="review-filter-btn" data-filter="skipped" onclick="setReviewFilter('skipped', this)">متروك</button>
+                </div>
                 <div id="review-cards-container" style="max-height: 55vh; overflow-y:auto; border:1.5px solid var(--border); padding:14px; border-radius:10px; margin-bottom:20px; background:var(--bg-gradient);"></div>
                 <button class="btn-launch" onclick="goToResultStatsPage()" style="color:var(--on-primary);"><i class="fa-solid fa-arrow-left"></i> التالي: عرض الإحصائيات</button>
             </div>
@@ -4558,6 +4602,8 @@ html, body {
 
             const box = document.getElementById('arena-options-box');
             box.innerHTML = "";
+            box.classList.remove('arena-timed-out');
+            document.querySelectorAll('.arena-timed-out-note').forEach(n => n.remove());
             
             clearInterval(timerInterval);
             currentQuestionSeconds = getQuestionSeconds(activeQ);
@@ -4599,6 +4645,15 @@ html, body {
 
         function renderFrozenAnsweredQuestionUI(logData, questionObj, box) {
             const cleanAnswer = questionObj.answer.toString().trim();
+            // ✅ [UX-R4] مفيش إجابة = فات الوقت/اتخطى → شكل محايد، مش أحمر زي الغلط
+            const _missed = !logData.chosen;
+            box.classList.toggle('arena-timed-out', _missed);
+            if (_missed) {
+                const note = document.createElement('div');
+                note.className = 'arena-timed-out-note';
+                note.innerHTML = '<i class="fa-regular fa-clock"></i> فاتك وقت السؤال — الإجابة الصحيحة والشرح تحت';
+                box.parentNode.insertBefore(note, box);
+            }
             questionObj.shuffledOptions.forEach(opt => {
                 const node = document.createElement('button');
                 node.className = "option-node";
@@ -4701,6 +4756,19 @@ html, body {
                     streakBadge.style.display = 'block';
                 } else {
                     streakBadge.style.display = 'none';
+                }
+            }
+
+            // ✅ [UX-R4] مفيش اختيار (فات الوقت أو اتخطى) = شكل محايد، مش أحمر زي الغلط
+            const _optsBox = document.getElementById('arena-options-box');
+            if (_optsBox) {
+                _optsBox.classList.toggle('arena-timed-out', !cleanChosen);
+                document.querySelectorAll('.arena-timed-out-note').forEach(n => n.remove());
+                if (!cleanChosen) {
+                    const _note = document.createElement('div');
+                    _note.className = 'arena-timed-out-note';
+                    _note.innerHTML = '<i class="fa-regular fa-clock"></i> فاتك وقت السؤال — الإجابة الصحيحة والشرح تحت';
+                    _optsBox.parentNode.insertBefore(_note, _optsBox);
                 }
             }
 
@@ -5118,6 +5186,14 @@ html, body {
             }
         }
 
+        // ✅ [UX-R4] فلتر المراجعة: الكل / غلط / متروك — بدون أي قراءة أو كتابة، كله من الذاكرة
+        let reviewFilter = 'all';
+        function setReviewFilter(f, el) {
+            reviewFilter = f;
+            document.querySelectorAll('.review-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+            renderReviewCards();
+        }
+
         function renderReviewCards() {
             const container = document.getElementById('review-cards-container');
             if (!container) return;
@@ -5127,6 +5203,8 @@ html, body {
             const regular = [];
             userQuizAnswersLog.forEach((log, i) => {
                 if (!log) return;
+                if (reviewFilter === 'wrong' && (log.isCorrect || !log.chosen)) return;
+                if (reviewFilter === 'skipped' && log.chosen) return;
                 if (currentQuestions[i] && currentQuestions[i].isFlagged) flagged.push({ log, i });
                 else regular.push({ log, i });
             });
@@ -5150,12 +5228,15 @@ html, body {
                             ${esc(log.chosen) || 'فاتك الوقت ⏱️'}
                         </span>
                     </p>
-                    <p style="margin:3px 0; font-size:13px; color:var(--success);">
-                        ✔ الإجابة الصحيحة: <strong>${esc(log.correctAnswer)}</strong>
-                    </p>
-                    <small style="color:var(--text-muted);display:block;margin-top:5px;">
-                        💡 ${esc(log.explanation) || 'لا يوجد شرح متوفر.'}
-                    </small>
+                    <details class="review-exp">
+                        <summary>الإجابة الصحيحة والشرح</summary>
+                        <p style="margin:6px 0 3px 0; font-size:13px; color:var(--success);">
+                            ✔ الإجابة الصحيحة: <strong>${esc(log.correctAnswer)}</strong>
+                        </p>
+                        <small style="color:var(--text-muted);display:block;margin-top:5px;">
+                            💡 ${esc(log.explanation) || 'لا يوجد شرح متوفر.'}
+                        </small>
+                    </details>
                     ${(isFlag && aiChatEnabled) ? `<button class="review-chat-open-btn" onclick="openReviewChatPanel(${i})">
                         <i class="fa-solid fa-robot"></i> اسأل عن السؤال ده
                     </button>` : ''}
