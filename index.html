@@ -3751,13 +3751,8 @@ html, body {
         // اتجاه النص: عربي = rtl، إنجليزي = ltr — عشان علامة الاستفهام والنقطة يقفوا في مكانهم
         function _wtDir(text) { return /[\u0600-\u06ff]/.test(String(text == null ? '' : text)) ? 'rtl' : 'ltr'; }
         // البوابة: مادة السؤال نفسها — وأي سؤال مالهوش مادة يتحدد من نصّه (إنجليزي بس = يشتغل)
-        function _wtOn(q) {
-            const txt  = String((q && q.question) || '');
-            const subj = String((q && q.subject) || '');
-            // السؤال بيقول مادته: نحكم بالمادة. مفيش مادة: نحكم من نص السؤال نفسه (إنجليزي بس = يشتغل)
-            if (subj) return subj === 'economics_english' && !/[\u0600-\u06ff]/.test(txt);
-            return /[A-Za-z]/.test(txt) && !/[\u0600-\u06ff]/.test(txt);
-        }
+        // البوابة الوحيدة: مادة السؤال لازم تكون انجليزي اقتصاد. مفيش مادة = مش إنجليزي (مفيش تخمين من النص)
+        function _wtOn(q) { return !!(q && q.subject === 'economics_english'); }
         function _wtWrap(text) {
             return String(text == null ? '' : text).split(/(\s+)/).map(function (part) {
                 if (!part) return '';
@@ -4738,6 +4733,8 @@ html, body {
             const isFresh      = cachedRaw && (Date.now() - cachedTs < CACHE_TTL) && (cachedVer === currentVer);
 
             function _onQuestionsLoaded(questions) {
+                // [WT] نثبّت مادة كل سؤال من مادة الكاش نفسه — عشان بوابة الترجمة تبقى بالمادة مش بالتخمين
+                try { (questions || []).forEach(function (q) { if (q && !q.subject) q.subject = activeCategory; }); } catch(e) {}
                 startBtn.disabled = false;
                 startBtn.innerHTML = `<i class="fa-solid fa-play"></i> بدء الامتحان`;
 
@@ -5232,6 +5229,7 @@ html, body {
             const parsed = JSON.parse(savedState);
             activeCategory = parsed.subjectId;
             currentQuestions = parsed.currentQuestions;
+            try { (currentQuestions || []).forEach(function (q) { if (q && !q.subject) q.subject = parsed.subjectId; }); } catch(e) {}
             qIndex = parsed.qIndex;
             score = parsed.score;
             timeRemaining = parsed.timeRemaining;
@@ -5297,6 +5295,7 @@ html, body {
         }
 
         function loadArenaQuestion(isResumedFirstLoad = false, direction = 'fwd') {
+            try { if (typeof _wtClose === 'function') _wtClose(); } catch(e) {}
             if (qIndex >= currentQuestions.length) { finishQuizSession(); return; }
             
             updateQuestionsNavigationDotsUI();
@@ -5930,6 +5929,7 @@ html, body {
         }
 
         function renderReviewCards() {
+            try { if (typeof _wtClose === 'function') _wtClose(); } catch(e) {}
             const container = document.getElementById('review-cards-container');
             if (!container) return;
 
@@ -10387,6 +10387,8 @@ html, body {
         }
 
         function showView(viewId) {
+            // [WT] أي انتقال بين الشاشات يقفل أي ترجمة مفتوحة
+            try { if (typeof _wtClose === 'function') _wtClose(); } catch(e) {}
             // على مسار /admin: شاشة تسجيل الطالب الجديد تتبدّل بنموذج دخول الإدارة
             if (viewId === 'view-register' && IS_ADMIN_ROUTE) viewId = 'view-admin-login';
             const views = ['view-loading', 'view-register', 'view-admin-login', 'view-dashboard', 'view-chapter-picker', 'view-count-picker', 'view-arena', 'view-quiz-arena', 'view-review', 'view-result', 'view-admin-panel'];
