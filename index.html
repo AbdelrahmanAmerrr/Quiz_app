@@ -805,9 +805,10 @@ html, body {
         .review-exp[open] summary::after { content: "▴"; }
         body.dark-mode .review-exp summary { color: var(--primary); }
         /* ═══ [UX-R4] قراية أوضح على الشاشات الكبيرة: عرض سطر محدود + حجم أكبر شوية ═══ */
-        .arena-question-text { max-width: 68ch; }
+        /* الحارس العام * { max-width:100vw !important } بيلغي أي max-width عادي، فالسقف هنا بـ !important */
+        .arena-question-text { max-width: 68ch !important; }
         @media (min-width: 900px) {
-            .arena-question-text { font-size: 19px; line-height: 1.7; max-width: 62ch; }
+            .arena-question-text { font-size: 19px; line-height: 1.7; max-width: 62ch !important; }
             .option-node { font-size: 16px; }
             body:has(#view-arena:not([style*="display: none"])) .app-layout,
             body:has(#view-quiz-arena:not([style*="display: none"])) .app-layout {
