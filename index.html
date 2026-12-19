@@ -673,6 +673,8 @@ html, body {
             background: linear-gradient(90deg, var(--primary), var(--primary-dark), var(--primary));
         }
         .modal-box.modal-show { transform: scale(1) translateY(0); opacity: 1; }
+        /* ✅ [UX-R3] الحارس العام * { max-width:100vw !important } كان بيخلي المودال بعرض الشاشة كلها على الديسكتوب */
+        @media (min-width: 600px) { .modal-box { max-width: 520px !important; } }
         /* ✅ [تعميم الهوية] شارة دائرية بتدرّج دهبي بدل إيموجي عادي */
         .modal-icon-wrap {
             width: 56px; height: 56px; margin: 4px auto 14px auto; border-radius: 50%;
@@ -1968,7 +1970,7 @@ html, body {
                 <!-- ✅ [UX-R3] اختصار: النتيجة على طول من أول صفحة المراجعة، من غير ما يلف على كل سؤال -->
                 <button class="btn-launch" onclick="goToResultStatsPage()" style="margin-bottom:14px; color:var(--on-primary);"><i class="fa-solid fa-chart-simple"></i> شوف نتيجتك</button>
                 <div id="review-cards-container" style="max-height: 55vh; overflow-y:auto; border:1.5px solid var(--border); padding:14px; border-radius:10px; margin-bottom:20px; background:var(--bg-gradient);"></div>
-                <button class="btn-launch" onclick="goToResultStatsPage()"><i class="fa-solid fa-arrow-left"></i> التالي: عرض الإحصائيات</button>
+                <button class="btn-launch" onclick="goToResultStatsPage()" style="color:var(--on-primary);"><i class="fa-solid fa-arrow-left"></i> التالي: عرض الإحصائيات</button>
             </div>
 
             <!-- ══════ مساعد المذاكرة بعد التسليم — بدون أي قيود، السؤال اتقيّم فعلاً ══════ -->
@@ -8273,7 +8275,7 @@ html, body {
             const _subOptions = Object.keys(fixedSubjects)
                 .map(k => `<option value="${esc(k)}">${esc(fixedSubjects[k])}</option>`).join('');
             showModal({
-                icon: '🔄', title: 'تصفير مادة',
+                icon: '<i class="fa-solid fa-rotate-left"></i>', title: 'تصفير مادة',
                 message: `اختار المادة اللي عايز تصفّر محاولاتها للطالب <strong>${esc(studentName)}</strong>:`
                     + `<select id="reset-subject-select" style="display:block; width:100%; margin-top:12px; padding:11px 12px; border-radius:8px; border:2px solid var(--border); background:var(--card-bg); color:var(--text-main); font-family:inherit; font-size:15px; direction:rtl;">`
                     + `<option value="">— اختر المادة —</option>${_subOptions}</select>`,
@@ -8283,7 +8285,7 @@ html, body {
                     const subKey = sel ? sel.value : '';
                     if (!fixedSubjects[subKey]) { showToast("⚠️ اختر مادة من القائمة الأول.", "error"); return; }
                     showModal({
-                        icon: '⚠️', title: 'تأكيد التصفير',
+                        icon: '<i class="fa-solid fa-triangle-exclamation"></i>', title: 'تأكيد التصفير',
                         message: `هتتصفّر محاولات مادة <strong>${esc(fixedSubjects[subKey])}</strong> للطالب <strong>${esc(studentName)}</strong>، وهيرجع يبدأها من الأول. الخطوة دي مالهاش رجوع.`,
                         confirmText: 'أيوه، صفّرها', cancelText: 'إلغاء', type: 'danger',
                         onConfirm: () => _doResetStudentSubject(uid, studentName, subKey)
@@ -8477,7 +8479,7 @@ html, body {
         function showModal({ icon='⚠️', title='تأكيد', message='', confirmText='تأكيد', cancelText='إلغاء', type='danger', onConfirm, onCancel }) {
             const overlay    = document.getElementById('custom-modal-overlay');
             const box        = document.getElementById('modal-box');
-            document.getElementById('modal-icon-wrap').textContent  = icon;
+            document.getElementById('modal-icon-wrap').innerHTML    = icon;  // [UX-R3] بيسمح بأيقونة FA بدل إيموجي ممكن يطلع مربع فاضي
             document.getElementById('modal-title').textContent      = title;
             document.getElementById('modal-message').innerHTML      = message;
             const confirmBtn = document.getElementById('modal-confirm-btn');
