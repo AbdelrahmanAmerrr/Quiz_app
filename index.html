@@ -1568,7 +1568,7 @@ html, body {
                     </div>
 
                     <div id="resume-alert" class="resume-alert-box" style="display:none;">
-                        <!-- مخفي — بقي للتوافقية فقط -->
+                        <span>⏸️ عندك امتحان محفوظ في مادة <strong id="resume-subject-name">—</strong> — اضغط «استئناف من حيث توقفت» تحت عشان تكمّل.</span>
                     </div>
 
                     <!-- ثيم الموسم (فاينل/ميدترم..) — بيظهر بس لو الأدمن فعّله من تاب الأدوات -->
@@ -3055,9 +3055,6 @@ html, body {
         // ✅ [OPT-2] مصفوفة تجميع إحصائيات الأسئلة — تُرسل دفعة واحدة في نهاية الاختبار
         let pendingQuestionStats = {};
 
-        // ✅ [OPT-3] كاش محلي للأسئلة المحفوظة — يُحمَّل مرة واحدة قبل الاختبار
-        let starredQuestionsCache = null; // null = لم يُحمَّل بعد، Set = جاهز
-
         // ✅ [OPT-4] كاش لمحاولات المواد — يمنع قراءات متكررة لكل نقرة
         let subjectAttemptCache = {}; // { subjectKey: true/false }
 
@@ -3183,13 +3180,12 @@ html, body {
                             }
                         });
                         if (foundDotKeys) {
-                            // أصلح هيكل Firestore تلقائياً
-                            db.collection("questions").doc("--metadata--").set(
-                                { counts, totalQuestions: Object.values(counts).reduce((a,b)=>a+b,0) },
-                                { merge: false }
-                            );
+                            // ✅ [FIX-RULES] مفيش إصلاح تلقائي من متصفح الطالب: الـ Rules بتسمح للأدمن بس
+                            // بتعديل counts في --metadata--، فأي كتابة من هنا كانت بترفض بصمت.
+                            // العدادات المقروءة من المفاتيح القديمة بتُستخدم للعرض، والإصلاح الفعلي من زر الأدمن
+                            // «إصلاح العدادات الآن» (manualRepairSubjectCounts).
                         } else {
-                            rebuildMetadataCounts();
+                            _fallbackCountsFromCache();
                             return;
                         }
                     }
@@ -3222,9 +3218,28 @@ html, body {
                     renderHomeSocialLink();
                     _applySubjectCounts();
                 } else {
-                    rebuildMetadataCounts();
+                    _fallbackCountsFromCache();
                 }
             }).catch(() => renderSubjects());
+        }
+
+        // ✅ [FIX-RULES] بديل للقراءة فقط لما مستند --metadata-- يكون ناقص أو تالف:
+        // بنقرأ عدد الأسئلة من مستندات questionsCache (مسموح للطالب بقراءتها) من غير أي محاولة كتابة،
+        // لأن الـ Rules بتمنع أي طالب من إنشاء/إصلاح --metadata-- (أدمن فقط).
+        function _fallbackCountsFromCache() {
+            const subjects = Object.keys(fixedSubjects);
+            Promise.all(subjects.map(sub => db.collection("questionsCache").doc(sub).get().catch(() => null)))
+                .then(snaps => {
+                    snaps.forEach((snap, idx) => {
+                        if (!snap || !snap.exists) return;
+                        const d = snap.data() || {};
+                        const n = (typeof d.count === 'number') ? d.count : (Array.isArray(d.items) ? d.items.length : 0);
+                        subjectCounts[subjects[idx]] = n;
+                    });
+                    try { localStorage.setItem('aq_subject_counts', JSON.stringify(subjectCounts)); } catch(e) {}
+                    _applySubjectCounts();
+                })
+                .catch(() => renderSubjects());
         }
 
         function _applySubjectCounts() {
@@ -4237,15 +4252,6 @@ html, body {
             reviewChatOpenIndex        = null;
             _reviewChatSessionGen++;
 
-            // ✅ [OPT-12] تحميل الأسئلة المفضلة مرة واحدة قبل بدء الاختبار
-            starredQuestionsCache = null;
-            if (currentUser) {
-                db.collection("users").doc(currentUser.uid).collection("starred_questions").get()
-                    .then(snap => {
-                        starredQuestionsCache = new Set(snap.docs.map(d => d.id));
-                    }).catch(() => { starredQuestionsCache = new Set(); });
-            }
-
             showView('view-arena');
             qIndex = 0;
             score = 0;
@@ -4254,12 +4260,8 @@ html, body {
             streakCount = 0;
             const sb = document.getElementById('streak-badge');
             if (sb) sb.style.display = 'none';
-            buildQuestionsNavigationDots();
             loadArenaQuestion();
         }
-
-        // ✅ [UX-NEW] خريطة الأسئلة — تُبنى ديناميكياً عند الفتح فقط، فلا حاجة لخطوة "بناء" مسبقة
-        function buildQuestionsNavigationDots() { /* الشبكة تُبنى عند فتح خريطة الأسئلة (openQuestionMap) */ }
 
         // يُستدعى بعد كل إجابة/تحميل سؤال — يحدّث الخريطة لو كانت مفتوحة فعلاً فقط
         function updateQuestionsNavigationDotsUI() {
@@ -4333,23 +4335,6 @@ html, body {
             }
         }
 
-        function toggleStarQuestion() {
-            if (!currentQuestions[qIndex] || !currentUser) return;
-            const activeQ = currentQuestions[qIndex];
-            const starId  = activeQ.id || "q_" + qIndex;
-            const ref     = db.collection("users").doc(currentUser.uid).collection("starred_questions").doc(starId);
-            const isStarred = starredQuestionsCache ? starredQuestionsCache.has(starId) : false;
-            if (isStarred) {
-                ref.delete().catch(() => {});
-                if (starredQuestionsCache) starredQuestionsCache.delete(starId);
-                showToast("⭐ تم إزالة السؤال من المفضلة.");
-            } else {
-                ref.set(activeQ).catch(() => {});
-                if (starredQuestionsCache) starredQuestionsCache.add(starId);
-                showToast("⭐ تم حفظ السؤال في المفضلة!");
-            }
-        }
-
         // ✅ [UX-NEW] يفتح نافذة الإبلاغ (مع حقل سبب اختياري) بدل التأكيد المباشر القديم
         function reportQuestionProblem() {
             if (!currentQuestions[qIndex] || !currentUser) return;
@@ -4418,7 +4403,6 @@ html, body {
             const sbR = document.getElementById('streak-badge');
             if (sbR) sbR.style.display = 'none';
             showView('view-arena');
-            buildQuestionsNavigationDots();
             loadArenaQuestion(true); 
         }
 
@@ -5087,17 +5071,17 @@ html, body {
                         ${typeof log.timeSpentSec === 'number' ? `<span style="font-size:11px;color:var(--text-muted);font-weight:600;"><i class="fa-solid fa-stopwatch"></i> ${log.timeSpentSec}${typeof log.allowedSec === 'number' ? ' / ' + log.allowedSec : ''} ث</span>` : ''}
                     </div>
                     ${_figureHtml(currentQuestions[i])}
-                    <strong style="font-size:14px;">س${i+1}: ${log.question}</strong>
+                    <strong style="font-size:14px;">س${i+1}: ${esc(log.question)}</strong>
                     <p style="margin:6px 0 3px 0; font-size:13px;">
                         إجابتك: <span style="color:${log.isCorrect ? 'var(--success)' : 'var(--danger)'}; font-weight:600;">
-                            ${log.chosen || 'فاتك الوقت ⏱️'}
+                            ${esc(log.chosen) || 'فاتك الوقت ⏱️'}
                         </span>
                     </p>
                     <p style="margin:3px 0; font-size:13px; color:var(--success);">
-                        ✔ الإجابة الصحيحة: <strong>${log.correctAnswer}</strong>
+                        ✔ الإجابة الصحيحة: <strong>${esc(log.correctAnswer)}</strong>
                     </p>
                     <small style="color:var(--text-muted);display:block;margin-top:5px;">
-                        💡 ${log.explanation || 'لا يوجد شرح متوفر.'}
+                        💡 ${esc(log.explanation) || 'لا يوجد شرح متوفر.'}
                     </small>
                     ${(isFlag && aiChatEnabled) ? `<button class="review-chat-open-btn" onclick="openReviewChatPanel(${i})">
                         <i class="fa-solid fa-robot"></i> اسأل عن السؤال ده
@@ -6357,7 +6341,7 @@ html, body {
                         <input type="checkbox" style="margin-top:4px; width:16px; height:16px; cursor:pointer; flex-shrink:0;" ${isChecked} onchange="toggleSelectQuestionItem('${q.uid}', this.checked)">
                         <div style="flex:1; min-width:0;">
                             <div style="font-size:12.5px; line-height:1.5;">
-                                <strong style="color:var(--primary-dark);">[${fixedSubjects[q.subject] || 'عام'}${q.chapter ? ' · ' + esc(q.chapter) : ''}]</strong> ${q.question}
+                                <strong style="color:var(--primary-dark);">[${fixedSubjects[q.subject] || 'عام'}${q.chapter ? ' · ' + esc(q.chapter) : ''}]</strong> ${esc(q.question)}
                             </div>
                             <div style="display:flex; align-items:center; gap:8px; margin-top:4px; flex-wrap:wrap;">
                                 <span style="font-size:10.5px; color:var(--text-muted);">✅ ${c} · ❌ ${w} · 📊 ${rate}%</span>
@@ -9001,12 +8985,10 @@ html, body {
                         document.querySelectorAll('.subject-card').forEach(c => c.classList.remove('selected'));
                         card.classList.add('selected');
                         checkSubjectAttemptStatus();
-                        updateQuestionCountOptions(key);
                     };
                 }
                 grid.appendChild(card);
             });
-            updateQuestionCountOptions(activeCategory);
             loadHomeQuizzes(); // ✅ [جديد] الكويزات المنشورة تظهر فوق شبكة المواد
         }
 
@@ -9419,10 +9401,6 @@ html, body {
         function showQuizSummary() {
             document.getElementById('quiz-result-review').style.display = 'none';
             document.getElementById('quiz-result-summary').style.display = 'block';
-        }
-
-        function updateQuestionCountOptions(subjectKey) {
-            // لم تعد مطلوبة - اختيار عدد الأسئلة أصبح عبر شاشة picker المنفصلة
         }
 
         function toggleLoginForm(type) {
