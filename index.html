@@ -291,6 +291,26 @@ html, body {
             box-shadow: 0 6px 16px rgba(197,160,89,0.35); }
         .btn-launch:active { transform: translateY(0); }
         .btn-launch:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* ✅ [أسئلتي المميزة] زر «امتحن نفسك في المحفوظة» — نفس هوية باقي الأزرار: كارت + إطار ذهبي، من غير ألوان جديدة */
+        .flagged-practice-btn {
+            width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 11px 14px; border-radius: 10px; cursor: pointer;
+            background: var(--card-bg); color: var(--text-main); border: 1.5px solid var(--primary);
+            font-family: 'Tajawal', sans-serif; font-weight: 800; font-size: 13px;
+            transition: transform 0.1s, opacity 0.15s;
+        }
+        .flagged-practice-btn i { color: var(--primary); }
+        .flagged-practice-btn:hover { opacity: 0.92; }
+        .flagged-practice-btn:active { transform: scale(0.98); }
+        .flagged-practice-btn.small { width: auto; padding: 6px 12px; font-size: 11.5px; border-radius: 99px; gap: 6px; }
+        .arena-scope-chip {
+            display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px 0;
+            font-size: 11.5px; font-weight: 800; color: var(--text-main);
+            background: var(--primary-light); border: 1px solid var(--primary);
+            border-radius: 99px; padding: 4px 11px;
+        }
+        .arena-scope-chip i { color: var(--primary); }
         body.dark-mode .btn-launch {
             background: linear-gradient(135deg, #D4AF37 0%, #B8960D 100%);
             color: #0F1A2C;
@@ -1773,8 +1793,17 @@ html, body {
                     </div>
                     </div><!-- /profile-main-content -->
 
-                    <!-- ✅ [أسئلتي المميزة] تُحمّل عند أول فتح فقط -->
+                    <!-- ✅ [أسئلتي المميزة] تُحمّل كل مرة تفتح التاب عشان تتحدث بعد أي امتحان جديد -->
                     <div id="profile-flagged-content" style="display:none;">
+                        <div id="flagged-practice-bar" style="display:none; margin-bottom:12px;">
+                            <button class="flagged-practice-btn" onclick="startFlaggedPractice('all')">
+                                <i class="fa-solid fa-thumbtack"></i>
+                                <span style="display:flex; flex-direction:column; align-items:center; gap:2px;">
+                                    <span>امتحن نفسك في المحفوظة</span>
+                                    <span style="font-size:11px; font-weight:700; color:var(--text-muted);">كل المواد · <span id="flagged-total-count">0 أسئلة</span></span>
+                                </span>
+                            </button>
+                        </div>
                         <div id="profile-flagged-list">
                             <div style="text-align:center; padding:25px; color:var(--text-muted);">
                                 <i class="fa-solid fa-spinner fa-spin" style="font-size:20px; margin-bottom:8px; display:block;"></i> جاري تحميل الأسئلة المميزة...
@@ -1913,6 +1942,9 @@ html, body {
                         <div id="timer-sec" class="timer-text">30</div>
                     </div>
                 </div>
+
+                <!-- ✅ [أسئلتي المميزة] شارة توضح نطاق جولة المحفوظة — مخفية في الامتحان العادي -->
+                <div id="arena-scope-chip" class="arena-scope-chip" style="display:none;"></div>
 
                 <!-- شريط الإجراءات العلوي: تمييز + خريطة الأسئلة + إبلاغ + حفظ وخروج -->
                 <div class="arena-actions">
@@ -5091,6 +5123,7 @@ html, body {
 
         function launchArenaWithCount() {
             isRetryRound = false;   // [RETRY] أي بداية عادية بتصفّر وضع جولة التدريب
+            _setArenaScopeChip(null);   // [أسئلتي المميزة] شارة نطاق المحفوظة تختفي في الامتحان العادي
             const count = parseInt(document.getElementById('picker-slider').value);
             currentQuestions = pendingQuestions.slice(0, count);
 
@@ -5184,18 +5217,25 @@ html, body {
             loadArenaQuestion(false, dir);
         }
 
+        // ✅ [أسئلتي المميزة] التمييز بيوصل للسيرفر فوراً — مش مستني تسليم الامتحان
         function toggleFlagQuestion() {
-            if (currentQuestions[qIndex]) {
-                currentQuestions[qIndex].isFlagged = !currentQuestions[qIndex].isFlagged;
-                const isFlagged = currentQuestions[qIndex].isFlagged;
-                const btn = document.getElementById('btn-flag-action');
-                if (btn) {
-                    // ✅ [FIX] أيقونة بس بدون نص في الحالتين — الفرق بصري فقط عبر كلاس flagged (لون/تمييز)
-                    btn.className = isFlagged
-                        ? 'arena-action-btn flagged'
-                        : 'arena-action-btn';
-                }
-                showToast(isFlagged ? "📌 تم تمييز السؤال للمراجعة." : "تم إلغاء التمييز.");
+            const q = currentQuestions[qIndex];
+            if (!q) return;
+            q.isFlagged = !q.isFlagged;
+            const isFlagged = q.isFlagged;
+            const btn = document.getElementById('btn-flag-action');
+            if (btn) {
+                btn.className = isFlagged ? 'arena-action-btn flagged' : 'arena-action-btn';
+            }
+            if (isFlagged) {
+                showToast("📌 تم تمييز السؤال — اتحفظ في «أسئلتي المميزة».");
+                persistFlaggedQuestion(q, userQuizAnswersLog[qIndex] || null).then(r => {
+                    if (r && r.capped > 0) showToast(`وصلت للحد الأقصى (${FLAGGED_MAX_PER_SUBJECT} سؤال في المادة) — امسح بعض المحفوظ عشان تضيف جديد.`, "error");
+                    else if (r && !r.ok) showToast("⚠️ اتعلّم محلياً بس، تعذّر الحفظ على السيرفر.", "error");
+                });
+            } else {
+                showToast("تم إلغاء التمييز.");
+                removePersistedFlaggedQuestion(q.subject || activeCategory, q.question);
             }
         }
 
@@ -5737,37 +5777,25 @@ html, body {
             const list = i !== null ? reviewChatHistoryByIndex[i] : null;
             const msg = list ? list[msgIndex] : null;
             const log = i !== null ? userQuizAnswersLog[i] : null;
-            if (!msg || msg.role !== 'bot' || msg.noteSaved || !log || !currentUser || !activeCategory) return;
+            if (!msg || msg.role !== 'bot' || msg.noteSaved || !log || !currentUser || !currentQuestions[i]) return;
 
-            if (!currentQuestions[i] || !currentQuestions[i].isFlagged) {
-                showToast("📌 مَيّز السؤال ده الأول من زرار التمييز عشان تقدر تحفظ ملاحظة عليه.", "error");
-                return;
-            }
+            const q  = currentQuestions[i];
+            const sid = q.subject || activeCategory;
+            if (!sid) return;
 
             try {
-                const ref = db.collection("users").doc(currentUser.uid).collection("flaggedQuestions").doc(activeCategory);
-                const snap = await ref.get();
-                const data = snap.exists ? snap.data() : {};
-                let items = Array.isArray(data.items) ? data.items : [];
+                // ✅ الملاحظة بتتحفظ مع السؤال حتى لو لسه ما اتسلمش امتحان — ومش بتتمسح في أي حفظ بعد كده
+                const item = _flaggedItemFromQuestion(q, log);
+                item.aiNote = msg.text;
+                const r = await _mergeFlaggedItemsIntoDoc(sid, [item]);
+                if (!r || !r.ok) { showToast("❌ تعذّر حفظ الشرح" + (r && r.error ? ': ' + r.error : ''), "error"); return; }
 
-                const existingIdx = items.findIndex(it => it.question === log.question);
-                if (existingIdx < 0) {
-                    // السؤال متمّيز بس لسه مش محفوظ في القايمة (هيتحفظ عادي مع تسليم الامتحان) — منضيفوش نسخة تانية هنا
-                    showToast("📌 اتحفظت الملاحظة محلياً، وهتتسجل مع السؤال بعد تسليم الامتحان.", "success");
-                    msg.noteSaved = true;
-                    _renderReviewChatBody();
-                    return;
+                // السؤال بقى محفوظ فعلاً — نعلّمه في الشاشة كمان
+                if (!q.isFlagged) {
+                    q.isFlagged = true;
+                    const b = document.getElementById('btn-flag-action');
+                    if (b) b.className = 'arena-action-btn flagged';
                 }
-
-                items[existingIdx] = { ...items[existingIdx], aiNote: msg.text };
-
-                await ref.set({
-                    subjectId:    activeCategory,
-                    subjectLabel: fixedSubjects[activeCategory] || activeCategory,
-                    items:        items,
-                    updatedAt:    firebase.firestore.FieldValue.serverTimestamp()
-                });
-
                 msg.noteSaved = true;
                 _renderReviewChatBody();
                 showToast("📌 اتحفظ الشرح مع السؤال في «أسئلتي المميزة»");
@@ -6040,29 +6068,202 @@ html, body {
             pendingQuestionStats = {};
         }
 
-        // ✅ [أسئلتي المميزة] حفظ الأسئلة المميزة (📌) بشكل دائم لكل مادة — تُقرأ لاحقاً من تبويب البروفايل
-        // كتابة واحدة بس، وبس لو فيه تمييز فعلي في الجلسة دي (منعاً لأي كتابة زايدة على الحصة المجانية)
-        function saveFlaggedQuestionsIfAny() {
-            if (!currentUser || !activeCategory) return;
-            const flaggedItems = [];
-            userQuizAnswersLog.forEach((log, i) => {
-                if (!log || !currentQuestions[i] || !currentQuestions[i].isFlagged) return;
-                flaggedItems.push({
-                    question:      log.question || '',
-                    correctAnswer: log.correctAnswer || '',
-                    chosen:        log.chosen || null,
-                    isCorrect:     !!log.isCorrect,
-                    explanation:   log.explanation || ''
-                });
-            });
-            if (flaggedItems.length === 0) return; // ما نمسحش تمييز محفوظ من قبل لو مفيش جديد
+        // ✅ [أسئلتي المميزة] الحد الأقصى لكل مادة — سخي، وبيتنبّه الطالب لو وصله (مش بيتقص في السكات)
+        const FLAGGED_MAX_PER_SUBJECT = 200;
+        let _flaggedTotalCount = 0;
 
-            db.collection("users").doc(currentUser.uid).collection("flaggedQuestions").doc(activeCategory).set({
-                subjectId:    activeCategory,
-                subjectLabel: fixedSubjects[activeCategory] || activeCategory,
-                items:        flaggedItems.slice(0, 20),
-                updatedAt:    firebase.firestore.FieldValue.serverTimestamp()
-            }).catch(err => console.warn("saveFlaggedQuestionsIfAny error:", err));
+        function _flaggedItemFromQuestion(q, log) {
+            return {
+                question:      (q && q.question) || '',
+                options:       Array.isArray(q && q.options) ? q.options.slice(0, 8) : [],
+                correctAnswer: (q && q.answer) || '',
+                chosen:        log ? (log.chosen || null) : null,
+                isCorrect:     log ? !!log.isCorrect : null,
+                explanation:   (q && q.explanation) || '',
+                questionId:    (q && q.id) || null,
+                subjectId:     (q && q.subject) || activeCategory || null,
+                chapter:       (q && q.chapter) || null,
+                savedAt:       Date.now()
+            };
+        }
+
+        // دمج عناصر جديدة مع المحفوظ القديم: مفيش مسح، تكرار السؤال بيتحدّث بأحدث حالة، وملاحظة الشرح بتفضل
+        async function _mergeFlaggedItemsIntoDoc(subjectId, incoming) {
+            if (!currentUser || !subjectId) return { ok: false, reason: 'no-user' };
+            const ref = db.collection("users").doc(currentUser.uid).collection("flaggedQuestions").doc(subjectId);
+            try {
+                const snap = await ref.get();
+                const data = snap.exists ? (snap.data() || {}) : {};
+                const items = Array.isArray(data.items) ? data.items.slice() : [];
+                let added = 0, updated = 0, capped = 0;
+                (incoming || []).forEach(fresh => {
+                    if (!fresh || !fresh.question) return;
+                    const ix = items.findIndex(it => it && it.question === fresh.question);
+                    if (ix >= 0) {
+                        items[ix] = { ...items[ix], ...fresh, aiNote: (items[ix].aiNote || fresh.aiNote || null) };
+                        updated++;
+                    } else if (items.length >= FLAGGED_MAX_PER_SUBJECT) {
+                        capped++;
+                    } else {
+                        items.unshift(fresh);
+                        added++;
+                    }
+                });
+                if (added === 0 && updated === 0) return { ok: true, added, updated, capped };
+                await ref.set({
+                    subjectId,
+                    subjectLabel: fixedSubjects[subjectId] || data.subjectLabel || subjectId,
+                    items,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                _flaggedQuestionsLoaded = false;
+                return { ok: true, added, updated, capped };
+            } catch (e) {
+                console.warn("_mergeFlaggedItemsIntoDoc error:", e);
+                return { ok: false, reason: 'error', error: e.message };
+            }
+        }
+
+        function persistFlaggedQuestion(q, log) {
+            const sid = (q && q.subject) || activeCategory;
+            if (!q || !q.question || !sid) return Promise.resolve({ ok: false });
+            return _mergeFlaggedItemsIntoDoc(sid, [_flaggedItemFromQuestion(q, log)]);
+        }
+
+        async function removePersistedFlaggedQuestion(subjectId, questionText) {
+            if (!currentUser || !subjectId || !questionText) return;
+            const ref = db.collection("users").doc(currentUser.uid).collection("flaggedQuestions").doc(subjectId);
+            try {
+                const snap = await ref.get();
+                if (!snap.exists) return;
+                const items = (Array.isArray(snap.data().items) ? snap.data().items : []).filter(it => it && it.question !== questionText);
+                await ref.set({ items }, { merge: true });
+                _flaggedQuestionsLoaded = false;
+            } catch (e) { console.warn("removePersistedFlaggedQuestion error:", e); }
+        }
+
+        // ✅ [أسئلتي المميزة] حفظ جماعي وقت التسليم — دمج مش استبدال
+        async function saveFlaggedQuestionsIfAny() {
+            if (!currentUser || isRetryRound) return;
+            const bySubject = {};
+            userQuizAnswersLog.forEach((log, i) => {
+                const q = currentQuestions[i];
+                if (!q || !q.isFlagged) return;
+                const sid = q.subject || activeCategory;
+                if (!sid) return;
+                (bySubject[sid] = bySubject[sid] || []).push(_flaggedItemFromQuestion(q, log));
+            });
+            for (const sid of Object.keys(bySubject)) {
+                const r = await _mergeFlaggedItemsIntoDoc(sid, bySubject[sid]);
+                if (r && r.capped > 0) {
+                    showToast(`وصلت للحد الأقصى (${FLAGGED_MAX_PER_SUBJECT} سؤال في ${fixedSubjects[sid] || sid}) — امسح بعض المحفوظ عشان تضيف جديد.`, "error");
+                }
+            }
+        }
+
+        // ✅ [أسئلتي المميزة] تحديث عدّاد تاب المحفوظة (زر «امتحن نفسك» + عدده)
+        function _syncFlaggedPracticeUI(n) {
+            const c2 = document.getElementById('flagged-total-count'); if (c2) c2.textContent = _flaggedCountLabel(n);
+            const bar = document.getElementById('flagged-practice-bar'); if (bar) bar.style.display = n > 0 ? 'block' : 'none';
+        }
+
+        function _flaggedCountLabel(n) {
+            return n === 1 ? 'سؤال واحد' : (n === 2 ? 'سؤالين' : (n >= 3 && n <= 10 ? `${n} أسئلة` : `${n} سؤال`));
+        }
+
+        function _setArenaScopeChip(label, n) {
+            const el = document.getElementById('arena-scope-chip');
+            if (!el) return;
+            if (!label) { el.style.display = 'none'; el.innerHTML = ''; return; }
+            el.innerHTML = `<i class="fa-solid fa-thumbtack"></i> مراجعة المحفوظة — ${esc(label)} · ${_flaggedCountLabel(n)}`;
+            el.style.display = 'inline-flex';
+        }
+
+        // ✅ [أسئلتي المميزة] جولة تدريب من المحفوظ — scope: معرّف مادة أو 'all'
+        async function startFlaggedPractice(scope) {
+            if (!currentUser) return;
+            scope = scope || 'all';
+            try {
+                const snap = await db.collection("users").doc(currentUser.uid).collection("flaggedQuestions").get();
+                const items = [];
+                snap.forEach(doc => {
+                    if (scope !== 'all' && doc.id !== scope) return;
+                    const data = doc.data() || {};
+                    (Array.isArray(data.items) ? data.items : []).forEach(it => {
+                        if (it && it.question) items.push({ ...it, subjectId: it.subjectId || doc.id, subjectLabel: data.subjectLabel || fixedSubjects[doc.id] || doc.id });
+                    });
+                });
+                if (!items.length) { showToast("مفيش أسئلة محفوظة في النطاق ده.", "error"); return; }
+                const ready = await _resolveFlaggedOptions(items);
+                const missing = items.length - ready.length;
+                if (!ready.length) { showToast("الأسئلة المحفوظة مش موجودة في بنك الأسئلة حالياً، فمش قادر أبدأ منها.", "error"); return; }
+                const qs = ready.map(it => ({
+                    id: it.questionId || null,
+                    question: it.question,
+                    options: it.options.slice(),
+                    answer: it.correctAnswer,
+                    explanation: it.explanation || '',
+                    subject: it.subjectId,
+                    chapter: it.chapter || null,
+                    isFlagged: true
+                }));
+                for (let k = qs.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [qs[k], qs[j]] = [qs[j], qs[k]]; }
+                const take = qs.slice(0, 50);
+                activeCategory = (scope === 'all') ? (take[0].subject || activeCategory) : scope;
+                pendingQuestions = take;
+                const slider = document.getElementById('picker-slider');
+                if (slider) { slider.max = take.length; slider.value = take.length; }
+                launchArenaWithCount();
+                isPracticeMode = true;
+                isRetryRound   = true;
+                // نعلّمها مميزة تاني بعد ما launchArenaWithCount بتصفّر العلم — عشان الخريطة والزرار يعكسوا الحقيقة
+                try { currentQuestions.forEach(qq => { qq.isFlagged = true; }); } catch(e) {}
+                const fb = document.getElementById('btn-flag-action');
+                if (fb) fb.className = 'arena-action-btn flagged';
+                const scopeLabel = (scope === 'all') ? 'كل المواد' : (fixedSubjects[scope] || scope);
+                _setArenaScopeChip(scopeLabel, take.length);
+                if (missing > 0) showToast(`بدأت ${take.length} سؤال. ${missing} سؤال محفوظ مش لاقيه في البنك (يمكن اتشال أو اتعدّل).`, "success");
+            } catch (e) {
+                showToast("❌ تعذّر تجهيز جولة المحفوظة: " + e.message, "error");
+            }
+        }
+
+        // الأسئلة المحفوظة قبل التحديث مفيهاش خيارات — بنجيبها من بنك المادة (مستند واحد لكل مادة)
+        async function _resolveFlaggedOptions(items) {
+            const need = {};
+            items.forEach(it => {
+                if (Array.isArray(it.options) && it.options.length >= 2) return;
+                const sid = it.subjectId || activeCategory;
+                if (!sid) return;
+                (need[sid] = need[sid] || []).push(it);
+            });
+            for (const sid of Object.keys(need)) {
+                let bank = [];
+                try {
+                    const bs = await db.collection("questionsCache").doc(sid).get();
+                    bank = (bs.exists && Array.isArray(bs.data().items)) ? bs.data().items : [];
+                } catch (e) { /* تجاهل */ }
+                if (!bank.length) {
+                    try { bank = JSON.parse(localStorage.getItem('aq_q_' + sid) || '[]') || []; } catch (e) { bank = []; }
+                }
+                const byId = {}, byText = {};
+                bank.forEach(q => {
+                    if (!q) return;
+                    if (q.id) byId[q.id] = q;
+                    if (q.question) byText[String(q.question).trim()] = q;
+                });
+                need[sid].forEach(it => {
+                    const m = (it.questionId && byId[it.questionId]) || byText[String(it.question || '').trim()];
+                    if (m && Array.isArray(m.options) && m.options.length >= 2) {
+                        it.options       = m.options.slice();
+                        it.correctAnswer = it.correctAnswer || m.answer;
+                        it.explanation   = it.explanation || m.explanation || '';
+                        it.questionId    = it.questionId || m.id || null;
+                        it.chapter       = it.chapter || m.chapter || null;
+                    }
+                });
+            }
+            return items.filter(it => Array.isArray(it.options) && it.options.length >= 2);
         }
 
         // ✅ [RETRY] جولة تدريب على أسئلة الامتحان اللي غلط فيها — مفيش محاولة ولا XP ولا أي كتابة
@@ -6680,7 +6881,7 @@ html, body {
                 mainBtn.classList.remove('active-upload');
                 flagBtn.style.color = '';
                 mainBtn.style.color = 'var(--text-main)';
-                if (!_flaggedQuestionsLoaded) loadMyFlaggedQuestions();
+                loadMyFlaggedQuestions();
             } else {
                 flagPane.style.display = 'none';
                 mainPane.style.display = 'block';
@@ -6723,7 +6924,20 @@ html, body {
                 const snap = await db.collection("users").doc(currentUser.uid).collection("flaggedQuestions").get();
                 _flaggedQuestionsLoaded = true;
 
-                if (snap.empty) {
+                let total = 0;
+                const groups = [];
+                snap.forEach(doc => {
+                    const data  = doc.data() || {};
+                    const items = Array.isArray(data.items) ? data.items : [];
+                    if (items.length === 0) return;
+                    total += items.length;
+                    groups.push({ id: doc.id, label: data.subjectLabel || fixedSubjects[doc.id] || doc.id, items });
+                });
+
+                _flaggedTotalCount = total;
+                _syncFlaggedPracticeUI(total);
+
+                if (!total) {
                     listEl.innerHTML = buildEmptyStateHtml('fa-thumbtack',
                         'مفيش أسئلة مميزة لسه',
                         'وأنت بتراجع أي امتحان، اضغط 📌 على أي سؤال محتاج تركّز عليه، وهيظهر هنا تلقائياً.');
@@ -6731,33 +6945,34 @@ html, body {
                 }
 
                 let html = '';
-                snap.forEach(doc => {
-                    const data  = doc.data();
-                    const items = Array.isArray(data.items) ? data.items : [];
-                    if (items.length === 0) return;
-
-                    html += `<div style="font-weight:800; color:var(--primary-dark); margin:16px 0 10px 0; font-size:13.5px; font-family:'Playfair Display', serif;">
-                        <i class="fa-solid fa-book"></i> ${esc(data.subjectLabel || doc.id)} (${items.length})
+                groups.forEach(g => {
+                    html += `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:16px 0 10px 0; flex-wrap:wrap;">
+                        <div style="font-weight:800; color:var(--primary-dark); font-size:13.5px; font-family:'Playfair Display', serif;">
+                            <i class="fa-solid fa-book"></i> ${esc(g.label)} (${g.items.length})
+                        </div>
+                        <button class="flagged-practice-btn small" onclick="startFlaggedPractice('${esc(g.id)}')">
+                            <i class="fa-solid fa-thumbtack"></i> امتحن نفسك (${g.items.length})
+                        </button>
                     </div>`;
 
-                    items.forEach((q, i) => {
+                    g.items.forEach((q, i) => {
                         html += `
                         <div style="padding:12px 14px; border-radius:8px; margin-bottom:10px;
-                            border:1.5px solid ${q.isCorrect ? '#10b981' : '#ef4444'};
+                            border:1.5px solid ${q.isCorrect === false ? '#ef4444' : '#10b981'};
                             background:var(--card-bg); position:relative;">
-                            <button class="flagged-remove-btn" data-subject="${esc(doc.id)}" data-index="${i}"
+                            <button class="flagged-remove-btn" data-subject="${esc(g.id)}" data-index="${i}"
                                 title="إلغاء التمييز" aria-label="إلغاء التمييز"
                                 style="position:absolute; top:8px; left:8px; background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:13px; padding:4px;">
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
-                            <span style="font-size:11px;color:${q.isCorrect ? 'var(--success)' : 'var(--danger)'};font-weight:700;">
-                                ${q.isCorrect ? '✅ صحيح' : '❌ خطأ'}
+                            <span style="font-size:11px;color:${q.isCorrect === false ? 'var(--danger)' : 'var(--success)'};font-weight:700;">
+                                ${q.isCorrect === false ? '<i class="fa-solid fa-circle-xmark"></i> خطأ' : (q.isCorrect === true ? '<i class="fa-solid fa-circle-check"></i> صحيح' : '<i class="fa-solid fa-thumbtack"></i> محفوظ')}
                             </span>
                             <strong style="display:block; font-size:14px; margin-top:6px;">${esc(q.question)}</strong>
                             <p style="margin:6px 0 3px 0; font-size:13px; color:var(--success);">
-                                ✔ الإجابة الصحيحة: <strong>${esc(q.correctAnswer)}</strong>
+                                <i class="fa-solid fa-check"></i> الإجابة الصحيحة: <strong>${esc(q.correctAnswer)}</strong>
                             </p>
-                            <small style="color:var(--text-muted);display:block;margin-top:5px;">💡 ${esc(q.explanation) || 'لا يوجد شرح متوفر.'}</small>
+                            <small style="color:var(--text-muted);display:block;margin-top:5px;"><i class="fa-solid fa-lightbulb"></i> ${esc(q.explanation) || 'لا يوجد شرح متوفر.'}</small>
                             ${q.aiNote ? `
                             <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
                                 <span style="font-size:11px; font-weight:700; color:var(--primary-dark);"><i class="fa-solid fa-graduation-cap"></i> شرح محفوظ من مساعد المذاكرة</span>
@@ -6767,8 +6982,7 @@ html, body {
                     });
                 });
 
-                listEl.innerHTML = html || buildEmptyStateHtml('fa-thumbtack', 'مفيش أسئلة مميزة لسه',
-                    'وأنت بتراجع أي امتحان، اضغط 📌 على أي سؤال محتاج تركّز عليه، وهيظهر هنا تلقائياً.');
+                listEl.innerHTML = html;
 
                 listEl.querySelectorAll('.flagged-remove-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
