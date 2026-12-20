@@ -311,6 +311,78 @@ html, body {
             border-radius: 99px; padding: 4px 11px;
         }
         .arena-scope-chip i { color: var(--primary); }
+
+        /* ═══ [رقمي] سؤال إجابة رقمية + آلة حاسبة + خطوات الحل ═══ */
+        .numeric-row { display: flex; align-items: stretch; gap: 8px; margin-bottom: 8px; }
+        .numeric-input {
+            flex: 1; min-width: 0; padding: 13px 14px; border-radius: 10px;
+            border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text-main);
+            font-size: 17px; font-weight: 800; text-align: center; font-family: 'DM Sans', 'Tajawal', sans-serif;
+        }
+        .numeric-input:focus { outline: none; border-color: var(--primary); }
+        .numeric-input:disabled { opacity: 0.75; }
+        .numeric-calc-btn, .numeric-submit {
+            border-radius: 10px; cursor: pointer; font-family: 'Tajawal', sans-serif; font-weight: 800;
+            border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text-main);
+            padding: 0 14px; font-size: 14px; display: flex; align-items: center; justify-content: center;
+        }
+        .numeric-calc-btn { width: 48px; flex: 0 0 48px; font-size: 17px; color: var(--primary); border-color: var(--primary); }
+        .numeric-submit { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+        .numeric-calc-btn:active, .numeric-submit:active { transform: scale(0.97); }
+        .numeric-hint { font-size: 11.5px; color: var(--text-muted); text-align: center; margin-bottom: 6px; }
+        .numeric-calc-panel {
+            margin: 8px 0 4px; padding: 10px; border-radius: 12px;
+            border: 1px solid var(--border); background: var(--bg-gradient);
+        }
+        .calc-display {
+            background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
+            padding: 8px 10px; margin-bottom: 8px; min-height: 38px;
+            font-family: ui-monospace, Menlo, monospace; font-size: 15px; color: var(--text-main);
+            direction: ltr; text-align: right; word-break: break-all;
+        }
+        .calc-display .calc-res { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; direction: ltr; }
+        .calc-key {
+            padding: 11px 0; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--card-bg); color: var(--text-main); font-size: 16px; font-weight: 700;
+            font-family: 'DM Sans', 'Tajawal', sans-serif; cursor: pointer;
+        }
+        .calc-key.op { color: var(--primary); border-color: var(--primary); }
+        .calc-key.eq { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+        .calc-key:active { transform: scale(0.95); }
+        .calc-key.eq { grid-column: span 4; }
+        .calc-insert {
+            width: 100%; margin-top: 8px; padding: 10px; border-radius: 8px; cursor: pointer;
+            border: 1.5px solid var(--primary); background: var(--card-bg); color: var(--text-main);
+            font-family: 'Tajawal', sans-serif; font-weight: 800; font-size: 13px;
+        }
+        .numeric-steps { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--primary-light); border: 1px solid var(--primary); }
+        .numeric-steps-title { font-size: 12px; font-weight: 800; color: var(--primary-dark); margin-bottom: 6px; }
+        .numeric-steps ol { margin: 0; padding-inline-start: 18px; }
+        .numeric-steps li { font-size: 13px; line-height: 1.9; margin-bottom: 3px; }
+        .numeric-frozen { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card-bg); margin-bottom: 10px; }
+        .numeric-frozen .nf-label { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+        .numeric-frozen .nf-value { font-size: 17px; font-weight: 800; font-family: 'DM Sans', sans-serif; direction: ltr; }
+        .numeric-frozen.ok { border-color: var(--success); }
+        .numeric-frozen.ok .nf-value { color: var(--success); }
+        .numeric-frozen.bad { border-color: var(--danger); }
+        .numeric-frozen.bad .nf-value { color: var(--danger); }
+
+        /* ═══ [ورقة القوانين] في شاشة المراجعة فقط ═══ */
+        .formula-sheet-head {
+            width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 12px 14px; border-radius: 10px; cursor: pointer;
+            border: 1.5px solid var(--primary); background: var(--card-bg); color: var(--text-main);
+            font-family: 'Tajawal', sans-serif; font-weight: 800; font-size: 13.5px;
+        }
+        .formula-sheet-head i { color: var(--primary); }
+        .formula-sheet-body { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-gradient); padding: 10px 12px; }
+        .formula-item { padding: 9px 0; border-bottom: 1px dashed var(--border); }
+        .formula-item:last-child { border-bottom: none; }
+        .formula-item .fi-text { font-size: 14px; font-weight: 800; color: var(--text-main); direction: rtl; }
+        .formula-item .fi-note { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+        .formula-item .fi-src { font-size: 10.5px; color: var(--text-muted); margin-top: 3px; opacity: 0.85; }
+        .formula-sheet-note { font-size: 10.5px; color: var(--text-muted); margin-top: 8px; line-height: 1.7; }
         body.dark-mode .btn-launch {
             background: linear-gradient(135deg, #D4AF37 0%, #B8960D 100%);
             color: #0F1A2C;
@@ -1850,6 +1922,7 @@ html, body {
                         <div class="picker-question-label">اختار الفصل</div>
                         <p style="font-size:12.5px; color:var(--text-muted); margin:6px 0 0 0;">اختار فصل واحد أو أكتر، أو سيب "كل الفصول" مختارة وامتحن شامل.</p>
                     </div>
+                    <div id="fs-slot-chapter" class="formula-sheet-slot" style="display:none; margin:14px 0 0 0;"></div>
                     <div id="chapter-picker-list" style="display:flex; flex-wrap:wrap; gap:10px; margin:18px 0;"></div>
                     <div class="picker-nav">
                         <span class="picker-back-link" onclick="showView('view-dashboard')">
@@ -1887,6 +1960,7 @@ html, body {
                         <div class="picker-question-label">كم عدد الأسئلة؟</div>
                         <div class="picker-max-label">المتاح <span id="picker-max-label-num">0</span> سؤال</div>
                     </div>
+                    <div id="fs-slot-count" class="formula-sheet-slot" style="display:none; margin:12px 0 0 0;"></div>
 
                     <!-- الرقم المتحرك — slot machine لكل خانة -->
                     <div class="picker-number-wrap" id="picker-drag-zone">
@@ -2077,6 +2151,7 @@ html, body {
                     <h2 style="margin:10px 0 4px 0; font-size:21px;">مراجعة الأسئلة</h2>
                     <p style="color:var(--text-muted); font-size:13.5px; margin:0;">راجع إجاباتك بالتفصيل، وبعدين كمّل للإحصائيات</p>
                 </div>
+                <div id="formula-sheet-wrap" class="formula-sheet-slot" style="display:none; margin-bottom:16px;"></div>
                 <div id="review-filter-row" class="review-filter-row">
                     <button type="button" class="review-filter-btn active" data-filter="all" onclick="setReviewFilter('all', this)">الكل</button>
                     <button type="button" class="review-filter-btn" data-filter="wrong" onclick="setReviewFilter('wrong', this)">غلط</button>
@@ -2751,6 +2826,16 @@ html, body {
                 <!-- ══════════ تبويب: الأدوات ══════════ -->
                 <div id="tab-tools" class="admin-tab-content hidden-tab">
                     <h3>⚙️ أدوات الإدارة والصيانة</h3>
+
+                    <details class="tools-sec" open>
+                        <summary><span class="ts-t"><i class="fa-solid fa-square-root-variable"></i> مراجع ورقة القوانين</span><span class="ts-d">القوانين اللي الطالب بيشوفها + السؤال اللي كل قانون اتأخد منه (للأدمن بس)</span></summary>
+                        <div class="tools-sec-body">
+                            <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px;">
+                                الطالب بيشوف القانون وشرحه بس. سطر "المصدر" هنا في لوحة الأدمن فقط، مش ظاهر في أي شاشة للطالب.
+                            </p>
+                            <div id="admin-formula-sources"></div>
+                        </div>
+                    </details>
 
                     <details class="tools-sec" open>
                         <summary><span class="ts-t">🎛️ مفاتيح المنصة</span><span class="ts-d">وضع البنك (XP / مراجعة حرة) • مساعد الذكاء الاصطناعي</span></summary>
@@ -4868,6 +4953,7 @@ html, body {
                 html += `<button type="button" class="chapter-chip chapter-opt-single" data-chapter="${esc(ch)}" onclick="_onChapterSingleToggle(this)">${esc(ch)} <span class="chip-count">· ${count}</span></button>`;
             });
             listEl.innerHTML = html;
+            try { renderFormulaSheet(); } catch (e) {}
             showView('view-chapter-picker');
         }
 
@@ -4933,6 +5019,7 @@ html, body {
             _updateSliderFill(slider);
             updatePickerAttemptsBadge();
 
+            try { renderFormulaSheet(); } catch (e) {}
             showView('view-count-picker');
             _initPickerDrag();
         }
@@ -5423,6 +5510,10 @@ html, body {
                     if (timeRemaining <= 0) { handleSelection(null, null, activeQ); }
                 }, 1000);
 
+                // ✅ [رقمي] سؤال إجابة رقمية: خانة رقم + آلة حاسبة بدل الاختيارات الأربعة
+                if (_isNumericQuestion(activeQ)) {
+                    _mountNumericAnswer(activeQ, box);
+                } else {
                 // ✅ [UX-v3] ظهور متتالٍ سريع جداً للخيارات (فرق 25ms بين كل خيار والتالي) — إحساس مصمم
                 // بدون أي تأخير فعلي محسوس؛ كل الخيارات تكون ظاهرة تماماً خلال أقل من ربع ثانية
                 activeQ.shuffledOptions.forEach((opt, i) => {
@@ -5433,6 +5524,7 @@ html, body {
                     node.onclick = () => handleSelection(node, opt, activeQ);
                     box.appendChild(node);
                 });
+                }
             }
         }
 
@@ -5447,7 +5539,12 @@ html, body {
                 note.innerHTML = '<i class="fa-regular fa-clock"></i> فاتك وقت السؤال — الإجابة الصحيحة والشرح تحت';
                 box.parentNode.insertBefore(note, box);
             }
+            if (_isNumericQuestion(questionObj)) {
+                box.innerHTML = '';
+                box.appendChild(_buildNumericReviewBlock(questionObj, logData));
+            }
             questionObj.shuffledOptions.forEach(opt => {
+                if (_isNumericQuestion(questionObj)) return;
                 const node = document.createElement('button');
                 node.className = "option-node";
                 node.disabled = true;
@@ -5465,6 +5562,7 @@ html, body {
             const _expEl = document.getElementById('arena-explanation-text');
             _expEl.setAttribute('dir', _wtDir(questionObj.explanation));
             _expEl.innerHTML = _wtExpHtml(questionObj.explanation) || "لا يوجد توضيح علمي مُسجل.";
+            _prependNumericSteps(questionObj);
             _setArenaVisual(questionObj);
             const expBoxFrozen = document.getElementById('arena-explanation-box');
             expBoxFrozen.style.display = "block";
@@ -5493,6 +5591,11 @@ html, body {
 
             clearInterval(timerInterval);
             document.querySelectorAll('.option-node').forEach(b => b.disabled = true);
+            ['numeric-answer-input', 'numeric-submit', 'numeric-calc-toggle'].forEach(id => {
+                const el = document.getElementById(id); if (el) el.disabled = true;
+            });
+            const _calcPanel = document.getElementById('numeric-calc-panel');
+            if (_calcPanel) _calcPanel.style.display = 'none';
             // ✅ [UX-NEW] إيقاف نبضة التحذير فور الإجابة
             const timerBoxEl = document.querySelector('.circular-timer');
             if (timerBoxEl) timerBoxEl.classList.remove('timer-urgent');
@@ -5500,6 +5603,12 @@ html, body {
             const cleanAnswer = questionObj.answer.toString().trim();
             const cleanChosen = chosen ? chosen.toString().trim() : "";
             const isCorrect = (cleanChosen === cleanAnswer);
+            // ✅ [رقمي] تلوين خانة الإجابة بعد التأكيد
+            const _numInputEl = document.getElementById('numeric-answer-input');
+            if (_numInputEl && _isNumericQuestion(questionObj)) {
+                _numInputEl.style.borderColor = isCorrect ? 'var(--success)' : 'var(--danger)';
+                _numInputEl.style.color = isCorrect ? 'var(--success)' : 'var(--danger)';
+            }
 
             // ✅ [UX-NEW] حساب زمن حل هذا السؤال بالثواني (محدود بـ 45 ثانية كحد أقصى للمؤقت)
             const timeSpentSec = questionStartTime > 0
@@ -5571,6 +5680,7 @@ html, body {
             const _expEl2 = document.getElementById('arena-explanation-text');
             _expEl2.setAttribute('dir', _wtDir(questionObj.explanation));
             _expEl2.innerHTML = _wtExpHtml(questionObj.explanation) || "لا يوجد توضيح علمي مُسجل لهذا السؤال من قبل المشرف.";
+            _prependNumericSteps(questionObj);
             _setArenaVisual(questionObj);
             const expBoxAnswered = document.getElementById('arena-explanation-box');
             expBoxAnswered.style.display = "block";
@@ -5980,6 +6090,7 @@ html, body {
         }
 
         function renderReviewCards() {
+            try { renderFormulaSheet(); } catch (e) {}
             try { if (typeof _wtClose === 'function') _wtClose(); } catch(e) {}
             const container = document.getElementById('review-cards-container');
             if (!container) return;
@@ -6169,6 +6280,273 @@ html, body {
 
         function _flaggedCountLabel(n) {
             return n === 1 ? 'سؤال واحد' : (n === 2 ? 'سؤالين' : (n >= 3 && n <= 10 ? `${n} أسئلة` : `${n} سؤال`));
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // ✅ [رقمي] أسئلة الإجابة الرقمية — الميكانيزم فقط، مفيش تحويل محتوى
+        // السؤال بيبقى رقمي لو عليه answerType:'numeric' في البيانات،
+        // أو لو الـ id موجود في قائمة المعاينة اللي تحت (بتتشال بعد ما يقرر).
+        // ═══════════════════════════════════════════════════════════════
+        const NUMERIC_PREVIEW_IDS = ['DaL5n8gRHtlf5DSLjkrC', 'CcKaWBYRPLp3qntKeQ1c'];
+
+        function _isNumericQuestion(q) {
+            if (!q) return false;
+            if (q.answerType === 'numeric' || q.numeric === true) return true;
+            return NUMERIC_PREVIEW_IDS.indexOf(q.id) >= 0;
+        }
+
+        // بيحوّل أي شكل رقم لرقم: فواصل، مسافات، أرقام عربية، ولاحقة العملة
+        function _parseNum(v) {
+            if (v === null || v === undefined) return null;
+            let s = String(v).trim();
+            if (!s) return null;
+            s = s.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660));
+            s = s.replace(/[\u06f0-\u06f9]/g, d => String(d.charCodeAt(0) - 0x06f0));
+            s = s.replace(/[\u066c\u060c,\s]/g, '');
+            s = s.replace(/جنيه|ج\.م|ريال|دولار|ج/gi, '');
+            const m = s.match(/-?\d+(?:\.\d+)?/);
+            return m ? parseFloat(m[0]) : null;
+        }
+
+        function _numTolerance(q, expected) {
+            if (q && typeof q.tolerance === 'number' && isFinite(q.tolerance)) return Math.abs(q.tolerance);
+            return Math.max(Math.abs(expected) * 0.005, 0.5); // نصف بالمئة أو نصف وحدة، أيهما أكبر
+        }
+
+        function _numEquals(input, expected, q) {
+            const a = _parseNum(input);
+            const b = _parseNum(expected);
+            if (a === null || b === null) return false;
+            return Math.abs(a - b) <= _numTolerance(q, b);
+        }
+
+        function _mountNumericAnswer(q, box) {
+            box.innerHTML = '';
+            const wrap = document.createElement('div');
+            wrap.innerHTML = `
+                <div class="numeric-row">
+                    <input id="numeric-answer-input" class="numeric-input" type="text" inputmode="decimal" dir="ltr" placeholder="اكتب الرقم" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <button type="button" id="numeric-calc-toggle" class="numeric-calc-btn" title="الآلة الحاسبة" aria-label="الآلة الحاسبة"><i class="fa-solid fa-calculator"></i></button>
+                    <button type="button" id="numeric-submit" class="numeric-submit">تأكيد</button>
+                </div>
+                <div class="numeric-hint">اكتب الرقم بس — الفواصل والمسافات مش مهمة.</div>
+                <div id="numeric-calc-panel" class="numeric-calc-panel" style="display:none;"></div>`;
+            box.appendChild(wrap);
+            const input = document.getElementById('numeric-answer-input');
+            const toggle = document.getElementById('numeric-calc-toggle');
+            const submit = document.getElementById('numeric-submit');
+            const panel = document.getElementById('numeric-calc-panel');
+            toggle.onclick = () => {
+                const open = panel.style.display !== 'none';
+                panel.style.display = open ? 'none' : 'block';
+                if (!open && !panel.dataset.built) { _buildCalculator(panel, input); panel.dataset.built = '1'; }
+            };
+            submit.onclick = () => submitNumericAnswer();
+            input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); submitNumericAnswer(); } };
+            setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) {} }, 120);
+        }
+
+        function submitNumericAnswer() {
+            const q = currentQuestions[qIndex];
+            const input = document.getElementById('numeric-answer-input');
+            if (!q || !input || hasAnsweredCurrent) return;
+            const raw = input.value.trim();
+            if (!raw) { showToast("اكتب الرقم الأول.", "error"); return; }
+            const ok = _numEquals(raw, q.answer, q);
+            // بنمرر الإجابة النموذجية نفسها لما تكون صح، عشان السجل والمراجعة يفضلوا متسقين
+            handleSelection(null, ok ? q.answer : raw, q);
+        }
+
+        // آلة حاسبة صغيرة — بتفتح تحت خانة الإجابة، مش فوق السؤال
+        function _buildCalculator(panel, input) {
+            const keys = ['C', '⌫', '(', ')', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '%', '+', '='];
+            panel.innerHTML = `<div class="calc-display" id="calc-display" dir="ltr">0<span class="calc-res" id="calc-res"></span></div>
+                <div class="calc-grid">${keys.map(k => `<button type="button" class="calc-key ${'÷×−+'.includes(k) ? 'op' : (k === '=' ? 'eq' : '')}" data-k="${k}">${k}</button>`).join('')}</div>
+                <button type="button" class="calc-insert" id="calc-insert"><i class="fa-solid fa-arrow-left"></i> استخدم الناتج في الإجابة</button>`;
+            let expr = '';
+            const disp = panel.querySelector('#calc-display');
+            const res = panel.querySelector('#calc-res');
+            const draw = () => {
+                disp.textContent = expr || '0';
+                const v = _calcEval(expr);
+                if (v !== null && expr) { const span = document.createElement('span'); span.className = 'calc-res'; span.textContent = '= ' + (Math.round(v * 1e6) / 1e6); disp.appendChild(span); }
+            };
+            panel.querySelectorAll('.calc-key').forEach(btn => {
+                btn.onclick = () => {
+                    const k = btn.getAttribute('data-k');
+                    if (k === 'C') expr = '';
+                    else if (k === '⌫') expr = expr.slice(0, -1);
+                    else if (k === '=') { const v = _calcEval(expr); if (v !== null) expr = String(Math.round(v * 1e6) / 1e6); }
+                    else if (k === '%') expr += '/100';   // النسبة المئوية: 12% تبقى ÷100
+                    else expr += (k === '×' ? '×' : k === '÷' ? '÷' : k === '−' ? '-' : k);
+                    draw();
+                };
+            });
+            panel.querySelector('#calc-insert').onclick = () => {
+                const v = _calcEval(expr);
+                if (v === null) { showToast("الحساب لسه مش مكتمل.", "error"); return; }
+                if (input) input.value = String(Math.round(v * 1e6) / 1e6);
+            };
+            draw();
+        }
+
+        // مقيّم آمن (مفيش eval): + - × ÷ وأقواس وأرقام عشرية
+        function _calcEval(expr) {
+            let s = String(expr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+                .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/\s+/g, '');
+            if (!s || !/^[0-9+\-*/().]+$/.test(s)) return null;
+            let i = 0;
+            const peek = () => s[i];
+            function parseExpr() {
+                let v = parseTerm();
+                while (peek() === '+' || peek() === '-') { const op = s[i++]; const r = parseTerm(); v = op === '+' ? v + r : v - r; }
+                return v;
+            }
+            function parseTerm() {
+                let v = parseFactor();
+                while (peek() === '*' || peek() === '/') { const op = s[i++]; const r = parseFactor(); if (op === '/' && r === 0) throw 0; v = op === '*' ? v * r : v / r; }
+                return v;
+            }
+            function parseFactor() {
+                if (peek() === '-') { i++; return -parseFactor(); }
+                if (peek() === '(') { i++; const v = parseExpr(); if (peek() !== ')') throw 0; i++; return v; }
+                const st = i;
+                while (i < s.length && /[0-9.]/.test(s[i])) i++;
+                if (st === i) throw 0;
+                const n = parseFloat(s.slice(st, i));
+                if (!isFinite(n)) throw 0;
+                return n;
+            }
+            try { const v = parseExpr(); if (i !== s.length || !isFinite(v)) return null; return v; } catch (e) { return null; }
+        }
+
+        // خطوات الحل الرقمية: explanationSteps لو موجودة، وإلا تقسيم الشرح الموجود على الجُمل
+        function _numericSteps(q) {
+            if (!q) return [];
+            if (Array.isArray(q.explanationSteps) && q.explanationSteps.length) return q.explanationSteps.map(String);
+            const txt = String(q.explanation || '').replace(/\s+/g, ' ').trim();
+            if (!txt) return [];
+            const parts = txt.replace(/\.\s+/g, '.\u0001').split('\u0001').map(x => x.trim()).filter(Boolean);
+            return parts.length > 1 ? parts : [txt];
+        }
+
+        function _numericStepsHtml(q) {
+            const steps = _numericSteps(q);
+            if (!steps.length) return '';
+            return `<div class="numeric-steps"><div class="numeric-steps-title"><i class="fa-solid fa-list-ol"></i> خطوات الحل</div>
+                <ol>${steps.map(s => `<li><span dir="auto">${esc(s)}</span></li>`).join('')}</ol></div>`;
+        }
+
+        function _prependNumericSteps(q) {
+            const el = document.getElementById('arena-explanation-text');
+            if (!el || !el.parentNode) return;
+            const old = el.parentNode.querySelector('.numeric-steps');
+            if (old) old.remove();
+            el.style.display = '';
+            if (!_isNumericQuestion(q)) return;
+            const steps = _numericSteps(q);
+            const html = _numericStepsHtml(q);
+            if (!html) return;
+            el.insertAdjacentHTML('beforebegin', html);
+            // الخطوات نفسها هي الشرح مقسّم — منعرضهوش مرتين
+            if (steps.length > 1) el.style.display = 'none';
+        }
+
+        function _buildNumericReviewBlock(q, logData) {
+            const chosen = logData && logData.chosen ? logData.chosen : '';
+            const missed = !chosen;
+            const ok = !missed && (logData.isCorrect === true || _numEquals(chosen, q.answer, q));
+            const cls = missed ? '' : (ok ? 'ok' : 'bad');
+            const div = document.createElement('div');
+            div.className = 'numeric-frozen ' + cls;
+            div.innerHTML = `
+                <div><div class="nf-label">إجابتك</div><div class="nf-value">${missed ? '—' : esc(chosen)}</div></div>
+                <div style="text-align:left;"><div class="nf-label">الإجابة الصحيحة</div><div class="nf-value">${esc(q.answer)}</div></div>`;
+            return div;
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // ✅ [ورقة القوانين] تظهر في شاشة المراجعة فقط، وكل قانون منها متسند
+        // لسؤال موجود في بنك إدارة الإنتاج والعمليات (المعرّف مكتوب تحته)
+        // ═══════════════════════════════════════════════════════════════
+        const FORMULA_SHEET = [
+            { f: 'ص = أ + ب س', note: 'معادلة التنبؤ بالسلسلة الزمنية، وهي نفسها معادلة الانحدار الخطي', id: 'Gu1F5c5cc7BFMU1x4VKt', quote: 'الصيغة العامة ص = أ + ب س' },
+            { f: 'مج ص = ن أ + ب مج س', note: 'المعادلة الطبيعية الأولى للمربعات الصغرى', id: 'SAzNU4fIKmjhvv2xiGCw', quote: '' },
+            { f: 'مج س ص = أ مج س + ب مج س²', note: 'المعادلة الطبيعية الثانية للمربعات الصغرى', id: 'SAzNU4fIKmjhvv2xiGCw', quote: '' },
+            { f: 'هامش المساهمة للوحدة = سعر البيع − التكلفة المتغيرة', note: '', id: '1TS2vE2mKSz6sLRobgAX', quote: 'هامش المساهمة للوحدة = سعر البيع − التكلفة' },
+            { f: 'صافي الربح = الإيرادات − التكاليف', note: '', id: 'BPziAfrC59QtU4PPAXaC', quote: 'صافي الربح = الإيرادات - التكاليف' },
+            { f: 'التكلفة الكلية للنقل = مجموع (الكمية المشحونة × تكلفة الوحدة)', note: 'مسائل النقل', id: 'CIqU2vVMW9UEk01ZweTz', quote: 'التكلفة الكلية = مجموع (الكمية × تكلفة الوحدة)' },
+            { f: 'عقوبة فوجل = ثاني أقل تكلفة − أقل تكلفة في الصف أو العمود', note: 'طريقة فوجل (VAM)', id: '5Q3Qp0KvuLYpxOX5QGCK', quote: 'عقوبات الخطوة الأولى: A1 = 9−5 = 4' },
+            { f: 'عند نقطة التعادل: الإيرادات الكلية = التكاليف الكلية', note: 'تعريف نقطة التعادل، مش صيغة حسابية', id: 'B1eSVXrKe0Ip0OLoUAAi', quote: 'الإيرادات الكلية = التكاليف الكلية' }
+        ];
+
+        // المواد اللي ليها ورقة قوانين — أي مادة تانية مش بيظهر لها أي حاجة
+        const FORMULA_SHEET_SUBJECTS = { operations_management: 'ورقة القوانين — إدارة الإنتاج والعمليات' };
+
+        function _formulaSheetTitle() {
+            return FORMULA_SHEET_SUBJECTS[activeCategory] || null;
+        }
+
+        // جسم الورقة اللي بيشوفه الطالب — من غير أي معرّفات أسئلة
+        function _formulaSheetBodyHtml() {
+            return FORMULA_SHEET.map(it => `
+                <div class="formula-item">
+                    <div class="fi-text" dir="auto">${esc(it.f)}</div>
+                    ${it.note ? `<div class="fi-note">${esc(it.note)}</div>` : ''}
+                </div>`).join('') +
+                `<div class="formula-sheet-note">كل القوانين دي مأخوذة من شرح أسئلة موجودة في بنك إدارة الإنتاج والعمليات. أي قانون مش موجود في البنك ما اتحطش هنا.</div>`;
+        }
+
+        // بتركّب/تحدّث الورقة جوه أي مكان محدد — وتخفيها لو المادة مش من مواد القوانين
+        function _mountFormulaSheet(slotId) {
+            const slot = document.getElementById(slotId);
+            if (!slot) return;
+            const title = _formulaSheetTitle();
+            slot.style.display = title ? 'block' : 'none';
+            if (!title) { slot.innerHTML = ''; delete slot.dataset.mounted; return; }
+            if (!slot.dataset.mounted) {
+                slot.innerHTML = `
+                    <button type="button" class="formula-sheet-head" onclick="toggleFormulaSheet(this)" aria-expanded="false">
+                        <span><i class="fa-solid fa-square-root-variable"></i> <span class="fs-title"></span></span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="formula-sheet-body" style="display:none;"></div>`;
+                slot.dataset.mounted = '1';
+            }
+            slot.querySelector('.fs-title').textContent = title;
+            slot.querySelector('.formula-sheet-body').innerHTML = _formulaSheetBodyHtml();
+        }
+
+        // صفحة المادة (اختيار الفصل + اختيار عدد الأسئلة) + شاشة المراجعة
+        function renderFormulaSheet() {
+            _mountFormulaSheet('fs-slot-chapter');
+            _mountFormulaSheet('fs-slot-count');
+            _mountFormulaSheet('formula-sheet-wrap');
+        }
+
+        function toggleFormulaSheet(btn) {
+            const slot = btn && btn.parentElement;
+            if (!slot) return;
+            const body = slot.querySelector('.formula-sheet-body');
+            const chev = btn.querySelector('.fa-chevron-down');
+            if (!body) return;
+            const open = body.style.display !== 'none';
+            body.style.display = open ? 'none' : 'block';
+            if (chev) chev.style.transform = open ? '' : 'rotate(180deg)';
+            btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        }
+
+        // لوحة الأدمن بس: نفس القوانين + السؤال اللي كل قانون اتأخد منه
+        function renderAdminFormulaSources() {
+            const box = document.getElementById('admin-formula-sources');
+            if (!box || box.dataset.done) return;
+            box.innerHTML = FORMULA_SHEET.map(it => `
+                <div style="padding:9px 0; border-bottom:1px dashed var(--border);">
+                    <div style="font-weight:800; font-size:13px;" dir="auto">${esc(it.f)}</div>
+                    ${it.note ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${esc(it.note)}</div>` : ''}
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">المصدر: <span dir="ltr" style="unicode-bidi:isolate; font-weight:700;">${esc(it.id)}</span>${it.quote ? ` — «${esc(it.quote)}»` : ''}</div>
+                </div>`).join('');
+            box.dataset.done = '1';
         }
 
         function _setArenaScopeChip(label, n) {
@@ -7787,6 +8165,7 @@ html, body {
             if (tabId === 'tab-upload')   switchQuestionsSubTab('add');
             if (tabId === 'tab-ai')       loadAiUsageDashboard();
             if (tabId === 'tab-tools')    loadBankXpToggleState();
+            if (tabId === 'tab-tools')    { try { renderAdminFormulaSources(); } catch (e) {} }
             if (tabId === 'tab-quizzes')  loadAdminQuizzesList();
         }
 
