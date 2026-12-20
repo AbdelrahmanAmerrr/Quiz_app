@@ -715,15 +715,24 @@ html, body {
         .ux-slide-fwd-fast  { animation: uxSlideInFwdFast 0.09s ease-out; }
         .ux-slide-back-fast { animation: uxSlideInBackFast 0.09s ease-out; }
 
-        /* ✅ [UX-v4] انتقال الصفحات والتبويبات: تلاشي + ارتفاع خفيف 8px في 200ms.
+        /* ✅ [UX-v5] انتقال الصفحات والتبويبات: الشاشة بتبان بسرعة (100ms)، وبعدها الكروت/البلوكات
+           بتدخل واحدة ورا التانية (160ms لكل واحدة، بفارق 30ms، مع ارتفاع 6px).
            الجديد بيظهر فوق القديم فوراً (مفيش فاضي في النص)، والحركة على opacity/translate بس
            فمفيش أي إزاحة في الليّاوت. بنستخدم خاصية translate مش transform عشان صفحة الامتحان
            عندها transform: none !important، ولأن transform على الكارت بيتعارض مع حركة الهوفر.
+           :not(.ux-page-in) عشان التاب اللي جوه الداشبورد ما يتأنيمش مرتين (هو نفسه شاشة داخلة).
            لو النظام طالب تقليل الحركة: تلاشي بدون أي حركة. */
-        @keyframes uxPageIn  { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
         @keyframes uxPageFade { from { opacity: 0; } to { opacity: 1; } }
-        .ux-page-in { animation: uxPageIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
-        @media (prefers-reduced-motion: reduce) { .ux-page-in { animation: uxPageFade 0.15s linear; } }
+        @keyframes uxCardIn   { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+        .ux-page-in { animation: uxPageFade 0.1s ease-out; }
+        .ux-page-in > *:not(.ux-page-in) { animation: uxCardIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+        .ux-page-in > *:not(.ux-page-in):nth-child(2) { animation-delay: 0.03s; }
+        .ux-page-in > *:not(.ux-page-in):nth-child(3) { animation-delay: 0.06s; }
+        .ux-page-in > *:not(.ux-page-in):nth-child(n+4) { animation-delay: 0.09s; }
+        @media (prefers-reduced-motion: reduce) {
+            .ux-page-in { animation: uxPageFade 0.1s linear; }
+            .ux-page-in > *:not(.ux-page-in) { animation: none; }
+        }
 
         /* ✅ [UX-v3] ظهور متتالٍ خفيف لخيارات الإجابة — كل خيار يظهر بعد اللي قبله بفارق بسيط جداً،
            بيدي إحساس "مصمم" بدل ما الخيارات كلها تطلع فجأة مرة واحدة، بدون أي تأخير محسوس فعلياً */
