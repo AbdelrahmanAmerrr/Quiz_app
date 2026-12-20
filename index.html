@@ -6564,14 +6564,38 @@ html, body {
             window.addEventListener('resize', () => {
                 if (!_accBtn() || _accBtn().style.display === 'none') return;
                 _accClampNow();
-                if (_accOpen) _accPlaceSoon(true);
+                if (_accOpen) _accPlace();
             });
             window.addEventListener('scroll', () => { if (_accOpen) _accPlaceSoon(true); }, { passive: true });
+            // شريط سفاري بيتحرك وبيغيّر المساحة المرئية — بنعيد الحساب فوراً
+            if (window.visualViewport) {
+                try {
+                    window.visualViewport.addEventListener('resize', () => {
+                        if (!_accBtn() || _accBtn().style.display === 'none') return;
+                        _accClampNow();
+                        if (_accOpen) _accPlace();
+                    });
+                    window.visualViewport.addEventListener('scroll', () => {
+                        if (!_accBtn() || _accBtn().style.display === 'none') return;
+                        if (_accOpen) _accPlaceSoon(true);
+                    });
+                } catch (e) {}
+            }
         }
 
+        // المساحة المرئية فعلاً (على الآيفون شريط سفاري بيقص من ارتفاع الشاشة)
+        function _accViewport() {
+            const vv = window.visualViewport;
+            if (vv && vv.width && vv.height) {
+                return { vw: vv.width, vh: vv.height, vleft: vv.offsetLeft || 0, vtop: vv.offsetTop || 0 };
+            }
+            return { vw: window.innerWidth, vh: window.innerHeight, vleft: 0, vtop: 0 };
+        }
         function _accClampPos(x, y) {
-            const vw = window.innerWidth, vh = window.innerHeight, S = ACCT_CALC_SIZE, M = 6;
-            return { x: Math.min(Math.max(M, x), Math.max(M, vw - S - M)), y: Math.min(Math.max(M, y), Math.max(M, vh - S - M)) };
+            const vp = _accViewport(), S = ACCT_CALC_SIZE, M = 6;
+            const minX = vp.vleft + M, maxX = vp.vleft + vp.vw - S - M;
+            const minY = vp.vtop + M, maxY = vp.vtop + vp.vh - S - M;
+            return { x: Math.min(Math.max(minX, x), Math.max(minX, maxX)), y: Math.min(Math.max(minY, y), Math.max(minY, maxY)) };
         }
         function _accNavRect() {
             const n = document.getElementById('arena-nav-buttons');
@@ -6586,12 +6610,14 @@ html, body {
             let x = _accPos.x, y = _accPos.y;
             const nav = _accNavRect();
             const S = ACCT_CALC_SIZE, G = 8;
+            const vp = _accViewport();
+            const bottomLimit = vp.vtop + vp.vh - 6;
             if (nav && !_accDrag && x + S > nav.left && x < nav.right && y + S > nav.top && y < nav.bottom) {
                 const above = nav.top - G - S;
                 const below = nav.bottom + G;
-                if (above >= 6) y = above;
-                else if (below + S <= window.innerHeight - 6) y = below;
-                else y = Math.max(6, above);
+                if (above >= vp.vtop + 6) y = above;
+                else if (below + S <= bottomLimit) y = below;
+                else y = Math.max(vp.vtop + 6, above);
             }
             const p = _accClampPos(x, y);
             btn.style.left = p.x + 'px'; btn.style.top = p.y + 'px';
@@ -6628,14 +6654,15 @@ html, body {
         }
         // المكان الافتراضي: تحت الخيارات على اليمين — عشان ميزحمش السؤال ولا الاختيارات
         function _accDefaultPos() {
-            const vw = window.innerWidth, vh = window.innerHeight, S = ACCT_CALC_SIZE, M = 12;
-            let y = Math.round(vh * 0.62);
+            const vp = _accViewport(), S = ACCT_CALC_SIZE, M = 12;
+            const bottom = vp.vtop + vp.vh;
+            let y = Math.round(vp.vtop + vp.vh * 0.62);
             const ob = _accOptsBottom();
             const q = document.getElementById('arena-question-text');
             const qr = q ? q.getBoundingClientRect() : null;
-            if (ob > 0 && ob + 18 + S < vh) y = ob + 18;
-            else if (qr && qr.top - 18 - S > 70) y = qr.top - 18 - S;
-            return { x: vw - S - M, y: Math.min(Math.max(70, y), vh - S - M) };
+            if (ob > 0 && ob + 18 + S < bottom - M) y = ob + 18;
+            else if (qr && qr.top - 18 - S > vp.vtop + 70) y = qr.top - 18 - S;
+            return { x: vp.vleft + vp.vw - S - M, y: Math.min(Math.max(vp.vtop + 70, y), bottom - S - M) };
         }
         function _accRestorePos() {
             if (_accUserPos && _accPos) { _accSetPos(_accPos.x, _accPos.y); return; }
@@ -6687,88 +6714,102 @@ html, body {
             panel.style.left = l + 'px'; panel.style.top = t + 'px';
             panel.style.right = 'auto'; panel.style.bottom = 'auto';
         }
-        // اللوحة بتفتح جنب الزر لو فيه مكان مش بيغطي الكارت.
-        // لو مفيش، بتتحط في منطقة تحت وتزحزح الصفحة لفوق عشان السؤال والخيارات يفضلوا كاملين فوقها.
+        // اللوحة بتفتح تحت الزر لو فيه مكان، وإلا بتقلب لفوقه، وإلا بتنزل تحت الشاشة والكارت بيتزحزح.
+        // في كل الحالات: جوّه الشاشة المرئية بالكامل، ومش تحت الزر.
         function _accPlace(opts) {
             const btn = _accBtn(), panel = _accPanel();
             if (!btn || !panel || panel.style.display === 'none') return null;
             const dragging = !!(opts && opts.dragging);
-            const vw = window.innerWidth, vh = window.innerHeight, M = 6, GAP = 10;
+            const vp = _accViewport();
+            const M = 6, GAP = 10;
+            const leftLimit = vp.vleft + M, rightLimit = vp.vleft + vp.vw - M;
+            const topLimit = vp.vtop + M, bottomLimit = vp.vtop + vp.vh - M;
             const br = btn.getBoundingClientRect();
-            const pw = panel.offsetWidth || 212, ph = panel.offsetHeight || 240;
-            const card = _accCardRect();
+            const pw = panel.offsetWidth || 212;
+            // نقيس الكارت من مكانه الأصلي (من غير أي زحزحة سابقة) قبل أي قرار
+            if (!dragging) _accShiftCardBy(0);
 
-            const cands = [
-                { l: br.left + br.width / 2 - pw / 2, t: br.top - ph - GAP },
-                { l: br.left + br.width / 2 - pw / 2, t: br.bottom + GAP }
-            ];
-            [0, 0.5, 1].forEach(f => {
-                const t = br.top + (br.height - ph) * f;
-                cands.push({ l: br.left - pw - GAP, t: t });
-                cands.push({ l: br.right + GAP, t: t });
-            });
-            let best = null;
-            cands.forEach(c => {
-                const l = Math.min(Math.max(M, c.l), Math.max(M, vw - pw - M));
-                const t = Math.min(Math.max(M, c.t), Math.max(M, vh - ph - M));
-                const rect = { left: l, top: t, right: l + pw, bottom: t + ph };
-                const ovCard = card ? _accRectOverlap(rect, card) : 0;
-                const ovBtn = _accRectOverlap(rect, br);
-                const shifted = (Math.abs(l - c.l) > 1 || Math.abs(t - c.t) > 1) ? 1 : 0;
-                const score = ovCard * 1000 + ovBtn * 5 + shifted;
-                if (!best || score < best.score) best = { score: score, l: l, t: t, ovCard: ovCard, ovBtn: ovBtn };
-            });
+            const _rect = (l, t, h) => ({ left: l, top: t, right: l + pw, bottom: t + h });
+            const _centerL = () => Math.min(Math.max(leftLimit, br.left + br.width / 2 - pw / 2), Math.max(leftLimit, rightLimit - pw));
+            const _spaces = (h) => ({ below: bottomLimit - (br.bottom + GAP), above: (br.top - GAP) - topLimit, h: h });
 
-            if (!card || (best && best.ovCard === 0)) {
-                if (!dragging) panel.classList.remove('acc-compact');
-                if (!dragging) _accShiftCardBy(0);
-                _accApply(best.l, best.t);
-                return 0;
-            }
-            if (dragging) {
-                // أثناء السحب منعملش زحزحة للصفحة — نحرك اللوحة بس لو فيه مكان نضيف
-                if (best.ovCard === 0) _accApply(best.l, best.t);
-                return best.ovCard;
-            }
-
-            // مفيش مكان نضيف جنب الزر → ننزّل اللوحة تحت ونزحزح كارت السؤال لفوق
             panel.classList.remove('acc-compact');
-            _accShiftCardBy(0);
-            let h = panel.offsetHeight || ph;
-            let t = Math.max(M, vh - h - 10);
-            const l = Math.min(Math.max(M, br.left + br.width / 2 - pw / 2), Math.max(M, vw - pw - M));
-            _accApply(l, t);
-            const _liftCard = (top) => {
-                _accShiftCardBy(0);           // نقيس من مكان الكارت الأصلي كل مرة
-                const c = _accCardRect();
-                if (!c) return;
-                const need = (c.bottom + GAP) - top;
-                if (need <= 0) return;
-                const maxUp = Math.max(0, c.top - 8);
-                _accShiftCardBy(Math.min(need, maxUp));
-            };
-            // لو الزحزحة المطلوبة كبيرة، بنضغط اللوحة الأول عشان نقلل تحريك الصفحة
-            const _needAt = (top) => {
-                const c = _accCardRect();
-                return c ? Math.max(0, (c.bottom + GAP) - top) : 0;
-            };
-            if (_needAt(t) > 32) {
-                panel.classList.add('acc-compact');
-                h = panel.offsetHeight || h;
-                t = Math.max(M, vh - h - 10);
-                _accApply(l, t);
+            let ph = panel.offsetHeight || 240, compact = false;
+            let sp = _spaces(ph);
+            if (sp.below < ph && sp.above < ph) {
+                panel.classList.add('acc-compact'); compact = true;
+                const ph2 = panel.offsetHeight || 196;
+                const sp2 = _spaces(ph2);
+                if (sp2.below >= ph2 || sp2.above >= ph2) { ph = ph2; sp = sp2; }
+                else { panel.classList.remove('acc-compact'); compact = false; ph = panel.offsetHeight || 240; sp = _spaces(ph); }
             }
-            _liftCard(t);
-            let c2 = _accCardRect();
-            if (c2 && (t - c2.bottom) < GAP) {
-                panel.classList.add('acc-compact');
-                h = panel.offsetHeight || h;
-                t = Math.max(M, vh - h - 10);
+
+            const l = _centerL();
+            const card = _accCardRect();
+            const overlapsCard = (t, h) => card ? _accRectOverlap(_rect(l, t, h), card) > 0 : false;
+
+            let t, docked = false;
+            if (sp.below >= ph && !overlapsCard(br.bottom + GAP, ph)) t = br.bottom + GAP;
+            else if (sp.above >= ph && !overlapsCard(br.top - GAP - ph, ph)) t = br.top - GAP - ph;
+            else { docked = true; t = bottomLimit - ph; }
+
+            if (docked && !dragging) {
+                _accShiftCardBy(0);
                 _accApply(l, t);
+                const _needAt = (top) => { const c = _accCardRect(); return c ? Math.max(0, (c.bottom + GAP) - top) : 0; };
+                const _liftCard = (top) => {
+                    _accShiftCardBy(0);
+                    const c = _accCardRect();
+                    if (!c) return;
+                    const need = (c.bottom + GAP) - top;
+                    if (need <= 0) return;
+                    const maxUp = Math.max(0, c.top - 8);
+                    _accShiftCardBy(Math.min(need, maxUp));
+                };
+                if (_needAt(t) > 32 && !compact) {
+                    panel.classList.add('acc-compact'); compact = true;
+                    ph = panel.offsetHeight || ph;
+                    t = bottomLimit - ph;
+                    _accApply(l, t);
+                }
                 _liftCard(t);
-                c2 = _accCardRect();
+                const c2 = _accCardRect();
+                if (c2 && (t - c2.bottom) < GAP && !compact) {
+                    panel.classList.add('acc-compact'); compact = true;
+                    ph = panel.offsetHeight || ph;
+                    t = bottomLimit - ph;
+                    _accApply(l, t);
+                    _liftCard(t);
+                }
+            } else if (!docked) {
+                _accShiftCardBy(0);
             }
-            return c2 ? Math.max(0, Math.round(t - c2.bottom)) : 0;
+
+            // تأكيد نهائي: جوّه الشاشة المرئية، ومش تحت الزر، ومن غير ما نغطي الكارت لو ينفع
+            const _cl = (v, lo, hi) => Math.min(Math.max(lo, v), Math.max(lo, hi));
+            let fl = _cl(l, leftLimit, rightLimit - pw);
+            let ft = _cl(t, topLimit, bottomLimit - ph);
+            if (_accRectOverlap(_rect(fl, ft, ph), br) > 0) {
+                const cands = [
+                    { l: br.right + GAP, t: ft },
+                    { l: br.left - GAP - pw, t: ft },
+                    { l: fl, t: br.top - GAP - ph },
+                    { l: fl, t: br.bottom + GAP }
+                ];
+                let bestN = null;
+                cands.forEach(c => {
+                    const cl = _cl(c.l, leftLimit, rightLimit - pw);
+                    const ct = _cl(c.t, topLimit, bottomLimit - ph);
+                    const r = _rect(cl, ct, ph);
+                    const ovB = _accRectOverlap(r, br);
+                    const ovC = card ? _accRectOverlap(r, card) : 0;
+                    const score = ovB * 1000 + ovC * 100;
+                    if (!bestN || score < bestN.score) bestN = { score: score, l: cl, t: ct };
+                });
+                if (bestN) { fl = bestN.l; ft = bestN.t; }
+            }
+            _accApply(fl, ft);
+            return Math.round(ft);
         }
         function _accPlaceSoon(dragging) {
             if (_accPlaceRaf) return;
