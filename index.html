@@ -5277,6 +5277,7 @@ html, body {
         function launchArenaWithCount() {
             isRetryRound = false;   // [RETRY] أي بداية عادية بتصفّر وضع جولة التدريب
             isMistakesRound = false;   // [غلطاتي] وأي بداية عادية بتصفّر جولة الغلطات كمان
+            _mistakesCapturedThisRound = false;   // [غلطاتي] جولة جديدة = تصريح كتابة جديد
             _setArenaScopeChip(null);   // [أسئلتي المميزة] شارة نطاق المحفوظة تختفي في الامتحان العادي
             const count = parseInt(document.getElementById('picker-slider').value);
             currentQuestions = pendingQuestions.slice(0, count);
@@ -5673,8 +5674,8 @@ html, body {
             const isCorrect = (cleanChosen === cleanAnswer);
 
             // ✅ [غلطاتي] جولة الغلطات بس: إجابة صحيحة = السؤال يتشال من الغلطات. أي وضع تاني مش بيتأثر خالص.
-            if (isMistakesRound && isCorrect && questionObj && questionObj.id) {
-                try { removeMistakeItem(questionObj.subject || activeCategory, questionObj.id, questionObj.question); } catch (e) {}
+            if (isMistakesRound && isCorrect && questionObj && (questionObj.id || questionObj.question)) {
+                try { removeMistakeItem(questionObj.subject || activeCategory, questionObj.id || null, questionObj.question); } catch (e) {}
             }
             // ✅ [رقمي] تلوين خانة الإجابة بعد التأكيد
             const _numInputEl = document.getElementById('numeric-answer-input');
@@ -6390,7 +6391,7 @@ html, body {
                     if (!fresh || !fresh.question) return;
                     const ix = items.findIndex(it => it && (
                         (fresh.questionId && it.questionId === fresh.questionId) ||
-                        (!fresh.questionId && it.question === fresh.question)
+                        it.question === fresh.question
                     ));
                     if (ix >= 0) {
                         items[ix] = {
@@ -6420,23 +6421,58 @@ html, body {
             }
         }
 
-        // بيتنادى بعد حفظ النتيجة الرسمية — مش بنستناه، وأي فشل فيه بيتسجل في الكونسول بس
+        // [غلطاتي] تجميع الغلطات من أي جولة — بترجع { subjectId: [items] }
+        // بتشتغل على شكل واحد لأي جولة: أسئلة + سجل إجابات + المادة الافتراضية
+        function _collectMistakes(questions, logs, defaultSubject) {
+            const bySubject = {};
+            if (!currentUser || !Array.isArray(questions) || !questions.length) return bySubject;
+            (logs || []).forEach((log, i) => {
+                const q = questions[i];
+                if (!q || !log || log.isCorrect) return;          // الصح مش بيتسجل
+                if (!q.question) return;
+                const sid = q.subject || defaultSubject || activeCategory;
+                if (!sid) return;
+                (bySubject[sid] = bySubject[sid] || []).push(_mistakeItemFromQuestion(q, log));
+            });
+            return bySubject;
+        }
+
+        // الكتابة نفسها — fire-and-forget، أي فشل بيتسجل في الكونسول بس ومش بيوقف أي حاجة
+        function _flushMistakes(bySubject) {
+            Object.keys(bySubject || {}).forEach(sid => {
+                Promise.resolve(_mergeMistakesIntoDoc(sid, bySubject[sid])).catch(() => {});
+            });
+        }
+
+        // جولة من بنك الأسئلة: امتحان المادة (فصل + عدد) / جولة المحفوظة / جولة إعادة الغلط.
+        // بتتنادى بعد حفظ النتيجة الرسمية، أو عند نهاية أي جولة تدريبية (مفيش نتيجة بتتحفظ فيها).
+        // جولة غلطاتي نفسها مستثناة: مش بترجع تكتب في البنك.
         function saveMistakesAfterRound() {
             try {
-                if (!currentUser || !Array.isArray(currentQuestions) || !currentQuestions.length) return;
-                const bySubject = {};
-                userQuizAnswersLog.forEach((log, i) => {
-                    const q = currentQuestions[i];
-                    if (!q || !q.id || !log) return;
-                    if (log.isCorrect) return;                    // الصح مش بيتسجل
-                    const sid = q.subject || activeCategory;
-                    if (!sid) return;
-                    (bySubject[sid] = bySubject[sid] || []).push(_mistakeItemFromQuestion(q, log));
-                });
-                Object.keys(bySubject).forEach(sid => {
-                    Promise.resolve(_mergeMistakesIntoDoc(sid, bySubject[sid])).catch(() => {});
-                });
+                if (_mistakesCapturedThisRound || isMistakesRound) return;
+                const bySubject = _collectMistakes(currentQuestions, userQuizAnswersLog, activeCategory);
+                if (!Object.keys(bySubject).length) return;
+                _mistakesCapturedThisRound = true;
+                _flushMistakes(bySubject);
             } catch (e) { console.warn("saveMistakesAfterRound error:", e); }
+        }
+
+        // كويز الكارت: أسئلته جوه مستند الكويز (من غير id)، فمادته من activeQuizData
+        // والمطابقة/المسح بيتم بنص السؤال
+        function saveMistakesFromQuiz() {
+            try {
+                if (_quizMistakesCaptured || isMistakesRound) return;
+                if (!activeQuizData || !Array.isArray(quizArenaQuestions) || !quizArenaQuestions.length) return;
+                const logs = quizArenaQuestions.map((q, i) => {
+                    const ans = quizArenaAnswers ? quizArenaAnswers[i] : undefined;
+                    if (ans === undefined || ans === null || !q) return null;   // سؤال متروك مش غلطة مسجلة
+                    return { chosen: ans, isCorrect: String(ans).trim() === String(q.answer).trim() };
+                });
+                const bySubject = _collectMistakes(quizArenaQuestions, logs, activeQuizData.subject);
+                if (!Object.keys(bySubject).length) return;
+                _quizMistakesCaptured = true;
+                _flushMistakes(bySubject);
+            } catch (e) { console.warn("saveMistakesFromQuiz error:", e); }
         }
 
         async function removeMistakeItem(subjectId, questionId, questionText) {
@@ -7373,6 +7409,8 @@ html, body {
         // ✅ [RETRY] جولة تدريب على أسئلة الامتحان اللي غلط فيها — مفيش محاولة ولا XP ولا أي كتابة
         let isRetryRound = false;
         let isMistakesRound = false;   // [غلطاتي] جولة على الأسئلة اللي اتغلط فيها — بتشيل السؤال لما يجاوبه صح
+        let _mistakesCapturedThisRound = false;  // [غلطاتي] حارس: جولة واحدة = كتابة واحدة، حتى لو الحفظ اتعاد
+        let _quizMistakesCaptured      = false;  // [غلطاتي] نفس الحارس لكويزات الكروت
         function _retryWrongIndexes() {
             const idx = [];
             (userQuizAnswersLog || []).forEach((log, i) => { if (log && !log.isCorrect) idx.push(i); });
@@ -7509,6 +7547,8 @@ html, body {
                 document.getElementById('result-next-level').innerText = currentUser.level || 1;
                 // ✅ وضع تدريبي: مفيش أي كتابة حرجة على السيرفر، آمن نمسح نسخة الحفظ فوراً
                 localStorage.removeItem(`saved_quiz_${currentUser.uid}`);
+                // ✅ [غلطاتي] جولة تدريب/مراجعة مفيش نتيجتها بتتحفظ، فالغلطات بتتسجل هنا (جولة غلطاتي مستثناة جوه الدالة)
+                try { saveMistakesAfterRound(); } catch (e) { console.warn("mistakes after practice round:", e); }
 
             } else {
                 // ── حساب XP النهائي مع تطبيق سقف المادة ──
@@ -11380,6 +11420,7 @@ html, body {
             quizAttemptOfficial  = official;
             quizSessionFinalized = false;
             quizAttemptDocPromise = null;
+            _quizMistakesCaptured = false;   // [غلطاتي] كويز جديد = تصريح كتابة جديد
             activeQuizData = quiz;
             quizArenaQuestions = quiz.questions.map(q => ({
                 ...q,
@@ -11610,6 +11651,8 @@ html, body {
         function finishQuizArena() {
             stopQuizTimer();
             const correctCount = _quizCorrectCount();
+            // ✅ [غلطاتي] غلطات الكويز بتتسجل في بنك الغلطات — مش بنستناها ومش بتأثر على النتيجة
+            try { saveMistakesFromQuiz(); } catch (e) { console.warn("mistakes after quiz:", e); }
 
             // جلسة تدريبية (محاولة سابقة موجودة) أو اتقفلت قبل كده، أو الطالب ماجاوبش ولا سؤال فمفيش محاولة تتسجل
             if (!quizAttemptOfficial || quizSessionFinalized || !quizAttemptDocPromise) {
