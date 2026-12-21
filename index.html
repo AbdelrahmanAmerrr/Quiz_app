@@ -7955,7 +7955,11 @@ html, body {
                     }
                 } catch (e) { _prevRankByUid = {}; }
 
-                const snapshot = await db.collection("users").orderBy("xp", "desc").limit(100).get();
+                // [FIX] بنقرا شريحة أكبر (300) بترتيب xp بس — من غير أي where، فمفيش composite index مطلوب —
+                // وبعد الترتيب بنشيل المحظورين وبعدها بناخد أول 100، عشان الحظر مايسيبش فراغات في اللوحة
+                const LEADERBOARD_FETCH_LIMIT = 300;
+                const LEADERBOARD_TOP         = 100;
+                const snapshot = await db.collection("users").orderBy("xp", "desc").limit(LEADERBOARD_FETCH_LIMIT).get();
 
                 // جمع بيانات الطلاب الخام أولاً (مع الـ uid لكل مستند لاستخدامه لاحقاً عند الحظر/فك الحظر)
                 const rawUsers = [];
@@ -7981,6 +7985,11 @@ html, body {
                     if (byAttempts !== 0) return byAttempts;
                     return _activityMs(b) - _activityMs(a);
                 });
+
+                // [FIX] الحظر بيتفلتر قبل القطع: المحظور بيتشال، وبعدها أول 100 من الباقي بيملوا اللوحة كاملة
+                const keptUsers = rawUsers.filter(u => u && !u.isBanned).slice(0, LEADERBOARD_TOP);
+                rawUsers.length = 0;
+                keptUsers.forEach(u => rawUsers.push(u));
 
                 // ضغط صور avatarBase64 بالتوازي — المشكلة الحقيقية في الجودة مش الدقة، دي فقدان تراكمي
                 // من الضغط المزدوج (JPEG اتضغطت وقت الرفع، وبتتفك وتتضغط تاني هنا). الحل: أعلى 20 (الأهم بصرياً —
