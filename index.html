@@ -1784,7 +1784,7 @@ html, body {
                             </div>
                         </div>
                         <button id="daily-claim-btn" onclick="claimDailyReward()" style="display:none; background:var(--primary); color:#fff; font-weight:800; font-size:12px; padding:7px 12px; border:none; border-radius:8px; white-space:nowrap; cursor:pointer; flex-shrink:0;">
-                            استلام <span id="daily-reward-amount">+50</span> XP ⚡
+                            استلام تتابع النهاردة 🔥
                         </button>
                     </div>
 
@@ -1831,6 +1831,17 @@ html, body {
 
                     <div style="margin-top: 25px; border-top: 2px dashed var(--border); padding-top: 15px;">
                         <div class="practice-badge" id="arena-practice-alert">⚠️ هذه محاولة تدريبية ولن تضيف XP جديد.</div>
+                        <!-- [XP-MASTERY] إتقان المادة المختارة: من 0 لـ 450 -->
+                        <div id="subject-mastery" style="display:none; margin:0 0 12px 0; padding:10px 12px; background:var(--card-bg); border:1px solid var(--border); border-radius:10px;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; font-weight:800; margin-bottom:6px;">
+                                <span style="color:var(--primary-dark);"><i class="fa-solid fa-gauge-high"></i> إتقان المادة</span>
+                                <span id="subject-mastery-value" style="color:var(--text-muted); font-weight:700;">0 / 450</span>
+                            </div>
+                            <div style="height:8px; border-radius:99px; background:var(--bg-gradient); overflow:hidden; border:1px solid var(--border);">
+                                <div id="subject-mastery-fill" style="height:100%; width:0%; background:linear-gradient(90deg,#f59e0b,#16a34a); border-radius:99px; transition:width .3s;"></div>
+                            </div>
+                            <div id="subject-mastery-note" style="font-size:11px; color:var(--text-muted); margin-top:6px;"></div>
+                        </div>
                         <!-- زر الاستئناف يظهر فقط إذا كانت المادة المختارة بها جلسة محفوظة -->
                         <div id="resume-btn-wrap" style="display:none; margin-bottom:10px;">
                             <button class="btn-launch" id="btn-resume-quiz"
@@ -3101,6 +3112,15 @@ html, body {
                             </button>
                         </div>
 
+                        <!-- [XP-MASTERY] تصفير XP الجميع -->
+                        <div class="tool-card">
+                            <h4 style="color:#b91c1c;"><i class="fa-solid fa-eraser"></i> تصفير XP الجميع</h4>
+                            <p>يصفّر XP الكلي وإتقان المواد الخمسة والمحاولات وعدد الامتحانات والمواد المكتملة والإنجازات لكل الطلاب، ويشيل حقل المستوى. سجلات المحاولات القديمة بتفضل زي ما هي.</p>
+                            <button id="btn-reset-all-xp" onclick="resetAllUsersXp()" class="ban-btn ban-inactive" style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; margin-top:auto;">
+                                <i class="fa-solid fa-eraser"></i> تصفير XP الجميع
+                            </button>
+                        </div>
+
                         <!-- Repair Subject Counters -->
                         <div class="tool-card">
                             <h4 style="color:#0369a1;"><i class="fa-solid fa-wrench"></i> إصلاح عدادات المواد</h4>
@@ -4100,6 +4120,10 @@ html, body {
         // ═══ إعدادات نظام XP المضاد للغش ═══
         const XP_CAP_PER_SUBJECT      = 500; // الحد الأقصى لـ XP من مادة واحدة
         const MAX_XP_ATTEMPTS_PER_SUB = 3;   // أقصى محاولات تمنح XP في المادة
+        // [XP-MASTERY] الـ XP بقى على الإتقان بس: إتقان المادة الكامل = 450، والمنصة كلها 2250
+        const MASTERY_TARGET_XP = 450;
+        // [XP-MASTERY] المستوى دالة في الـ XP بس — مش بيتكتب في مستند المستخدم
+        const LEVEL_THRESHOLDS  = [0, 100, 250, 450, 700, 1000, 1350, 1700, 2000, 2250];
 
         window.onload = function() {
             // ✅ تحميل عدادات المواد من الكاش فوراً — يمنع رؤية الأصفار عند التحميل
@@ -4547,19 +4571,19 @@ html, body {
                         if (nameEl) nameEl.innerText = currentUser.name;
 
                         const xp    = currentUser.xp || 0;
-                        const level = Math.floor(Math.sqrt(xp / 100)) + 1;
+                        const lvlRange = _levelRange(xp);   // [XP-MASTERY] المستوى محسوب من الـ XP
+                        const level = lvlRange.level;
                         const lvlEl = document.getElementById('stat-level');   if (lvlEl) lvlEl.innerText = level;
                         const xpEl  = document.getElementById('stat-xp');      if (xpEl)  xpEl.innerText  = xp;
                         const cntEl = document.getElementById('stat-completed');if (cntEl) cntEl.innerText = currentUser.completedCount || 0;
 
-                        const levelStart = Math.pow(level - 1, 2) * 100;
-                        const levelEnd   = Math.pow(level, 2) * 100;
-                        const xpInLevel  = xp - levelStart;
-                        const xpNeeded   = levelEnd - levelStart;
+                        const isMaxLevel = lvlRange.end === null;
+                        const xpInLevel  = isMaxLevel ? 1 : (xp - lvlRange.start);
+                        const xpNeeded   = isMaxLevel ? 1 : (lvlRange.end - lvlRange.start);
                         const xpTxt = document.getElementById('progress-xp-text');
                         const xpFil = document.getElementById('progress-xp-fill');
-                        if (xpTxt) xpTxt.innerText   = xpInLevel + ' / ' + xpNeeded + ' XP';
-                        if (xpFil) xpFil.style.width = Math.min(100, xpNeeded > 0 ? (xpInLevel / xpNeeded) * 100 : 0) + '%';
+                        if (xpTxt) xpTxt.innerText   = isMaxLevel ? 'أعلى مستوى — إتقان كامل' : (xpInLevel + ' من ' + xpNeeded + ' XP');
+                        if (xpFil) xpFil.style.width = isMaxLevel ? '100%' : Math.min(100, xpNeeded > 0 ? (xpInLevel / xpNeeded) * 100 : 0) + '%';
 
                         _computeRankFromCache(uid, xp);
                         checkDailyRewardStatus();
@@ -4746,9 +4770,6 @@ html, body {
                 const yesterdayStr = new Date(Date.now() - 86400000).toDateString();
                 const willContinueStreak = currentUser.lastDailyClaimedDate === yesterdayStr;
                 const nextStreak = willContinueStreak ? currentStreak + 1 : 1;
-                const bonus = Math.min((nextStreak - 1) * 5, 50);
-                const amountEl = document.getElementById('daily-reward-amount');
-                if (amountEl) amountEl.textContent = `+${50 + bonus}`;
                 if (subEl) {
                     subEl.textContent = willContinueStreak
                         ? `استلم دلوقتي ووصل ليوم ${nextStreak} متتالي`
@@ -4778,18 +4799,14 @@ html, body {
             const currentStreak = currentUser.dailyStreak || 0;
             const willContinueStreak = currentUser.lastDailyClaimedDate === yesterdayStr;
             const newStreak = willContinueStreak ? currentStreak + 1 : 1;
-            // مكافأة متدرجة: 50 أساسي + 5 XP لكل يوم تتابع، بحد أقصى 50 إضافية (يعني أقصى مكافأة يومية 100)
-            const bonus = Math.min((newStreak - 1) * 5, 50);
-            const totalReward = 50 + bonus;
-
+            // [XP-MASTERY] مكافأة الدخول بقت تتابع بس — مفيش XP خالص
             db.collection("users").doc(currentUser.uid).update({
-                xp: firebase.firestore.FieldValue.increment(totalReward),
                 lastDailyClaimedDate: todayStr,
                 dailyStreak: newStreak,
                 lastActivityAt: firebase.firestore.FieldValue.serverTimestamp() // ✅ [إصلاح] كان بيتحدث بس من الامتحانات، فطالب نشط يومياً بالستريك بس كان بيختفي من فلتر "الشهر الحالي"
             }).then(() => {
                 _ensureConfettiLoaded().then(() => confetti({ particleCount: 60, spread: 40 })).catch(() => {});
-                showToast(`🎁 مبارك! استلمت ${totalReward} نقطة محارب (تتابع ${newStreak} يوم 🔥).`);
+                showToast(`🔥 يوم ${newStreak} متتالي — التتابع اتحفظ.`);
                 fetchUserRecord(currentUser.uid);
             }).catch(err => {
                 showToast("⚠️ تعذّر استلام المكافأة، جرّب تاني.", "error");
@@ -4873,6 +4890,29 @@ html, body {
             // ══════════════════════════════════════════════════════════
             // وضع تدريبي لو: البنك كله مقفول XP من الأدمن (مراجعة حرة)، أو استنفد المحاولات الرسمية الثلاث أو XP المادة
             _applyAlert(!bankXpSystemEnabled || isBlocked);
+            updateSubjectMasteryUI();
+        }
+
+        // [XP-MASTERY] شريط إتقان المادة المختارة + المحاولات الرسمية المتبقية
+        function updateSubjectMasteryUI() {
+            const box = document.getElementById('subject-mastery');
+            if (!box) return;
+            if (!currentUser || !activeCategory) { box.style.display = 'none'; return; }
+            const xp    = (currentUser.subjectXP || {})[activeCategory] || 0;
+            const used  = (currentUser.subjectAttemptsCount || {})[activeCategory] || 0;
+            const left  = Math.max(0, MAX_XP_ATTEMPTS_PER_SUB - used);
+            const pct   = Math.min(100, Math.round((xp / MASTERY_TARGET_XP) * 100));
+            const val   = document.getElementById('subject-mastery-value');
+            const fill  = document.getElementById('subject-mastery-fill');
+            const note  = document.getElementById('subject-mastery-note');
+            box.style.display = 'block';
+            if (val)  val.textContent  = `${xp} من ${MASTERY_TARGET_XP}`;
+            if (fill) fill.style.width = pct + '%';
+            if (note) {
+                note.innerHTML = (xp >= MASTERY_TARGET_XP)
+                    ? `<span style="color:var(--success); font-weight:800;"><i class="fa-solid fa-circle-check"></i> أتقنت المادة</span> · محاولات رسمية متبقية: ${left} من ${MAX_XP_ATTEMPTS_PER_SUB}`
+                    : `فاضل ${MASTERY_TARGET_XP - xp} XP لإتقان المادة · محاولات رسمية متبقية: ${left} من ${MAX_XP_ATTEMPTS_PER_SUB}`;
+            }
         }
 
         let pendingQuestions = [];
@@ -7486,20 +7526,11 @@ html, body {
             // الحل: XP يتناسب مباشرة مع عدد الإجابات الصحيحة الفعلي (بدل تصنيف حجم الامتحان)، مضروب في مضاعف دقة
             // متدرّج بسلاسة تامة بدون أي حدود فئات — أي فرق نسبة بسيط ينعكس بفرق XP بسيط ومتناسب.
             // ══════════════════════════════════════════════
-            const XP_PER_CORRECT_ANSWER = 2; // نقطة الضبط الوحيدة لسخاء النظام كله — تعديلها يغيّر كل شيء بالتناسب
-            // مضاعف دقة سلس بدون أي فئات: 0.5 عند دقة 0% إلى 1.5 عند دقة 100% — يكافئ الدقة العالية بتدرج مستمر تماماً
-            const accuracyMultiplier = 0.5 + (percentage / 100);
-            const sizeMultiplier = Math.round(accuracyMultiplier * 100) / 100; // للعرض فقط في تفاصيل XP للطالب (= مضاعف الدقة)
-
-            const xpGained = Math.round(score * XP_PER_CORRECT_ANSWER * accuracyMultiplier);
-            
-            const displayXP = isPracticeMode ? 0 : xpGained;
-            document.getElementById('result-xp-gained').innerHTML =
-                `+${displayXP}
-                <div style="font-size:11px;font-weight:500;color:var(--text-muted);margin-top:2px;">
-                    ${isPracticeMode ? 'وضع تدريبي' : `${score} إجابة صحيحة × ${sizeMultiplier}`}
-                </div>`;
+            // [XP-MASTERY] الـ XP بقى على الإتقان بس — بونص "2 XP لكل إجابة × مضاعف الدقة" اتشال خلاص
             document.getElementById('result-percent').innerText = `${percentage}%`;
+            document.getElementById('result-xp-gained').innerHTML =
+                `0
+                <div style="font-size:11px;font-weight:500;color:var(--text-muted);margin-top:2px;">وضع تدريبي</div>`;
 
             const motivationalContainer = document.getElementById('result-motivational-msg');
             // ✅ [UX-4] رسائل تحفيزية مخصصة حسب النسبة المئوية
@@ -7544,30 +7575,41 @@ html, body {
                         : `وصلت لسقف XP هذه المادة (${XP_CAP_PER_SUBJECT} XP).`)
                     : "هذه جولة تدريبية مكررة.";
                 statusText.innerText = `✨ ${reason} لم يتم إضافة نقاط تماشياً مع معايير المساواة.`;
-                document.getElementById('result-next-level').innerText = currentUser.level || 1;
+                document.getElementById('result-next-level').innerText = _levelFromXP(currentUser.xp || 0);
                 // ✅ وضع تدريبي: مفيش أي كتابة حرجة على السيرفر، آمن نمسح نسخة الحفظ فوراً
                 localStorage.removeItem(`saved_quiz_${currentUser.uid}`);
                 // ✅ [غلطاتي] جولة تدريب/مراجعة مفيش نتيجتها بتتحفظ، فالغلطات بتتسجل هنا (جولة غلطاتي مستثناة جوه الدالة)
                 try { saveMistakesAfterRound(); } catch (e) { console.warn("mistakes after practice round:", e); }
 
             } else {
-                // ── حساب XP النهائي مع تطبيق سقف المادة ──
-                // ⚠️ [إصلاح] قواعد Firestore بترفض أي زيادة XP فوق 450 في عملية كتابة واحدة (حماية موجودة أصلاً) —
-                // من غير الحد ده هنا، امتحان كبير جداً بنتيجة شبه كاملة كان ممكن يطلع XP أكبر من 450 في مرة واحدة،
-                // فالحفظ كان هيترفض من السيرفر كل مرة (مش مرة واحدة بس)، والطالب يفضل عالق من غير أي طريقة يحفظ بيها النتيجة دي
-                const finalXPGained = Math.min(xpGained, XP_CAP_PER_SUBJECT - currentSubjectXP, 450);
+                // ── [XP-MASTERY] المكافأة على الإتقان بس ──
+                // target = round(pct/100 × 450). لو الهدف أعلى من إتقانك الحالي في المادة، الفرق بس هو اللي بيتضاف.
+                // تحت 50% مفيش XP ومفيش أي تغيير في إتقان المادة. 450 للمادة و2250 للمنصة تحت سقوف القواعد (450/500) فمفيش تغيير في القواعد.
+                const masteryTarget = Math.round((percentage / 100) * MASTERY_TARGET_XP);
+                const finalXPGained = (percentage >= 50 && masteryTarget > currentSubjectXP)
+                    ? (masteryTarget - currentSubjectXP)
+                    : 0;
+                const newSubjectXP  = currentSubjectXP + finalXPGained;
 
-                statusText.innerText = `🎉 جولة رسمية! ربحت +${finalXPGained} XP (${currentAttempts + 1}/${MAX_XP_ATTEMPTS_PER_SUB} محاولات في المادة).`;
-                _ensureConfettiLoaded().then(() => confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } })).catch(() => {});
+                if (finalXPGained > 0) {
+                    statusText.innerText = `🎉 جولة رسمية! +${finalXPGained} XP — إتقان ${fixedSubjects[activeCategory] || activeCategory} بقى ${newSubjectXP} من ${MASTERY_TARGET_XP} (${currentAttempts + 1}/${MAX_XP_ATTEMPTS_PER_SUB} محاولات).`;
+                    _ensureConfettiLoaded().then(() => confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } })).catch(() => {});
+                } else if (percentage < 50) {
+                    statusText.innerText = `📖 جولة رسمية — أقل من 50%، مفيش XP. إتقان المادة زي ما هو (${currentSubjectXP} من ${MASTERY_TARGET_XP}).`;
+                } else {
+                    statusText.innerText = `📖 جولة رسمية — إتقانك في المادة (${currentSubjectXP} من ${MASTERY_TARGET_XP}) أعلى من نتيجة الجولة دي، فمفيش XP جديد.`;
+                }
 
                 document.getElementById('result-xp-gained').innerHTML =
                     `+${finalXPGained}
                     <div style="font-size:11px;font-weight:500;color:var(--text-muted);margin-top:2px;">
-                        ${score} إجابة صحيحة × ${sizeMultiplier}
+                        ${finalXPGained > 0
+                            ? `إتقان المادة ${newSubjectXP} من ${MASTERY_TARGET_XP}`
+                            : (percentage < 50 ? 'أقل من 50% — مفيش XP' : 'إتقانك أعلى من نتيجة الجولة')}
                     </div>`;
 
                 const nextXp    = (currentUser.xp || 0) + finalXPGained;
-                const nextLevel = Math.floor(Math.sqrt(nextXp / 100)) + 1;
+                const nextLevel = _levelFromXP(nextXp);
                 document.getElementById('result-next-level').innerText = nextLevel;
 
                 const isFull   = (score === currentQuestions.length && currentQuestions.length > 0);
@@ -7590,14 +7632,12 @@ html, body {
             const currentAttempts  = (currentUser.subjectAttemptsCount || {})[activeCategory] || 0;
 
             try {
-                await db.collection("users").doc(currentUser.uid).update({
-                    xp:             firebase.firestore.FieldValue.increment(finalXPGained),
-                    level:          nextLevel,
+                // [XP-MASTERY] حقل level مبقاش بيتكتب في المستند (المستوى بيتحسب من xp في كل مكان)،
+                // ولو المكافأة صفر مفيش أي كتابة على xp أو إتقان المادة — النتيجة والمحاولة بتتحفظ زي ما هي
+                const userPatch = {
                     completedCount: firebase.firestore.FieldValue.increment(1),
                     hasFullScore:   currentUser.hasFullScore || isFull,
                     completedSubjects: firebase.firestore.FieldValue.arrayUnion(activeCategory),
-                    [`subjectXP.${activeCategory}`]:
-                        firebase.firestore.FieldValue.increment(finalXPGained),
                     [`subjectAttemptsCount.${activeCategory}`]:
                         firebase.firestore.FieldValue.increment(1),
                     lastActivity: {
@@ -7607,10 +7647,16 @@ html, body {
                         date:   todayStr
                     },
                     lastActivityAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
+                };
+                if (finalXPGained > 0) {
+                    userPatch.xp = firebase.firestore.FieldValue.increment(finalXPGained);
+                    userPatch[`subjectXP.${activeCategory}`] =
+                        firebase.firestore.FieldValue.increment(finalXPGained);
+                }
+                await db.collection("users").doc(currentUser.uid).update(userPatch);
 
                 currentUser.xp    = nextXp;
-                currentUser.level = nextLevel;
+                currentUser.level = nextLevel;   // للعرض بس — مش بيتكتب في المستند
                 if (!currentUser.subjectXP)            currentUser.subjectXP = {};
                 if (!currentUser.subjectAttemptsCount) currentUser.subjectAttemptsCount = {};
                 currentUser.subjectXP[activeCategory]           = currentSubjectXP + finalXPGained;
@@ -7914,6 +7960,27 @@ html, body {
                 // جمع بيانات الطلاب الخام أولاً (مع الـ uid لكل مستند لاستخدامه لاحقاً عند الحظر/فك الحظر)
                 const rawUsers = [];
                 snapshot.forEach(doc => rawUsers.push({ ...doc.data(), uid: doc.id }));
+
+                // [XP-MASTERY] الترتيب: XP تنازلي ← الأقل محاولات رسمية (مجموع subjectAttemptsCount) ← الأحدث نشاطاً (lastActivityAt تنازلي)
+                const _attemptsSum = (u) => {
+                    const m = (u && u.subjectAttemptsCount) || {};
+                    return Object.keys(m).reduce((sum, k) => sum + (Number(m[k]) || 0), 0);
+                };
+                const _activityMs = (u) => {
+                    const v = u && u.lastActivityAt;
+                    if (!v) return 0;
+                    if (typeof v.toMillis === 'function') return v.toMillis();
+                    if (typeof v.toDate === 'function') { try { return v.toDate().getTime(); } catch (e) { return 0; } }
+                    const t = new Date(v).getTime();
+                    return isNaN(t) ? 0 : t;
+                };
+                rawUsers.sort((a, b) => {
+                    const ax = a.xp || 0, bx = b.xp || 0;
+                    if (bx !== ax) return bx - ax;
+                    const byAttempts = _attemptsSum(a) - _attemptsSum(b);
+                    if (byAttempts !== 0) return byAttempts;
+                    return _activityMs(b) - _activityMs(a);
+                });
 
                 // ضغط صور avatarBase64 بالتوازي — المشكلة الحقيقية في الجودة مش الدقة، دي فقدان تراكمي
                 // من الضغط المزدوج (JPEG اتضغطت وقت الرفع، وبتتفك وتتضغط تاني هنا). الحل: أعلى 20 (الأهم بصرياً —
@@ -8857,6 +8924,55 @@ html, body {
             }).catch(err => showToast("❌ خطأ في جلب الطلاب: " + err.message, "error"));
                 }
             });
+        }
+
+        // [XP-MASTERY] تصفير XP الجميع — كتابة أدمن (قواعد Firestore بتسمح للأدمن على users)
+        function resetAllUsersXp() {
+            db.collection("users").get({ source: 'server' }).then(snap => {
+                const docs = [];
+                snap.forEach(doc => { if (doc.id !== '--metadata--') docs.push(doc); });
+                if (!docs.length) { showToast("لا يوجد طلاب.", "error"); return; }
+                showModal({
+                    icon: '<i class="fa-solid fa-eraser"></i>', title: 'تصفير XP الجميع',
+                    message: `هيتصفّر كل حاجة متعلقة بالـ XP لـ <strong>${docs.length}</strong> طالب: XP الكلي، إتقان المواد الخمسة، المحاولات الرسمية، عدد الامتحانات، المواد المكتملة، درجة كاملة، وحقل المستوى.<br>سجلات المحاولات القديمة بتفضل زي ما هي. مفيش رجوع بعد التنفيذ.`,
+                    confirmText: `نعم، صفّر ${docs.length} طالب`, cancelText: 'إلغاء', type: 'danger',
+                    onConfirm: () => {
+                        const zeroSubs = { databases: 0, structured_programming: 0, corporate_accounting: 0, operations_management: 0, economics_english: 0 };
+                        const chunks = [];
+                        let batch = db.batch(); let count = 0;
+                        docs.forEach(doc => {
+                            batch.update(doc.ref, {
+                                xp: 0,
+                                subjectXP: Object.assign({}, zeroSubs),
+                                subjectAttemptsCount: Object.assign({}, zeroSubs),
+                                completedSubjects: [],
+                                hasFullScore: false,
+                                completedCount: 0,
+                                level: firebase.firestore.FieldValue.delete()
+                            });
+                            count++;
+                            if (count % 400 === 0) { chunks.push(batch); batch = db.batch(); }
+                        });
+                        if (count % 400 !== 0) chunks.push(batch);
+                        Promise.all(chunks.map(b => b.commit())).then(() => {
+                            if (currentUser) {
+                                currentUser.xp = 0;
+                                currentUser.subjectXP = {};
+                                currentUser.subjectAttemptsCount = {};
+                                currentUser.completedSubjects = [];
+                                currentUser.hasFullScore = false;
+                                currentUser.completedCount = 0;
+                                delete currentUser.level;
+                                subjectAttemptCache = {};
+                                try { localStorage.setItem('aq_user_' + currentUser.uid, JSON.stringify(currentUser)); } catch(e) {}
+                            }
+                            showToast(`✅ اتصرّف XP لـ ${count} طالب.`);
+                            logAdminAction("تصفير XP الجميع", `${count} طالب`);
+                            try { fetchUserRecord(currentUser.uid); } catch(e) {}
+                        }).catch(err => showToast("❌ فشل التصفير: " + err.message, "error"));
+                    }
+                });
+            }).catch(err => showToast("❌ خطأ في جلب الطلاب: " + err.message, "error"));
         }
 
         function deleteAllQuestions() {
@@ -10414,8 +10530,20 @@ html, body {
         }
 
         // ✅ [إعادة تصميم] نفس صيغة حساب المستوى المستخدمة في كل مكان تاني بالمنصة — مصدر واحد للحقيقة
+        // [XP-MASTERY] المستوى من عتبات ثابتة: 10 مستويات، آخرها 2250 = إتقان المواد الخمسة
         function _levelFromXP(xp) {
-            return Math.floor(Math.sqrt((xp || 0) / 100)) + 1;
+            const v = xp || 0;
+            let lvl = 1;
+            for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) { if (v >= LEVEL_THRESHOLDS[i]) lvl = i + 1; }
+            return lvl;
+        }
+        // بداية ونهاية شريط المستوى — آخر مستوى شريطه كامل
+        function _levelRange(xp) {
+            const v = xp || 0;
+            const lvl = _levelFromXP(v);
+            const start = LEVEL_THRESHOLDS[lvl - 1] || 0;
+            const end = (lvl < LEVEL_THRESHOLDS.length) ? LEVEL_THRESHOLDS[lvl] : null;
+            return { level: lvl, start: start, end: end };
         }
 
         function loadAdminStudentsList() {
@@ -11625,7 +11753,7 @@ html, body {
             quizSessionFinalized = true;
             const uid = _quizUid();
             const quizId = activeQuizData.uid;
-            const xpEarned = Math.min(450, correctCount * (activeQuizData.xpPerCorrect || 0));
+            const xpEarned = 0;   // [XP-MASTERY] الكويزات تدريب — مفيش XP منها خلاص
             const attemptRef = db.collection("users").doc(uid).collection("quizAttempts").doc(quizId);
             const userRef = db.collection("users").doc(uid);
 
@@ -11639,7 +11767,6 @@ html, body {
                 });
                 // lastActivityAt: عشان طالب نشط بالكويزات بس يظهر في فلتر "الشهر الحالي" بلوحة الأوائل
                 const userUpdate = { lastActivityAt: firebase.firestore.FieldValue.serverTimestamp() };
-                if (xpEarned > 0) userUpdate.xp = firebase.firestore.FieldValue.increment(xpEarned);
                 batch.update(userRef, userUpdate);
                 return batch.commit().then(() => {
                     if (currentUser) currentUser.xp = (currentUser.xp || 0) + xpEarned;
@@ -11709,9 +11836,7 @@ html, body {
                         </div>
                     </div>
 
-                    ${xpEarned > 0
-                        ? `<p style="text-align:center; color:var(--success); font-weight:800; font-size:16px; margin:0 0 16px;">+${xpEarned} XP ⚡</p>`
-                        : (alreadyAttempted ? `<p style="text-align:center; color:var(--text-muted); font-size:12.5px; margin:0 0 16px;">دي مش أول مرة تحل الكويز ده — الـXP بتتاخد مرة واحدة بس، باقي المحاولات تدريب.</p>` : '')}
+                    <p style="text-align:center; color:var(--text-muted); font-weight:700; font-size:12.5px; margin:0 0 16px;">الكويزات تدريب — مفيش XP منها. الـ XP بقى على إتقان مواد بنك الأسئلة بس.</p>
 
                     <div style="display:flex; gap:8px;">
                         <button class="btn-launch" style="background:linear-gradient(135deg,#dc2626,#b91c1c); flex:1;" onclick="showQuizReview()"><i class="fa-solid fa-list-check"></i> مراجعة الإجابات</button>
