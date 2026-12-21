@@ -1855,6 +1855,10 @@ html, body {
                         <button id="profile-inner-tab-flagged" class="tab-btn" style="flex:1; font-size:12.5px; padding:8px; font-weight:600; color:var(--text-main);" onclick="toggleProfileInnerTab('flagged')">
                             <i class="fa-solid fa-thumbtack"></i> أسئلتي المميزة
                         </button>
+                        <button id="profile-inner-tab-mistakes" class="tab-btn" style="flex:1; font-size:12.5px; padding:8px; font-weight:600; color:var(--text-main);" onclick="toggleProfileInnerTab('mistakes')">
+                            <i class="fa-solid fa-circle-exclamation"></i> غلطاتي
+                            <span id="mistakes-tab-badge" style="display:none; background:var(--danger); color:#fff; border-radius:99px; padding:1px 6px; font-size:10.5px; font-weight:800; margin-right:3px;">0</span>
+                        </button>
                     </div>
 
                     <div id="profile-main-content">
@@ -1923,6 +1927,24 @@ html, body {
                         <div id="profile-flagged-list">
                             <div style="text-align:center; padding:25px; color:var(--text-muted);">
                                 <i class="fa-solid fa-spinner fa-spin" style="font-size:20px; margin-bottom:8px; display:block;"></i> جاري تحميل الأسئلة المميزة...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ✅ [غلطاتي] بنك الأخطاء — بيتجمع تلقائي من الأسئلة اللي الطالب غلط فيها -->
+                    <div id="profile-mistakes-content" style="display:none;">
+                        <div id="mistakes-practice-bar" style="display:none; margin-bottom:12px;">
+                            <button class="flagged-practice-btn" onclick="startMistakesPractice('all')">
+                                <i class="fa-solid fa-circle-exclamation"></i>
+                                <span style="display:flex; flex-direction:column; align-items:center; gap:2px;">
+                                    <span>امتحن نفسك في اللي غلطت فيه</span>
+                                    <span style="font-size:11px; font-weight:700; color:var(--text-muted);">كل المواد · <span id="mistakes-total-count">0 أسئلة</span></span>
+                                </span>
+                            </button>
+                        </div>
+                        <div id="profile-mistakes-list">
+                            <div style="text-align:center; padding:25px; color:var(--text-muted);">
+                                <i class="fa-solid fa-spinner fa-spin" style="font-size:20px; margin-bottom:8px; display:block;"></i> جاري تحميل الغلطات...
                             </div>
                         </div>
                     </div>
@@ -5254,6 +5276,7 @@ html, body {
 
         function launchArenaWithCount() {
             isRetryRound = false;   // [RETRY] أي بداية عادية بتصفّر وضع جولة التدريب
+            isMistakesRound = false;   // [غلطاتي] وأي بداية عادية بتصفّر جولة الغلطات كمان
             _setArenaScopeChip(null);   // [أسئلتي المميزة] شارة نطاق المحفوظة تختفي في الامتحان العادي
             const count = parseInt(document.getElementById('picker-slider').value);
             currentQuestions = pendingQuestions.slice(0, count);
@@ -5648,6 +5671,11 @@ html, body {
             const cleanAnswer = questionObj.answer.toString().trim();
             const cleanChosen = chosen ? chosen.toString().trim() : "";
             const isCorrect = (cleanChosen === cleanAnswer);
+
+            // ✅ [غلطاتي] جولة الغلطات بس: إجابة صحيحة = السؤال يتشال من الغلطات. أي وضع تاني مش بيتأثر خالص.
+            if (isMistakesRound && isCorrect && questionObj && questionObj.id) {
+                try { removeMistakeItem(questionObj.subject || activeCategory, questionObj.id, questionObj.question); } catch (e) {}
+            }
             // ✅ [رقمي] تلوين خانة الإجابة بعد التأكيد
             const _numInputEl = document.getElementById('numeric-answer-input');
             if (_numInputEl && _isNumericQuestion(questionObj)) {
@@ -6325,6 +6353,228 @@ html, body {
 
         function _flaggedCountLabel(n) {
             return n === 1 ? 'سؤال واحد' : (n === 2 ? 'سؤالين' : (n >= 3 && n <= 10 ? `${n} أسئلة` : `${n} سؤال`));
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // ✅ [غلطاتي] بنك الأخطاء — نفس شكل الأسئلة المحفوظة + عدد مرات الغلط وتاريخه
+        // بيتكتب بعد ما النتيجة الرسمية تتحفظ، وبيتشال لما الطالب يجاوب صح في جولة غلطاتي بس
+        // ═══════════════════════════════════════════════════════════════
+        const MISTAKES_MAX_PER_SUBJECT = 200;
+        let _mistakesTotalCount = 0;
+
+        function _mistakeItemFromQuestion(q, log) {
+            return {
+                question:      (q && q.question) || '',
+                options:       Array.isArray(q && q.options) ? q.options.slice(0, 8) : [],
+                correctAnswer: (q && q.answer) || '',
+                chosen:        log ? (log.chosen || null) : null,
+                explanation:   (q && q.explanation) || '',
+                questionId:    (q && q.id) || null,
+                subjectId:     (q && q.subject) || activeCategory || null,
+                chapter:       (q && q.chapter) || null,
+                wrongCount:    1,
+                firstWrongAt:  Date.now(),
+                lastWrongAt:   Date.now()
+            };
+        }
+
+        async function _mergeMistakesIntoDoc(subjectId, incoming) {
+            if (!currentUser || !subjectId) return { ok: false, reason: 'no-user' };
+            const ref = db.collection("users").doc(currentUser.uid).collection("mistakes").doc(subjectId);
+            try {
+                const snap = await ref.get();
+                const data = snap.exists ? (snap.data() || {}) : {};
+                const items = Array.isArray(data.items) ? data.items.slice() : [];
+                let added = 0, updated = 0, capped = 0;
+                (incoming || []).forEach(fresh => {
+                    if (!fresh || !fresh.question) return;
+                    const ix = items.findIndex(it => it && (
+                        (fresh.questionId && it.questionId === fresh.questionId) ||
+                        (!fresh.questionId && it.question === fresh.question)
+                    ));
+                    if (ix >= 0) {
+                        items[ix] = {
+                            ...items[ix], ...fresh,
+                            wrongCount:   (items[ix].wrongCount || 1) + 1,
+                            firstWrongAt: items[ix].firstWrongAt || fresh.firstWrongAt
+                        };
+                        updated++;
+                    } else if (items.length >= MISTAKES_MAX_PER_SUBJECT) {
+                        capped++;
+                    } else {
+                        items.unshift(fresh);
+                        added++;
+                    }
+                });
+                if (added === 0 && updated === 0) return { ok: true, added, updated, capped };
+                await ref.set({
+                    subjectId,
+                    subjectLabel: fixedSubjects[subjectId] || data.subjectLabel || subjectId,
+                    items,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                return { ok: true, added, updated, capped };
+            } catch (e) {
+                console.warn("_mergeMistakesIntoDoc error:", e);
+                return { ok: false, reason: 'error', error: e.message };
+            }
+        }
+
+        // بيتنادى بعد حفظ النتيجة الرسمية — مش بنستناه، وأي فشل فيه بيتسجل في الكونسول بس
+        function saveMistakesAfterRound() {
+            try {
+                if (!currentUser || !Array.isArray(currentQuestions) || !currentQuestions.length) return;
+                const bySubject = {};
+                userQuizAnswersLog.forEach((log, i) => {
+                    const q = currentQuestions[i];
+                    if (!q || !q.id || !log) return;
+                    if (log.isCorrect) return;                    // الصح مش بيتسجل
+                    const sid = q.subject || activeCategory;
+                    if (!sid) return;
+                    (bySubject[sid] = bySubject[sid] || []).push(_mistakeItemFromQuestion(q, log));
+                });
+                Object.keys(bySubject).forEach(sid => {
+                    Promise.resolve(_mergeMistakesIntoDoc(sid, bySubject[sid])).catch(() => {});
+                });
+            } catch (e) { console.warn("saveMistakesAfterRound error:", e); }
+        }
+
+        async function removeMistakeItem(subjectId, questionId, questionText) {
+            if (!currentUser || !subjectId) return false;
+            try {
+                const ref = db.collection("users").doc(currentUser.uid).collection("mistakes").doc(subjectId);
+                const snap = await ref.get();
+                if (!snap.exists) return false;
+                const items = (Array.isArray(snap.data().items) ? snap.data().items : [])
+                    .filter(it => it && !((questionId && it.questionId === questionId) || (!questionId && it.question === questionText)));
+                await ref.set({ items }, { merge: true });
+                return true;
+            } catch (e) { console.warn("removeMistakeItem error:", e); return false; }
+        }
+
+        function _syncMistakesPracticeUI(n) {
+            const c = document.getElementById('mistakes-total-count'); if (c) c.textContent = _flaggedCountLabel(n);
+            const bar = document.getElementById('mistakes-practice-bar'); if (bar) bar.style.display = n > 0 ? 'block' : 'none';
+            const badge = document.getElementById('mistakes-tab-badge');
+            if (badge) { badge.textContent = n; badge.style.display = n > 0 ? 'inline-block' : 'none'; }
+        }
+
+        // تحميل الغلطات كلها للطالب عبر المواد (قراءة واحدة)
+        async function loadMyMistakes() {
+            const listEl = document.getElementById('profile-mistakes-list');
+            if (!listEl || !currentUser) return;
+            try {
+                const snap = await db.collection("users").doc(currentUser.uid).collection("mistakes").get();
+                let total = 0;
+                const groups = [];
+                snap.forEach(doc => {
+                    const data  = doc.data() || {};
+                    const items = (Array.isArray(data.items) ? data.items : []).filter(it => it && it.question);
+                    if (!items.length) return;
+                    total += items.length;
+                    groups.push({ id: doc.id, label: data.subjectLabel || fixedSubjects[doc.id] || doc.id, items });
+                });
+                _mistakesTotalCount = total;
+                _syncMistakesPracticeUI(total);
+
+                if (!total) {
+                    listEl.innerHTML = buildEmptyStateHtml('fa-circle-check',
+                        'مفيش غلطات مسجلة',
+                        'أي سؤال تغلط فيه في امتحان رسمي هيتجمع هنا لوحده، وتقدر تعيده لحد ما تجاوبه صح.');
+                    return;
+                }
+
+                let html = '';
+                groups.forEach(g => {
+                    html += `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:16px 0 10px 0; flex-wrap:wrap;">
+                        <div style="font-weight:800; color:var(--primary-dark); font-size:13.5px; font-family:'Playfair Display', serif;">
+                            <i class="fa-solid fa-book"></i> ${esc(g.label)} (${g.items.length})
+                        </div>
+                        <button class="flagged-practice-btn small" onclick="startMistakesPractice('${esc(g.id)}')">
+                            <i class="fa-solid fa-circle-exclamation"></i> امتحن نفسك (${g.items.length})
+                        </button>
+                    </div>`;
+                    g.items.forEach((it, i) => {
+                        html += `
+                        <div style="padding:12px 14px; border-radius:8px; margin-bottom:10px; border:1.5px solid var(--danger); background:var(--card-bg); position:relative;">
+                            <button class="flagged-remove-btn" data-subject="${esc(g.id)}" data-index="${i}"
+                                title="امسحه من الغلطات" aria-label="امسحه من الغلطات"
+                                style="position:absolute; top:8px; left:8px; background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:13px; padding:4px;">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                            <span style="font-size:11px;color:var(--danger);font-weight:700;">
+                                <i class="fa-solid fa-circle-xmark"></i> غلطت فيها${(it.wrongCount || 1) > 1 ? ` · ${it.wrongCount} مرات` : ''}${it.chapter ? ` · ${esc(it.chapter)}` : ''}
+                            </span>
+                            <strong style="display:block; font-size:14px; margin-top:6px;">${esc(it.question)}</strong>
+                            ${it.chosen ? `<p style="margin:6px 0 3px 0; font-size:12.5px; color:var(--danger);"><i class="fa-solid fa-xmark"></i> إجابتك: <strong>${esc(it.chosen)}</strong></p>` : ''}
+                            <p style="margin:6px 0 3px 0; font-size:13px; color:var(--success);">
+                                <i class="fa-solid fa-check"></i> الإجابة الصحيحة: <strong>${esc(it.correctAnswer)}</strong>
+                            </p>
+                            <small style="color:var(--text-muted);display:block;margin-top:5px;"><i class="fa-solid fa-lightbulb"></i> ${esc(it.explanation) || 'لا يوجد شرح متوفر.'}</small>
+                        </div>`;
+                    });
+                });
+                listEl.innerHTML = html;
+                listEl.querySelectorAll('.flagged-remove-btn').forEach(btn => {
+                    btn.onclick = async () => {
+                        const gid = btn.getAttribute('data-subject');
+                        const ix  = parseInt(btn.getAttribute('data-index'));
+                        const grp = groups.find(x => x.id === gid);
+                        const it  = grp && grp.items[ix];
+                        if (!it) return;
+                        btn.disabled = true;
+                        await removeMistakeItem(gid, it.questionId, it.question);
+                        loadMyMistakes();
+                    };
+                });
+            } catch (e) {
+                console.warn("loadMyMistakes error:", e);
+                listEl.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">تعذّر تحميل الغلطات، جرّب تاني.</div>`;
+            }
+        }
+
+        // جولة تدريب على الغلطات — نفس مسار جولة المحفوظة، وأي إجابة صح بتشيل السؤال
+        async function startMistakesPractice(scope) {
+            if (!currentUser) return;
+            scope = scope || 'all';
+            try {
+                const snap = await db.collection("users").doc(currentUser.uid).collection("mistakes").get();
+                const items = [];
+                snap.forEach(doc => {
+                    if (scope !== 'all' && doc.id !== scope) return;
+                    const data = doc.data() || {};
+                    (Array.isArray(data.items) ? data.items : []).forEach(it => {
+                        if (it && it.question) items.push({ ...it, subjectId: it.subjectId || doc.id, subjectLabel: data.subjectLabel || fixedSubjects[doc.id] || doc.id });
+                    });
+                });
+                if (!items.length) { showToast("مفيش غلطات مسجلة في النطاق ده.", "error"); return; }
+                const ready = await _resolveFlaggedOptions(items);
+                if (!ready.length) { showToast("الأسئلة دي مش موجودة في بنك الأسئلة حالياً.", "error"); return; }
+                const qs = ready.map(it => ({
+                    id: it.questionId || null,
+                    question: it.question,
+                    options: it.options.slice(),
+                    answer: it.correctAnswer,
+                    explanation: it.explanation || '',
+                    subject: it.subjectId,
+                    chapter: it.chapter || null,
+                    isMistake: true
+                }));
+                for (let k = qs.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [qs[k], qs[j]] = [qs[j], qs[k]]; }
+                const take = qs.slice(0, 50);
+                activeCategory = (scope === 'all') ? (take[0].subject || activeCategory) : scope;
+                pendingQuestions = take;
+                const slider = document.getElementById('picker-slider');
+                if (slider) { slider.max = take.length; slider.value = take.length; }
+                launchArenaWithCount();
+                isPracticeMode  = true;
+                isRetryRound    = true;
+                isMistakesRound = true;
+                _setArenaScopeChip((scope === 'all') ? 'كل المواد' : (fixedSubjects[scope] || scope), take.length, 'mistakes');
+                showToast("جولة على اللي غلطت فيه — أي سؤال تجاوبه صح بيتشال من الغلطات.", "success");
+            } catch (e) {
+                showToast("❌ تعذّر تجهيز جولة الغلطات: " + e.message, "error");
+            }
         }
 
         // ═══════════════════════════════════════════════════════════════
@@ -7024,11 +7274,12 @@ html, body {
             box.dataset.done = '1';
         }
 
-        function _setArenaScopeChip(label, n) {
+        function _setArenaScopeChip(label, n, kind) {
             const el = document.getElementById('arena-scope-chip');
             if (!el) return;
             if (!label) { el.style.display = 'none'; el.innerHTML = ''; return; }
-            el.innerHTML = `<i class="fa-solid fa-thumbtack"></i> مراجعة المحفوظة — ${esc(label)} · ${_flaggedCountLabel(n)}`;
+            const isMist = kind === 'mistakes';
+            el.innerHTML = `<i class="fa-solid ${isMist ? 'fa-circle-exclamation' : 'fa-thumbtack'}"></i> ${isMist ? 'غلطاتي' : 'مراجعة المحفوظة'} — ${esc(label)} · ${_flaggedCountLabel(n)}`;
             el.style.display = 'inline-flex';
         }
 
@@ -7121,6 +7372,7 @@ html, body {
 
         // ✅ [RETRY] جولة تدريب على أسئلة الامتحان اللي غلط فيها — مفيش محاولة ولا XP ولا أي كتابة
         let isRetryRound = false;
+        let isMistakesRound = false;   // [غلطاتي] جولة على الأسئلة اللي اتغلط فيها — بتشيل السؤال لما يجاوبه صح
         function _retryWrongIndexes() {
             const idx = [];
             (userQuizAnswersLog || []).forEach((log, i) => { if (log && !log.isCorrect) idx.push(i); });
@@ -7348,6 +7600,9 @@ html, body {
                 localStorage.removeItem(`saved_quiz_${currentUser.uid}`);
                 _lastFailedResultSave = null;
                 if (banner) banner.style.display = 'none';
+
+                // ✅ [غلطاتي] تجميع الأسئلة اللي اتغلط فيها — بعد النتيجة خلاص، من غير انتظار ومن غير أي تأثير عليها
+                try { saveMistakesAfterRound(); } catch (e) { console.warn("mistakes after result:", e); }
 
             } catch (err) {
                 console.warn("_saveOfficialAttemptResult failed:", err);
@@ -7723,26 +7978,22 @@ html, body {
         function toggleProfileInnerTab(which) {
             const mainBtn  = document.getElementById('profile-inner-tab-main');
             const flagBtn  = document.getElementById('profile-inner-tab-flagged');
+            const mistBtn  = document.getElementById('profile-inner-tab-mistakes');
             const mainPane = document.getElementById('profile-main-content');
             const flagPane = document.getElementById('profile-flagged-content');
+            const mistPane = document.getElementById('profile-mistakes-content');
             if (!mainBtn || !flagBtn || !mainPane || !flagPane) return;
 
-            if (which === 'flagged') {
-                mainPane.style.display = 'none';
-                flagPane.style.display = 'block';
-                flagBtn.classList.add('active-upload');
-                mainBtn.classList.remove('active-upload');
-                flagBtn.style.color = '';
-                mainBtn.style.color = 'var(--text-main)';
-                loadMyFlaggedQuestions();
-            } else {
-                flagPane.style.display = 'none';
-                mainPane.style.display = 'block';
-                mainBtn.classList.add('active-upload');
-                flagBtn.classList.remove('active-upload');
-                mainBtn.style.color = '';
-                flagBtn.style.color = 'var(--text-main)';
-            }
+            const _setTab = (btn, on) => { if (!btn) return; btn.classList.toggle('active-upload', on); btn.style.color = on ? '' : 'var(--text-main)'; };
+            mainPane.style.display = which === 'main'    ? 'block' : 'none';
+            flagPane.style.display = which === 'flagged' ? 'block' : 'none';
+            if (mistPane) mistPane.style.display = which === 'mistakes' ? 'block' : 'none';
+            _setTab(mainBtn, which === 'main');
+            _setTab(flagBtn, which === 'flagged');
+            _setTab(mistBtn, which === 'mistakes');
+
+            if (which === 'flagged')  loadMyFlaggedQuestions();
+            if (which === 'mistakes') loadMyMistakes();
         }
 
         // ✅ [تحسينات شكلية] بناء N صف هيكلي نابض (skeleton) لعرضه أثناء تحميل أي قائمة
