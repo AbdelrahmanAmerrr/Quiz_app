@@ -1819,7 +1819,7 @@ html, body {
                     <div style="margin-top: 20px; background: var(--card-bg); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
                         <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 14px;">
                             <span>🎯 تقدم المستوى الحالي:</span>
-                            <span id="progress-xp-text" style="color: var(--primary);">0 / 200 XP</span>
+                            <span id="progress-xp-text" style="color: var(--primary);">0 من 50 نقطة</span>
                         </div>
                         <div class="xp-progress-container">
                             <div id="progress-xp-fill" class="xp-progress-bar"></div>
@@ -1846,7 +1846,7 @@ html, body {
                     <div class="subject-grid" id="subjects-container"></div>
 
                     <div style="margin-top: 25px; border-top: 2px dashed var(--border); padding-top: 15px;">
-                        <div class="practice-badge" id="arena-practice-alert">⚠️ هذه محاولة تدريبية ولن تضيف XP جديد.</div>
+                        <div class="practice-badge" id="arena-practice-alert">⚠️ هذه محاولة تدريبية ولن تضيف نقاط جديدة.</div>
                         <!-- [XP-MASTERY] إتقان المادة المختارة: من 0 لـ 450 -->
                         <div id="subject-mastery" style="display:none; margin:0 0 12px 0; padding:10px 12px; background:var(--card-bg); border:1px solid var(--border); border-radius:10px;">
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; font-weight:800; margin-bottom:6px;">
@@ -1926,8 +1926,8 @@ html, body {
                     <h3 style="margin-top:25px;"><i class="fa-solid fa-medal" style="color: var(--warning);"></i> سجل الأوسمة والإنجازات المحققة بالمنصة</h3>
                     <div class="achievements-grid">
                         <div class="achievement-badge" id="ach-first"><i class="fa-solid fa-flag"></i>أول امتحان</div>
-                        <div class="achievement-badge" id="ach-100xp"><i class="fa-solid fa-bolt-lightning"></i>100 XP</div>
-                        <div class="achievement-badge" id="ach-500xp"><i class="fa-solid fa-fire"></i>500 XP</div>
+                        <div class="achievement-badge" id="ach-100xp"><i class="fa-solid fa-bolt-lightning"></i>100 نقطة</div>
+                        <div class="achievement-badge" id="ach-500xp"><i class="fa-solid fa-fire"></i>500 نقطة</div>
                         <div class="achievement-badge" id="ach-full"><i class="fa-solid fa-star"></i>درجة كاملة</div>
                         <div class="achievement-badge" id="ach-subject"><i class="fa-solid fa-graduation-cap"></i>مُقفل المواد</div>
                         <div class="achievement-badge" id="ach-streak7"><i class="fa-solid fa-fire"></i>أسبوع متتالي</div>
@@ -2474,7 +2474,7 @@ html, body {
 
                 <div class="stats-grid" style="margin: 25px 0;">
                     <div class="stat-box" style="background: var(--primary-light);"><i class="fa-solid fa-bullseye"></i><div id="result-score" style="font-weight:900; font-size:20px;">0 / 0</div><span>الدرجة النهائية</span></div>
-                    <div class="stat-box" style="background: #d1fae5;"><i class="fa-solid fa-bolt" style="color:var(--success)"></i><div id="result-xp-gained" style="font-weight:900; font-size:20px; color:var(--success);">+0</div><span>الـ XP المكتسب</span></div>
+                    <div class="stat-box" style="background: #d1fae5;"><i class="fa-solid fa-bolt" style="color:var(--success)"></i><div id="result-xp-gained" style="font-weight:900; font-size:20px; color:var(--success);">+0</div><span>النقاط المكتسبة</span></div>
                     <div class="stat-box"><i class="fa-solid fa-chart-pie" style="color:var(--warning)"></i><div id="result-percent" style="font-weight:900; font-size:20px;">0%</div><span>نسبة النجاح</span></div>
                     <div class="stat-box" style="background: #f1f5f9;"><i class="fa-solid fa-star" style="color:#64748b"></i><div id="result-next-level" style="font-weight:900; font-size:20px;">1</div><span>المستوى الجديد</span></div>
                     <div class="stat-box" style="background: #ede9fe;"><i class="fa-solid fa-stopwatch" style="color:#7c3aed"></i><div id="result-avg-time" style="font-weight:900; font-size:20px; color:#7c3aed;">-</div><span>متوسط زمن الحل</span></div>
@@ -7875,7 +7875,7 @@ html, body {
                                 <img src="${esc(avatarSrc)}" style="flex:0 0 auto;">
                                 <span style="min-width:0; overflow-wrap:break-word;">${esc(u.name)}</span>
                             </div>
-                            <span style="display:flex; align-items:center; gap:6px; white-space:nowrap; flex-shrink:0;"><span><strong>${u.xp || 0}</strong> <small style="color:var(--text-muted)">XP</small></span><span style="background:var(--primary-light); color:var(--primary); font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px;">Lv ${_levelFromXP(u.xp)}</span></span>
+                            <span style="display:flex; align-items:center; gap:6px; white-space:nowrap; flex-shrink:0;"><span><strong>${u.xp || 0}</strong> <small style="color:var(--text-muted)">نقطة</small></span><span style="background:var(--primary-light); color:var(--primary); font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px;">Lv ${_levelFromXP(u.xp)}</span></span>
                         </div>
                     `;
                 });
