@@ -1810,7 +1810,7 @@ html, body {
                     </div>
                     
                     <div class="stats-grid">
-                        <div class="stat-box"><i class="fa-solid fa-bolt" style="color:var(--warning)"></i><div id="stat-xp">0</div><span>إجمالي XP</span></div>
+                        <div class="stat-box"><i class="fa-solid fa-bolt" style="color:var(--warning)"></i><div id="stat-xp">0</div><span>إجمالي النقاط</span></div>
                         <div class="stat-box"><i class="fa-solid fa-award"></i><div id="stat-level">1</div><span>المستوى</span></div>
                         <div class="stat-box"><i class="fa-solid fa-earth-americas" style="color:#0ea5e9"></i><div id="stat-rank">-</div><span>الترتيب العام</span></div>
                         <div id="stat-completed" style="display:none;"></div>
@@ -1851,7 +1851,7 @@ html, body {
                         <div id="subject-mastery" style="display:none; margin:0 0 12px 0; padding:10px 12px; background:var(--card-bg); border:1px solid var(--border); border-radius:10px;">
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; font-weight:800; margin-bottom:6px;">
                                 <span style="color:var(--primary-dark);"><i class="fa-solid fa-gauge-high"></i> إتقان المادة</span>
-                                <span id="subject-mastery-value" style="color:var(--text-muted); font-weight:700;">0 / 450</span>
+                                <span id="subject-mastery-value" style="color:var(--text-muted); font-weight:700;">0 من 100</span>
                             </div>
                             <div style="height:8px; border-radius:99px; background:var(--bg-gradient); overflow:hidden; border:1px solid var(--border);">
                                 <div id="subject-mastery-fill" style="height:100%; width:0%; background:linear-gradient(90deg,#f59e0b,#16a34a); border-radius:99px; transition:width .3s;"></div>
@@ -4133,13 +4133,18 @@ html, body {
         // ✅ [UX-NEW] لحساب متوسط زمن حل السؤال (بالثواني) — يُسجَّل وقت بداية كل سؤال
         let questionStartTime = 0;
 
-        // ═══ إعدادات نظام XP المضاد للغش ═══
-        const XP_CAP_PER_SUBJECT      = 500; // الحد الأقصى لـ XP من مادة واحدة
-        const MAX_XP_ATTEMPTS_PER_SUB = 3;   // أقصى محاولات تمنح XP في المادة
-        // [XP-MASTERY] الـ XP بقى على الإتقان بس: إتقان المادة الكامل = 450، والمنصة كلها 2250
-        const MASTERY_TARGET_XP = 450;
-        // [XP-MASTERY] المستوى دالة في الـ XP بس — مش بيتكتب في مستند المستخدم
-        const LEVEL_THRESHOLDS  = [0, 100, 250, 450, 700, 1000, 1350, 1700, 2000, 2250];
+        // ═══ [POINTS-V2] نظام النقاط: كل امتحان نسبة من 100، والمادة = مجموع أفضل نتيجة لكل فصل ÷ عدد الفصول ═══
+        const POINTS_PER_SUBJECT     = 100;   // أقصى نقاط للمادة الواحدة
+        const MAX_ATTEMPTS_PER_EXAM  = 3;     // أقصى محاولات رسمية لكل امتحان (فصل أو كويز)
+        const SUBJECT_NO_CHAPTER_KEY = '__subject__';   // مادة من غير فصول = فصل واحد افتراضي
+        const STREAK_POINTS_PER_DAY  = 1;     // نقطة واحدة عن كل يوم تتابع
+        const STREAK_POINTS_WEEK_CAP = 5;     // بحد أقصى 5 نقاط في الأسبوع
+        // [POINTS-V2] المستويات على 500 (5 مواد × 100) — المستوى العاشر = إتقان كامل
+        const LEVEL_THRESHOLDS  = [0, 50, 100, 150, 200, 250, 300, 350, 400, 500];
+        // [محفوظ للتوافق مع كود قديم] — مبقوش مستخدمين في حساب النقاط
+        const XP_CAP_PER_SUBJECT      = 100;
+        const MAX_XP_ATTEMPTS_PER_SUB = 3;
+        const MASTERY_TARGET_XP       = 100;
 
         window.onload = function() {
             // ✅ تحميل عدادات المواد من الكاش فوراً — يمنع رؤية الأصفار عند التحميل
@@ -4598,7 +4603,7 @@ html, body {
                         const xpNeeded   = isMaxLevel ? 1 : (lvlRange.end - lvlRange.start);
                         const xpTxt = document.getElementById('progress-xp-text');
                         const xpFil = document.getElementById('progress-xp-fill');
-                        if (xpTxt) xpTxt.innerText   = isMaxLevel ? 'أعلى مستوى — إتقان كامل' : (xpInLevel + ' من ' + xpNeeded + ' XP');
+                        if (xpTxt) xpTxt.innerText   = isMaxLevel ? 'أعلى مستوى — إتقان كامل' : (xpInLevel + ' من ' + xpNeeded + ' نقطة');
                         if (xpFil) xpFil.style.width = isMaxLevel ? '100%' : Math.min(100, xpNeeded > 0 ? (xpInLevel / xpNeeded) * 100 : 0) + '%';
 
                         _computeRankFromCache(uid, xp);
@@ -4815,11 +4820,20 @@ html, body {
             const currentStreak = currentUser.dailyStreak || 0;
             const willContinueStreak = currentUser.lastDailyClaimedDate === yesterdayStr;
             const newStreak = willContinueStreak ? currentStreak + 1 : 1;
-            // [XP-MASTERY] مكافأة الدخول بقت تتابع بس — مفيش XP خالص
+            // [POINTS-V2] التتابع بيدي نقطة عن كل يوم، بحد أقصى 5 نقاط في الأسبوع
+            const _wk        = _weekKeyNow();
+            const _weekPts   = (currentUser.streakWeek === _wk) ? (Number(currentUser.streakWeekPoints) || 0) : 0;
+            const _streakAdd = Math.max(0, Math.min(STREAK_POINTS_PER_DAY, STREAK_POINTS_WEEK_CAP - _weekPts));
+            const _newWeekPts   = _weekPts + _streakAdd;
+            const _newStreakPts = (Number(currentUser.streakPoints) || 0) + _streakAdd;
             db.collection("users").doc(currentUser.uid).update({
                 lastDailyClaimedDate: todayStr,
                 dailyStreak: newStreak,
-                lastActivityAt: firebase.firestore.FieldValue.serverTimestamp() // ✅ [إصلاح] كان بيتحدث بس من الامتحانات، فطالب نشط يومياً بالستريك بس كان بيختفي من فلتر "الشهر الحالي"
+                streakWeek: _wk,
+                streakWeekPoints: _newWeekPts,
+                streakPoints: _newStreakPts,
+                xp: firebase.firestore.FieldValue.increment(_streakAdd),
+                lastActivityAt: firebase.firestore.FieldValue.serverTimestamp()
             }).then(() => {
                 _ensureConfettiLoaded().then(() => confetti({ particleCount: 60, spread: 40 })).catch(() => {});
                 showToast(`🔥 يوم ${newStreak} متتالي — التتابع اتحفظ.`);
@@ -4859,30 +4873,26 @@ html, body {
             }
             if (resumeWrap) resumeWrap.style.display = hasSavedForThisSubject ? 'block' : 'none';
 
-            const attemptsMap   = (currentUser.subjectAttemptsCount || {});
-            const xpMap         = (currentUser.subjectXP || {});
-            const usedAttempts  = attemptsMap[activeCategory] || 0;
-            const usedSubjectXP = xpMap[activeCategory]       || 0;
-            const remaining     = Math.max(0, MAX_XP_ATTEMPTS_PER_SUB - usedAttempts);
-            const isBlocked     = usedAttempts >= MAX_XP_ATTEMPTS_PER_SUB || usedSubjectXP >= XP_CAP_PER_SUBJECT;
+            const _keysNow      = _chapterKeysFor(activeCategory);
+            const _scoresNow    = _chapterScoresOf(activeCategory);
+            const _leftChapters = _chaptersWithAttemptsLeft(_scoresNow, activeCategory);
+            const isBlocked     = _leftChapters === 0;   // كل الفصول استنفدت الـ 3 محاولات
 
             function _applyAlert(mode) {
                 isPracticeMode = mode;
                 subjectAttemptCache[activeCategory] = mode;
                 if (!alertBox) return;
-                // ✅ [FIX] اتشال الصندوق الأحمر الكبير لحالة المراجعة الحرة — الشارة الصغيرة تحت كفاية ومش مزعجة
                 if (!bankXpSystemEnabled) {
                     alertBox.style.display = "none";
                 } else if (isBlocked) {
                     alertBox.style.display = "block";
-                    alertBox.innerHTML = `⚠️ وضع تدريبي — استنفذت محاولاتك الرسمية في هذه المادة (${usedAttempts}/${MAX_XP_ATTEMPTS_PER_SUB}).`;
+                    alertBox.innerHTML = `⚠️ وضع تدريبي — استنفدت المحاولات الرسمية في كل فصول المادة (${MAX_ATTEMPTS_PER_EXAM} محاولات لكل فصل).`;
                 } else if (mode) {
                     alertBox.style.display = "block";
-                    alertBox.innerHTML = `⚠️ هذه محاولة تدريبية ولن تضيف XP جديد.`;
+                    alertBox.innerHTML = `⚠️ هذه محاولة تدريبية ولن تضيف نقاط جديدة.`;
                 } else {
                     alertBox.style.display = "none";
                 }
-                // شارة المحاولات المتبقية
                 let badge = document.getElementById('attempts-remaining-badge');
                 if (!badge) {
                     badge = document.createElement('div');
@@ -4894,9 +4904,9 @@ html, body {
                 if (!bankXpSystemEnabled) {
                     badge.innerHTML = `<span style="color:var(--text-muted)">📖 مراجعة حرة — محاولات غير محدودة</span>`;
                 } else if (isBlocked) {
-                    badge.innerHTML = `<span style="color:var(--danger)">🚫 لا محاولات رسمية متبقية في هذه المادة</span>`;
+                    badge.innerHTML = `<span style="color:var(--danger)">🚫 لا محاولات رسمية متبقية في فصول المادة دي</span>`;
                 } else {
-                    badge.innerHTML = `<span style="color:${remaining < MAX_XP_ATTEMPTS_PER_SUB ? 'var(--warning)' : 'var(--success)'}">⚡ متبقي لك <strong>${remaining}</strong> من <strong>${MAX_XP_ATTEMPTS_PER_SUB}</strong> محاولات رسمية</span>`;
+                    badge.innerHTML = `<span style="color:${_leftChapters < _keysNow.length ? 'var(--warning)' : 'var(--success)'}">⚡ فصول فيها محاولات رسمية: <strong>${_leftChapters}</strong> من <strong>${_keysNow.length}</strong></span>`;
                 }
             }
 
@@ -4910,24 +4920,27 @@ html, body {
         }
 
         // [XP-MASTERY] شريط إتقان المادة المختارة + المحاولات الرسمية المتبقية
+        // [POINTS-V2] شريط المادة: النقاط من 100 + عدد الفصول المكتملة من إجمالي الفصول
         function updateSubjectMasteryUI() {
             const box = document.getElementById('subject-mastery');
             if (!box) return;
             if (!currentUser || !activeCategory) { box.style.display = 'none'; return; }
-            const xp    = (currentUser.subjectXP || {})[activeCategory] || 0;
-            const used  = (currentUser.subjectAttemptsCount || {})[activeCategory] || 0;
-            const left  = Math.max(0, MAX_XP_ATTEMPTS_PER_SUB - used);
-            const pct   = Math.min(100, Math.round((xp / MASTERY_TARGET_XP) * 100));
+            const keys   = _chapterKeysFor(activeCategory);
+            const scores = _chapterScoresOf(activeCategory);
+            const pts    = _subjectPointsFromScores(scores, activeCategory);
+            const done   = _chaptersDone(scores, activeCategory);
+            const leftCh = _chaptersWithAttemptsLeft(scores, activeCategory);
+            const pct    = Math.min(100, Math.max(0, Math.round((pts / POINTS_PER_SUBJECT) * 100)));
             const val   = document.getElementById('subject-mastery-value');
             const fill  = document.getElementById('subject-mastery-fill');
             const note  = document.getElementById('subject-mastery-note');
             box.style.display = 'block';
-            if (val)  val.textContent  = `${xp} من ${MASTERY_TARGET_XP}`;
+            if (val)  val.textContent  = `${pts} من ${POINTS_PER_SUBJECT} · فصول ${done}/${keys.length}`;
             if (fill) fill.style.width = pct + '%';
             if (note) {
-                note.innerHTML = (xp >= MASTERY_TARGET_XP)
-                    ? `<span style="color:var(--success); font-weight:800;"><i class="fa-solid fa-circle-check"></i> أتقنت المادة</span> · محاولات رسمية متبقية: ${left} من ${MAX_XP_ATTEMPTS_PER_SUB}`
-                    : `فاضل ${MASTERY_TARGET_XP - xp} XP لإتقان المادة · محاولات رسمية متبقية: ${left} من ${MAX_XP_ATTEMPTS_PER_SUB}`;
+                note.innerHTML = (done >= keys.length)
+                    ? `<span style="color:var(--success); font-weight:800;"><i class="fa-solid fa-circle-check"></i> خلصت كل الفصول</span> · فصول فيها محاولات متبقية: ${leftCh} من ${keys.length}`
+                    : `فصول مكتملة: <strong>${done}</strong> من <strong>${keys.length}</strong> · فصول فيها محاولات رسمية متبقية: ${leftCh} من ${keys.length}`;
             }
         }
 
@@ -5179,18 +5192,19 @@ html, body {
         function updatePickerAttemptsBadge() {
             const badge = document.getElementById('picker-attempts-badge');
             if (!badge || !currentUser) return;
-            const used      = (currentUser.subjectAttemptsCount?.[activeCategory]) || 0;
-            const remaining = Math.max(0, MAX_XP_ATTEMPTS_PER_SUB - used);
+            // [POINTS-V2] المحاولات بقت لكل فصل
+            const _keysP   = _chapterKeysFor(activeCategory);
+            const _scoresP = _chapterScoresOf(activeCategory);
+            const leftP    = _chaptersWithAttemptsLeft(_scoresP, activeCategory);
             if (!bankXpSystemEnabled) {
-                // مراجعة حرة (مفتاح الأدمن مطفي): لا محاولات رسمية ولا XP
                 badge.className = 'picker-badge free-review';
                 badge.innerHTML = `<i class="fa-solid fa-book-open"></i> مراجعة حرة — محاولات غير محدودة`;
-            } else if (remaining > 0) {
+            } else if (leftP > 0) {
                 badge.className = 'picker-badge has-attempts';
-                badge.innerHTML = `<i class="fa-solid fa-shield-halved"></i> تبقّى لك ${remaining} محاولة رسمية في هذا الاختبار`;
+                badge.innerHTML = `<i class="fa-solid fa-shield-halved"></i> محاولات رسمية متبقية في ${leftP} من ${_keysP.length} فصول`;
             } else {
                 badge.className = 'picker-badge practice-mode';
-                badge.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> وضع تدريبي — لا تُحتسب XP`;
+                badge.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> وضع تدريبي — لا تُحتسب نقاط`;
             }
         }
 
@@ -7570,79 +7584,87 @@ html, body {
             const statusText = document.getElementById('result-xp-status');
 
             // ══════════════════════════════════════════════════════════════
-            // [ANTI-SPAM] فحص سقف XP المادة وعدد المحاولات المسموحة
-            // ══════════════════════════════════════════════════════════════
-            const subjectXPMap       = currentUser.subjectXP            || {};
-            const subjectAttemptsMap = currentUser.subjectAttemptsCount  || {};
-            const currentSubjectXP   = subjectXPMap[activeCategory]       || 0;
-            const currentAttempts    = subjectAttemptsMap[activeCategory]  || 0;
-
-            // تحويل تلقائي لوضع التدريب إن تجاوز المحاولات أو XP المسموح
-            const isSpamBlocked = !isPracticeMode && (
-                currentAttempts >= MAX_XP_ATTEMPTS_PER_SUB ||
-                currentSubjectXP >= XP_CAP_PER_SUBJECT
-            );
-            if (isSpamBlocked) isPracticeMode = true;
+            // [POINTS-V2] بوابة المحاولات بقت لكل فصل: لو كل فصول الجولة استنفدت الـ 3 محاولات → تدريب
+            const _preScores = _chapterScoresOf(activeCategory);
+            const _preRound  = _roundChapterResults(currentQuestions, activeCategory);
+            const _anyLeft   = Object.keys(_preRound).some(k => (Number((_preScores[k] || {}).attempts) || 0) < MAX_ATTEMPTS_PER_EXAM);
+            if (!isPracticeMode && !_anyLeft) isPracticeMode = true;
 
             if (isPracticeMode) {
-                const reason = isSpamBlocked
-                    ? (currentAttempts >= MAX_XP_ATTEMPTS_PER_SUB
-                        ? `وصلت للحد الأقصى (${MAX_XP_ATTEMPTS_PER_SUB} محاولات) في هذه المادة.`
-                        : `وصلت لسقف XP هذه المادة (${XP_CAP_PER_SUBJECT} XP).`)
+                const reason = !_anyLeft
+                    ? `استنفدت المحاولات الرسمية (${MAX_ATTEMPTS_PER_EXAM} محاولات لكل فصل) في فصول الجولة دي.`
                     : "هذه جولة تدريبية مكررة.";
-                statusText.innerText = `✨ ${reason} لم يتم إضافة نقاط تماشياً مع معايير المساواة.`;
+                statusText.innerText = `✨ ${reason} لم يتم إضافة نقاط.`;
                 document.getElementById('result-next-level').innerText = _levelFromXP(currentUser.xp || 0);
-                // ✅ وضع تدريبي: مفيش أي كتابة حرجة على السيرفر، آمن نمسح نسخة الحفظ فوراً
                 localStorage.removeItem(`saved_quiz_${currentUser.uid}`);
-                // ✅ [غلطاتي] جولة تدريب/مراجعة مفيش نتيجتها بتتحفظ، فالغلطات بتتسجل هنا (جولة غلطاتي مستثناة جوه الدالة)
                 try { saveMistakesAfterRound(); } catch (e) { console.warn("mistakes after practice round:", e); }
 
             } else {
-                // ── [XP-MASTERY] المكافأة على الإتقان بس ──
-                // target = round(pct/100 × 450). لو الهدف أعلى من إتقانك الحالي في المادة، الفرق بس هو اللي بيتضاف.
-                // تحت 50% مفيش XP ومفيش أي تغيير في إتقان المادة. 450 للمادة و2250 للمنصة تحت سقوف القواعد (450/500) فمفيش تغيير في القواعد.
-                const masteryTarget = Math.round((percentage / 100) * MASTERY_TARGET_XP);
-                const finalXPGained = (percentage >= 50 && masteryTarget > currentSubjectXP)
-                    ? (masteryTarget - currentSubjectXP)
-                    : 0;
-                const newSubjectXP  = currentSubjectXP + finalXPGained;
+                // ── [POINTS-V2] كل امتحان نسبة من 100، وكل فصل بيتحسب بأفضل نسبة من 3 محاولات ──
+                const _roundRes   = _roundChapterResults(currentQuestions, activeCategory);
+                const _oldScores  = _chapterScoresOf(activeCategory);
+                const _newScores  = Object.assign({}, _oldScores);
+                let _officialKeys = 0;
+                Object.keys(_roundRes).forEach(k => {
+                    const cur = _oldScores[k] || { best: 0, attempts: 0 };
+                    if ((Number(cur.attempts) || 0) >= MAX_ATTEMPTS_PER_EXAM) return;   // الفصل ده استنفد محاولاته
+                    _newScores[k] = {
+                        best: Math.max(Number(cur.best) || 0, _roundRes[k].pct),
+                        attempts: (Number(cur.attempts) || 0) + 1
+                    };
+                    _officialKeys++;
+                });
+                const _oldPoints = _subjectPointsFromScores(_oldScores, activeCategory);
+                const _newPoints = _subjectPointsFromScores(_newScores, activeCategory);
+                const finalXPGained = Math.max(0, _newPoints - _oldPoints);
+                const _keys      = _chapterKeysFor(activeCategory);
+                const _doneCount = _chaptersDone(_newScores, activeCategory);
 
-                if (finalXPGained > 0) {
-                    statusText.innerText = `🎉 جولة رسمية! +${finalXPGained} XP — إتقان ${fixedSubjects[activeCategory] || activeCategory} بقى ${newSubjectXP} من ${MASTERY_TARGET_XP} (${currentAttempts + 1}/${MAX_XP_ATTEMPTS_PER_SUB} محاولات).`;
-                    _ensureConfettiLoaded().then(() => confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } })).catch(() => {});
-                } else if (percentage < 50) {
-                    statusText.innerText = `📖 جولة رسمية — أقل من 50%، مفيش XP. إتقان المادة زي ما هو (${currentSubjectXP} من ${MASTERY_TARGET_XP}).`;
+                if (_officialKeys === 0) {
+                    // كل الفصول في الجولة دي استنفدت محاولاتها → جولة تدريب
+                    isPracticeMode = true;
+                    statusText.innerText = `🚫 استنفدت المحاولات الرسمية (${MAX_ATTEMPTS_PER_EXAM}) في ${fixedSubjects[activeCategory] || activeCategory}. الجولة دي تدريب ومش بتضيف نقاط.`;
+                    document.getElementById('result-xp-gained').innerHTML =
+                        `0<div style="font-size:11px;font-weight:500;color:var(--text-muted);margin-top:2px;">وضع تدريبي</div>`;
+                    document.getElementById('result-next-level').innerText = _levelFromXP(currentUser.xp || 0);
+                    localStorage.removeItem(`saved_quiz_${currentUser.uid}`);
+                    try { saveMistakesAfterRound(); } catch (e) { console.warn("mistakes after practice round:", e); }
                 } else {
-                    statusText.innerText = `📖 جولة رسمية — إتقانك في المادة (${currentSubjectXP} من ${MASTERY_TARGET_XP}) أعلى من نتيجة الجولة دي، فمفيش XP جديد.`;
+                    statusText.innerText = `🎉 جولة رسمية — نتيجتك ${percentage}%، ومادة ${fixedSubjects[activeCategory] || activeCategory} بقت ${_newPoints} من ${POINTS_PER_SUBJECT} (فصول ${_doneCount}/${_keys.length}).`;
+                    document.getElementById('result-xp-gained').innerHTML =
+                        `+${finalXPGained}
+                        <div style="font-size:11px;font-weight:500;color:var(--text-muted);margin-top:2px;">
+                            ${finalXPGained > 0
+                                ? `النقاط: ${_newPoints} من ${POINTS_PER_SUBJECT} · فصول مكتملة ${_doneCount}/${_keys.length}`
+                                : `أفضل نتيجة لكل فصل محفوظة — النقاط زي ما هي (${_newPoints} من ${POINTS_PER_SUBJECT})`}
+                        </div>`;
+                    if (finalXPGained > 0) {
+                        _ensureConfettiLoaded().then(() => confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } })).catch(() => {});
+                    }
+
+                    const nextXp    = (currentUser.xp || 0) + finalXPGained;
+                    const nextLevel = _levelFromXP(nextXp);
+                    document.getElementById('result-next-level').innerText = nextLevel;
+
+                    const isFull   = (score === currentQuestions.length && currentQuestions.length > 0);
+                    const todayStr = new Date().toLocaleDateString('ar-EG');
+
+                    _lastFailedResultSave = { finalXPGained, nextXp, nextLevel, isFull, todayStr, roundScores: _newScores, newPoints: _newPoints };
+                    _saveOfficialAttemptResult(finalXPGained, nextXp, nextLevel, isFull, todayStr, _newScores, _newPoints);
                 }
-
-                document.getElementById('result-xp-gained').innerHTML =
-                    `+${finalXPGained}
-                    <div style="font-size:11px;font-weight:500;color:var(--text-muted);margin-top:2px;">
-                        ${finalXPGained > 0
-                            ? `إتقان المادة ${newSubjectXP} من ${MASTERY_TARGET_XP}`
-                            : (percentage < 50 ? 'أقل من 50% — مفيش XP' : 'إتقانك أعلى من نتيجة الجولة')}
-                    </div>`;
-
-                const nextXp    = (currentUser.xp || 0) + finalXPGained;
-                const nextLevel = _levelFromXP(nextXp);
-                document.getElementById('result-next-level').innerText = nextLevel;
-
-                const isFull   = (score === currentQuestions.length && currentQuestions.length > 0);
-                const todayStr = new Date().toLocaleDateString('ar-EG');
-
-                // ✅ [FIX] الكتابات الحرجة (XP، المحاولات، الميتاداتا) بقت جوه دالة محمية بمعالجة أخطاء حقيقية
-                // + إعادة محاولة يدوية لو فشلت، بدل ما تفشل بصمت والطالب يفتكر إن نتيجته اتسجلت
-                _lastFailedResultSave = { finalXPGained, nextXp, nextLevel, isFull, todayStr };
-                _saveOfficialAttemptResult(finalXPGained, nextXp, nextLevel, isFull, todayStr);
             }
         }
+
 
         // ✅ [FIX] الكتابات الحرجة الثلاثة لنتيجة الامتحان الرسمي — بمعالجة أخطاء حقيقية:
         // لو فشلت، نسخة الحفظ المحلية بتفضل موجودة وبيظهر شريط تنبيه بزرار "إعادة المحاولة"،
         // بدل ما الطالب يفتكر إن نتيجته اتسجلت وهي ضاعت بصمت.
         let _lastFailedResultSave = null;
-        async function _saveOfficialAttemptResult(finalXPGained, nextXp, nextLevel, isFull, todayStr) {
+        async function _saveOfficialAttemptResult(finalXPGained, nextXp, nextLevel, isFull, todayStr, roundScores, newPoints) {
+            if (!roundScores && _lastFailedResultSave && _lastFailedResultSave.roundScores) {
+                roundScores = _lastFailedResultSave.roundScores;
+                newPoints   = _lastFailedResultSave.newPoints;
+            }
             const banner = document.getElementById('save-result-error-banner');
             const currentSubjectXP = (currentUser.subjectXP || {})[activeCategory] || 0;
             const currentAttempts  = (currentUser.subjectAttemptsCount || {})[activeCategory] || 0;
@@ -7664,18 +7686,24 @@ html, body {
                     },
                     lastActivityAt: firebase.firestore.FieldValue.serverTimestamp()
                 };
+                if (roundScores) {
+                    userPatch[`chapterScores.${activeCategory}`] = roundScores;
+                    userPatch[`subjectPoints.${activeCategory}`] = newPoints;
+                }
                 if (finalXPGained > 0) {
                     userPatch.xp = firebase.firestore.FieldValue.increment(finalXPGained);
-                    userPatch[`subjectXP.${activeCategory}`] =
-                        firebase.firestore.FieldValue.increment(finalXPGained);
                 }
                 await db.collection("users").doc(currentUser.uid).update(userPatch);
 
                 currentUser.xp    = nextXp;
                 currentUser.level = nextLevel;   // للعرض بس — مش بيتكتب في المستند
-                if (!currentUser.subjectXP)            currentUser.subjectXP = {};
                 if (!currentUser.subjectAttemptsCount) currentUser.subjectAttemptsCount = {};
-                currentUser.subjectXP[activeCategory]           = currentSubjectXP + finalXPGained;
+                if (!currentUser.chapterScores) currentUser.chapterScores = {};
+                if (!currentUser.subjectPoints) currentUser.subjectPoints = {};
+                if (roundScores) {
+                    currentUser.chapterScores[activeCategory] = roundScores;
+                    currentUser.subjectPoints[activeCategory] = newPoints;
+                }
                 currentUser.subjectAttemptsCount[activeCategory] = currentAttempts + 1;
                 subjectAttemptCache[activeCategory] = true;
                 cachedLeaderboardUsers = null;
@@ -7982,10 +8010,8 @@ html, body {
                 snapshot.forEach(doc => rawUsers.push({ ...doc.data(), uid: doc.id }));
 
                 // [XP-MASTERY] الترتيب: XP تنازلي ← الأقل محاولات رسمية (مجموع subjectAttemptsCount) ← الأحدث نشاطاً (lastActivityAt تنازلي)
-                const _attemptsSum = (u) => {
-                    const m = (u && u.subjectAttemptsCount) || {};
-                    return Object.keys(m).reduce((sum, k) => sum + (Number(m[k]) || 0), 0);
-                };
+                // [POINTS-V2] المحاولات الرسمية = مجموع محاولات الفصول (وكويزات لو مفيش فصول)
+                const _attemptsSum = (u) => _attemptsTotal(u);
                 const _activityMs = (u) => {
                     const v = u && u.lastActivityAt;
                     if (!v) return 0;
@@ -8992,7 +9018,7 @@ html, body {
                 let count = 0;
                 snap.forEach(doc => {
                     if (doc.id === '--metadata--') return;
-                    batch.update(doc.ref, { subjectXP: {}, subjectAttemptsCount: {}, completedSubjects: [] });
+                    batch.update(doc.ref, { subjectXP: {}, subjectAttemptsCount: {}, chapterScores: {}, subjectPoints: {}, completedSubjects: [] });
                     count++;
                     if (count % 400 === 0) { chunks.push(batch); batch = db.batch(); }
                 });
@@ -9001,6 +9027,8 @@ html, body {
                     if (currentUser) {
                         currentUser.subjectXP = {};
                         currentUser.subjectAttemptsCount = {};
+                        currentUser.chapterScores = {};
+                        currentUser.subjectPoints = {};
                         currentUser.completedSubjects = [];
                         subjectAttemptCache = {};
                         try { localStorage.setItem('aq_user_' + currentUser.uid, JSON.stringify(currentUser)); } catch(e) {}
@@ -9036,6 +9064,11 @@ html, body {
                                 completedSubjects: [],
                                 hasFullScore: false,
                                 completedCount: 0,
+                                chapterScores: {},
+                                subjectPoints: {},
+                                streakPoints: 0,
+                                streakWeekPoints: 0,
+                                streakWeek: '',
                                 level: firebase.firestore.FieldValue.delete()
                             });
                             count++;
@@ -9047,6 +9080,10 @@ html, body {
                                 currentUser.xp = 0;
                                 currentUser.subjectXP = {};
                                 currentUser.subjectAttemptsCount = {};
+                                currentUser.chapterScores = {};
+                                currentUser.subjectPoints = {};
+                                currentUser.streakPoints = 0;
+                                currentUser.streakWeekPoints = 0;
                                 currentUser.completedSubjects = [];
                                 currentUser.hasFullScore = false;
                                 currentUser.completedCount = 0;
@@ -10567,7 +10604,7 @@ html, body {
 
                 let html = `
                     <div style="display:flex; justify-content:space-between; font-size:13px; padding:8px 0; border-bottom:1px solid var(--border);">
-                        <span>إجمالي XP</span><strong>${student.xp || 0}</strong>
+                        <span>إجمالي النقاط</span><strong>${student.xp || 0}</strong>
                     </div>
                     <div style="display:flex; justify-content:space-between; font-size:13px; padding:8px 0; border-bottom:1px solid var(--border);">
                         <span>أسئلة مميزة محفوظة</span><strong>${flaggedSnap.size}</strong>
@@ -10619,6 +10656,78 @@ html, body {
 
         // ✅ [إعادة تصميم] نفس صيغة حساب المستوى المستخدمة في كل مكان تاني بالمنصة — مصدر واحد للحقيقة
         // [XP-MASTERY] المستوى من عتبات ثابتة: 10 مستويات، آخرها 2250 = إتقان المواد الخمسة
+        // ═══ [POINTS-V2] حساب النقاط ═══
+        // كل فصل ليه أفضل نسبة من 3 محاولات، والمادة = مجموع الأفضل ÷ عدد الفصول الكلي
+        function _chapterKeysFor(subjectId) {
+            const ch = (typeof _getChaptersForSubject === 'function') ? (_getChaptersForSubject(subjectId) || []) : [];
+            return ch.length ? ch.slice() : [SUBJECT_NO_CHAPTER_KEY];
+        }
+        function _chapterScoresOf(subjectId) {
+            const all = (currentUser && currentUser.chapterScores) || {};
+            const m = all[subjectId] || {};
+            const out = {};
+            Object.keys(m).forEach(k => { out[k] = { best: Number((m[k] || {}).best) || 0, attempts: Number((m[k] || {}).attempts) || 0 }; });
+            return out;
+        }
+        function _subjectPointsFromScores(scores, subjectId) {
+            const keys = _chapterKeysFor(subjectId);
+            if (!keys.length) return 0;
+            let sum = 0;
+            keys.forEach(k => { sum += Number((scores[k] && scores[k].best) || 0); });
+            return Math.round(sum / keys.length);
+        }
+        function _chaptersDone(scores, subjectId) {
+            return _chapterKeysFor(subjectId).filter(k => scores[k] && (Number(scores[k].attempts) || 0) > 0).length;
+        }
+        function _chaptersWithAttemptsLeft(scores, subjectId) {
+            return _chapterKeysFor(subjectId).filter(k => (Number((scores[k] || {}).attempts) || 0) < MAX_ATTEMPTS_PER_EXAM).length;
+        }
+        function _chapterLabel(key, subjectId) {
+            return key === SUBJECT_NO_CHAPTER_KEY ? (fixedSubjects[subjectId] || subjectId) : key;
+        }
+        // نتيجة الجولة لكل فصل: صحيح/إجمالي/نسبة
+        function _roundChapterResults(questions, subjectId) {
+            const chapters = (typeof _getChaptersForSubject === 'function') ? (_getChaptersForSubject(subjectId) || []) : [];
+            const hasChapters = chapters.length > 0;
+            const acc = {};
+            (questions || []).forEach((q, i) => {
+                let key = SUBJECT_NO_CHAPTER_KEY;
+                if (hasChapters) {
+                    const c = (q && q.chapter) ? String(q.chapter) : '';
+                    if (!c) return;                       // سؤال من غير فصل — مش بيدخل في نقاط الفصول
+                    key = c;
+                }
+                const log = (typeof userQuizAnswersLog !== 'undefined' && userQuizAnswersLog) ? userQuizAnswersLog[i] : null;
+                acc[key] = acc[key] || { correct: 0, total: 0 };
+                acc[key].total++;
+                if (log && log.isCorrect) acc[key].correct++;
+            });
+            const out = {};
+            Object.keys(acc).forEach(k => {
+                out[k] = { correct: acc[k].correct, total: acc[k].total, pct: Math.round((acc[k].correct / acc[k].total) * 100) };
+            });
+            return out;
+        }
+        // مفتاح الأسبوع (الاتنين) لحد نقاط التتابع
+        function _weekKeyNow() {
+            const now = new Date();
+            const day = (now.getDay() + 6) % 7;
+            const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
+            return mon.getFullYear() + '-' + String(mon.getMonth() + 1).padStart(2, '0') + '-' + String(mon.getDate()).padStart(2, '0');
+        }
+        // مجموع المحاولات الرسمية (لكسر التعادل في اللوحة)
+        function _attemptsTotal(user) {
+            const cs = (user && user.chapterScores) || {};
+            let n = 0, any = false;
+            Object.keys(cs).forEach(sid => {
+                const m = cs[sid] || {};
+                Object.keys(m).forEach(k => { n += Number((m[k] || {}).attempts) || 0; any = true; });
+            });
+            if (any) return n;
+            const m = (user && user.subjectAttemptsCount) || {};
+            return Object.keys(m).reduce((sum, k) => sum + (Number(m[k]) || 0), 0);
+        }
+
         function _levelFromXP(xp) {
             const v = xp || 0;
             let lvl = 1;
@@ -11841,13 +11950,30 @@ html, body {
             quizSessionFinalized = true;
             const uid = _quizUid();
             const quizId = activeQuizData.uid;
-            const xpEarned = 0;   // [XP-MASTERY] الكويزات تدريب — مفيش XP منها خلاص
+            let xpEarned = 0;   // [POINTS-V2] الكويز بيدخل على نقاط الفصل بتاعه لو متسجل على فصل
             const attemptRef = db.collection("users").doc(uid).collection("quizAttempts").doc(quizId);
             const userRef = db.collection("users").doc(uid);
 
             // [QUIZ-ATTEMPT] لو المستند لسه بيتكتب، نستناه الأول — وبعدها نقفله
             return (quizAttemptDocPromise || Promise.resolve(false)).then((created) => {
                 if (!created) { quizSessionFinalized = false; return 0; }   // مفيش مستند = مفيش محاولة تتسجل
+                // [POINTS-V2] كويز مربوط بفصل → نتيجته بتدخل على أفضل نسبة للفصل (بحد 3 محاولات للفصل)
+                const _qSubject = activeQuizData.subjectId || activeQuizData.subject || null;
+                const _qChapter = activeQuizData.chapter || null;
+                let _qRound = null, _qPoints = null;
+                if (_qSubject && _qChapter) {
+                    const _tot = quizArenaQuestions.length;
+                    const _pct = _tot > 0 ? Math.round((correctCount / _tot) * 100) : 0;
+                    const _old = _chapterScoresOf(_qSubject);
+                    const _cur = _old[_qChapter] || { best: 0, attempts: 0 };
+                    if ((Number(_cur.attempts) || 0) < MAX_ATTEMPTS_PER_EXAM) {
+                        _qRound = Object.assign({}, _old);
+                        _qRound[_qChapter] = { best: Math.max(Number(_cur.best) || 0, _pct), attempts: (Number(_cur.attempts) || 0) + 1 };
+                        _qPoints = _subjectPointsFromScores(_qRound, _qSubject);
+                        const _before = _subjectPointsFromScores(_old, _qSubject);
+                        xpEarned = Math.max(0, _qPoints - _before);
+                    }
+                }
                 const batch = db.batch();
                 batch.update(attemptRef, {
                     completed: true, correctCount, xpEarned,
@@ -11855,8 +11981,19 @@ html, body {
                 });
                 // lastActivityAt: عشان طالب نشط بالكويزات بس يظهر في فلتر "الشهر الحالي" بلوحة الأوائل
                 const userUpdate = { lastActivityAt: firebase.firestore.FieldValue.serverTimestamp() };
+                if (_qRound) {
+                    userUpdate[`chapterScores.${_qSubject}`] = _qRound;
+                    userUpdate[`subjectPoints.${_qSubject}`] = _qPoints;
+                    if (xpEarned > 0) userUpdate.xp = firebase.firestore.FieldValue.increment(xpEarned);
+                }
                 batch.update(userRef, userUpdate);
                 return batch.commit().then(() => {
+                    if (currentUser && _qRound) {
+                        if (!currentUser.chapterScores) currentUser.chapterScores = {};
+                        if (!currentUser.subjectPoints) currentUser.subjectPoints = {};
+                        currentUser.chapterScores[_qSubject] = _qRound;
+                        currentUser.subjectPoints[_qSubject] = _qPoints;
+                    }
                     if (currentUser) currentUser.xp = (currentUser.xp || 0) + xpEarned;
                     return xpEarned;
                 }).catch(err => { quizSessionFinalized = false; throw err; });
@@ -11924,7 +12061,7 @@ html, body {
                         </div>
                     </div>
 
-                    <p style="text-align:center; color:var(--text-muted); font-weight:700; font-size:12.5px; margin:0 0 16px;">الكويزات تدريب — مفيش XP منها. الـ XP بقى على إتقان مواد بنك الأسئلة بس.</p>
+                    <p style="text-align:center; color:var(--text-muted); font-weight:700; font-size:12.5px; margin:0 0 16px;">${xpEarned > 0 ? `+${xpEarned} نقطة — الكويز بيرفع نقاط الفصل بتاعه (بحد 3 محاولات للفصل).` : (activeQuizData && activeQuizData.chapter ? 'الفصل ده استنفد محاولاته الرسمية — الكويز تدريب.' : 'الكويز تدريب — النقاط بتيجي من امتحانات الفصول.')}</p>
 
                     <div style="display:flex; gap:8px;">
                         <button class="btn-launch" style="background:linear-gradient(135deg,#dc2626,#b91c1c); flex:1;" onclick="showQuizReview()"><i class="fa-solid fa-list-check"></i> مراجعة الإجابات</button>
