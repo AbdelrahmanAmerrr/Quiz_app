@@ -1483,13 +1483,13 @@ html, body {
         }
         .dhikr-inner { position: relative; padding: 16px 20px 24px 20px; text-align: center; }
         .dhikr-orn { display: block; width: 100%; height: 22px; margin: 0 auto 6px auto; }
-        .dhikr-text { font-size: 21px; font-weight: 700; line-height: 2.1; color: #1e2338; margin: 0 0 2px 0; word-break: break-word; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
-        .dhikr-note { font-size: 11.5px; font-weight: 700; color: #8a6720; margin: 0 0 12px 0; letter-spacing: .2px; }
+        #dhikr-list .dhikr-text { font-size: 21px; font-weight: 700; line-height: 2.1; color: #1e2338; margin: 0 auto 2px auto; max-width: 292px !important; width: 292px !important; word-break: break-word; text-wrap: balance; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+        #dhikr-list .dhikr-note { font-size: 11.5px; font-weight: 700; color: #8a6720; margin: 0 auto 12px auto; max-width: 292px; letter-spacing: .2px; }
         .dhikr-sep { width: 54px; height: 1px; margin: 10px auto 12px auto;
             background: linear-gradient(90deg, transparent, rgba(199,161,60,.8), transparent); }
         .dhikr-corner { position: absolute; width: 26px; height: 26px; opacity: .85; pointer-events: none; }
         @media (max-width: 400px) {
-            .dhikr-text { font-size: 19px; line-height: 2.05; }
+            #dhikr-list .dhikr-text { font-size: 20px; line-height: 2.05; }
             .dhikr-inner { padding: 14px 16px 22px 16px; }
         }
 
@@ -5404,9 +5404,7 @@ html, body {
 
         // ═══ [أذكار الامتحان] ذكر واحد بالتدوير قبل أول سؤال — مرة واحدة في بداية كل امتحان ═══
         const EXAM_DHIKR = [
-            { text: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", note: "سورة طه ٢٥–٢٦" },
-            { text: "اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا", note: "" },
-            { text: "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ", note: "" }
+            { text: "لا إله إلا أنت سبحانك إني كنت من الظالمين، يا حي يا قيوم برحمتك أستغيث، اشرح لي صدري ويسر لي أمري، واحلل عقدة من لساني يفقه قولي. اللهم لا سهل إلا ما جعلته سهلا وأنت تجعل الصعب إن شئت سهلا.", note: "" }
         ];
         // يعرض الكارت وينده الدالة الممرّرة لما يدوس «بسم الله، نبدأ»
         function _showExamDhikr(onGo) {
