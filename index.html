@@ -7861,6 +7861,80 @@ html, body {
                 : `<span class="lb-delta down" title="تراجعت ${n}">▼${n}</span>`;
         }
 
+        // ═══════════════════════════════════════════════════════════════
+        // [BAN-1] حظر الحساب من نفس صف لوحة الأوائل
+        // المشكلة اللي اتسببت فيها: تبويب الطلاب بيعرض أول 100 بالـXP، و421 من 440 حساب
+        // عندهم صفر نقطة، فترتيبهم في التبويب عشوائي ومختلف عن ترتيبهم في اللوحة.
+        // يعني الأدمن بيحظر «طالب اختبار تلقائي» من التبويب، واللوحة بتعرض حساب تاني
+        // بنفس الاسم، فيحس إن الحظر مش شغال. الحل: يحظر من الصف اللي قدامه بالظبط.
+        // ═══════════════════════════════════════════════════════════════
+        let _adminFlagCache = null;
+        function _ensureAdminFlag() {
+            if (_adminFlagCache !== null) return Promise.resolve(_adminFlagCache);
+            try {
+                const u = auth.currentUser;
+                if (!u) return Promise.resolve(_adminFlagCache = false);
+                return db.collection("admins").doc(u.uid).get().then(snap => {
+                    _adminFlagCache = !!snap.exists;
+                    return _adminFlagCache;
+                }).catch(() => (_adminFlagCache = false));
+            } catch (e) { return Promise.resolve(_adminFlagCache = false); }
+        }
+
+        function _decorateLeaderboardRowsWithBan() {
+            const listEl = document.getElementById('dom-leaderboard');
+            if (!listEl) return;
+            // سطر تلميح صغير فوق القائمة — للأدمن بس، مابيشغلش مساحة من الصف
+            if (!document.getElementById('lb-admin-hint') && listEl.parentElement) {
+                const hint = document.createElement('div');
+                hint.id = 'lb-admin-hint';
+                hint.style.cssText = 'font-size:11.5px; color:var(--primary-dark); text-align:center; margin:0 0 8px; padding:7px 9px; background:var(--primary-light); border:1px dashed var(--primary); border-radius:8px; line-height:1.5;';
+                hint.innerHTML = '🛡️ وضع الأدمن: اضغط على أي طالب في القائمة عشان تحظره ويختفي من اللوحة فوراً.';
+                listEl.parentElement.insertBefore(hint, listEl);
+            }
+            // الضغط على الصف نفسه بدل زر جوه الصف — الصف عند 390px مافيهوش مساحة لزر
+            // إضافي من غير ما الأسماء تتقطع، والمودال بيسأل قبل أي حظر فمفيش ضغط بالغلط
+            listEl.querySelectorAll('.user-row[data-uid]').forEach(row => {
+                if (row.dataset.adminWired === '1') return;
+                row.dataset.adminWired = '1';
+                row.style.cursor = 'pointer';
+                row.title = 'اضغط لحظر هذا الحساب';
+                row.addEventListener('click', () => banStudentFromLeaderboard(row.dataset.uid, row.dataset.name || ''));
+            });
+        }
+
+        function banStudentFromLeaderboard(uid, studentName) {
+            showModal({
+                icon: '🚫',
+                title: 'حظر الطالب',
+                message: `هل أنت متأكد من حظر <strong>${esc(studentName)}</strong>؟<br><small style="color:var(--text-muted)">هيختفي من لوحة الأوائل فوراً، ولن يتمكن من دخول المنصة.</small>`,
+                confirmText: 'نعم، احظر',
+                cancelText: 'إلغاء',
+                type: 'danger',
+                onConfirm: () => {
+                    db.collection("users").doc(uid).update({ isBanned: true }).then(async () => {
+                        showToast("تم حظر الطالب وإخفاؤه من اللوحة.");
+                        logAdminAction("حظر طالب", `حظر ${studentName} من لوحة الأوائل`);
+                        // تحديث صف الحساب جوه الكاش فوراً — عشان يختفي من غير انتظار «تحديث الكاش»
+                        try {
+                            const cacheRef = db.collection("questions").doc("leaderboard-cache");
+                            const snap = await cacheRef.get();
+                            if (snap.exists) {
+                                const users = snap.data().users || [];
+                                const idx = users.findIndex(u => u.uid === uid);
+                                if (idx !== -1) {
+                                    users[idx] = { ...users[idx], isBanned: true };
+                                    await cacheRef.update({ users });
+                                }
+                            }
+                        } catch (e) { console.error("تعذّر تحديث الكاش بعد الحظر:", e); }
+                        cachedLeaderboardUsers = null;
+                        loadGlobalLeaderboard();
+                    }).catch(err => showToast("فشل الحظر: " + err.message, "error"));
+                }
+            });
+        }
+
         function loadGlobalLeaderboard() {
             const listEl = document.getElementById('dom-leaderboard');
             const podiumEl = document.getElementById('leaderboard-podium');
@@ -7898,11 +7972,13 @@ html, body {
 
                 const cacheData = docSnap.data();
                 let usersArr = cacheData.users || [];
-                // ✅ [OPT-31] حفظ بيانات اللوحة في ذاكرة الجلسة — يُغني عن قراءة جديدة لحساب الترتيب
-                cachedLeaderboardUsers = usersArr;
 
                 // ✅ [SEC-3] إخفاء أي مستخدم محظور فوراً عن لوحة الأوائل (بغض النظر عن الفلتر الزمني)
                 usersArr = usersArr.filter(u => !u.isBanned);
+
+                // ✅ [OPT-31] حفظ بيانات اللوحة في ذاكرة الجلسة — يُغني عن قراءة جديدة لحساب الترتيب
+                // [BAN-1] بعد الفلترة: ترتيب الطالب وعدّ المنافسين مايحسبوش المحظورين (كان بيحسبهم قبل كده)
+                cachedLeaderboardUsers = usersArr;
 
                 // ✅ [جديد] مؤشر حداثة الكاش — يظهر دايماً فوق القائمة، عشان أي غرابة في فلتر "الشهر"
                 // (زي قائمة فاضية لطلاب نشطين فعلياً) تبقى قابلة للتشخيص فوراً من غير لبس
@@ -7951,7 +8027,7 @@ html, body {
                     else if (rank === 3) medalBadge = "🥉 الثالث";
 
                     listHtml += `
-                        <div class="user-row">
+                        <div class="user-row" data-uid="${esc(u.uid || '')}" data-name="${esc(u.name || '')}">
                             <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 auto;">
                                 <span class="lb-rank" style="font-weight:bold; flex:0 0 auto; white-space:nowrap;">${medalBadge}${_rankDeltaHtml(u.rankDelta)}</span>
                                 <img src="${esc(avatarSrc)}" style="flex:0 0 auto;">
@@ -7965,6 +8041,8 @@ html, body {
                 // ✅ عرض القائمة فوراً — مالهاش علاقة بجلب صور البوديوم، ملهاش داعي تستنى
                 if (listHtml) {
                     listEl.innerHTML = listHtml;
+                    // [BAN-1] للأدمن بس: زر حظر على كل صف — يحظر نفس الحساب اللي شايفه، من غير ما يدور عليه
+                    _ensureAdminFlag().then(ok => { if (ok) _decorateLeaderboardRowsWithBan(); });
                 } else if (currentLeaderFilter === "month" && preMonthFilterCount > 0) {
                     // ✅ [إصلاح] فلتر الشهر بيعتمد على بيانات lastActivityAt المخزّنة وقت آخر تحديث للكاش —
                     // لو الكاش نفسه قديم (مثلاً مالوش تحديث من أكتر من شهر)، القائمة هتطلع فاضية حتى لو
