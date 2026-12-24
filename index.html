@@ -1466,6 +1466,33 @@ html, body {
         @media (prefers-reduced-motion: reduce) { body[data-season] .subject-card::before { animation: none; } }
         @keyframes seasonShimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
         @keyframes seasonPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+        /* ═══ [أذكار الامتحان] كارت الذكر — دفء الغروب وإطار ذهبي بهوية المنصة ═══ */
+        .dhikr-card {
+            position: relative; overflow: hidden; margin: 12px auto 0 auto; max-width: 520px;
+            border-radius: 20px; border: 1px solid #e3c98f;
+            background:
+                radial-gradient(90% 60% at 50% -8%, rgba(255,252,244,.98) 0%, rgba(255,248,232,0) 55%),
+                radial-gradient(120% 70% at 50% 112%, rgba(176,122,44,.28) 0%, rgba(176,122,44,0) 62%),
+                radial-gradient(60% 40% at 12% 8%, rgba(255,214,140,.55) 0%, rgba(255,214,140,0) 70%),
+                linear-gradient(168deg, #fff7e6 0%, #fbe6bd 40%, #f2d29a 78%, #e9c489 100%);
+            box-shadow: 0 14px 34px rgba(120,86,30,.22), inset 0 1px 0 rgba(255,255,255,.8);
+        }
+        .dhikr-card::before {
+            content: ''; position: absolute; inset: 8px; border-radius: 14px;
+            border: 1px solid rgba(199,161,60,.55); pointer-events: none;
+        }
+        .dhikr-inner { position: relative; padding: 16px 20px 24px 20px; text-align: center; }
+        .dhikr-orn { display: block; width: 100%; height: 22px; margin: 0 auto 6px auto; }
+        .dhikr-text { font-size: 21px; font-weight: 700; line-height: 2.1; color: #1e2338; margin: 0 0 2px 0; word-break: break-word; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+        .dhikr-note { font-size: 11.5px; font-weight: 700; color: #8a6720; margin: 0 0 12px 0; letter-spacing: .2px; }
+        .dhikr-sep { width: 54px; height: 1px; margin: 10px auto 12px auto;
+            background: linear-gradient(90deg, transparent, rgba(199,161,60,.8), transparent); }
+        .dhikr-corner { position: absolute; width: 26px; height: 26px; opacity: .85; pointer-events: none; }
+        @media (max-width: 400px) {
+            .dhikr-text { font-size: 19px; line-height: 2.05; }
+            .dhikr-inner { padding: 14px 16px 22px 16px; }
+        }
+
         /* ═══ [موسم الفاينل: الحصّاد] عنصر متحرّك جوّه البانر — الثيم زي ما هو ═══ */
         .sb-reaper {
             position: absolute; left: 18px; bottom: 0; height: 120px; z-index: 1;
@@ -2002,11 +2029,33 @@ html, body {
 
             <!-- شاشة اختيار عدد الأسئلة -->
             <!-- ✅ [أذكار الامتحان] كارت قبل أول سؤال -->
+            <!-- ✅ [أذكار الامتحان] كارت قبل أول سؤال -->
             <div id="view-exam-dhikr" style="display:none;">
-                <div class="card" style="max-width:520px; margin:12px auto 0 auto; padding:20px 18px 18px 18px; text-align:center;">
-                    <div style="line-height:1; margin-bottom:10px;"><i class="fa-solid fa-hands-praying" style="font-size:24px; color:var(--primary);"></i></div>
-                    <div id="dhikr-list"></div>
-                    <button type="button" class="btn-launch" id="dhikr-go-btn" style="width:100%; margin:4px 0 0 0; font-size:16px; padding:13px 12px;">بسم الله، نبدأ</button>
+                <div class="dhikr-card">
+                    <svg class="dhikr-corner" style="top:12px; right:12px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 V9 q0-6 6-6 H21" fill="none" stroke="#c7a13c" stroke-width="1.2" opacity=".8"/><path d="M7 21 V11 q0-4 4-4 H21" fill="none" stroke="#c7a13c" stroke-width="1" opacity=".55"/></svg>
+                    <svg class="dhikr-corner" style="top:12px; left:12px; transform:scaleX(-1);" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 V9 q0-6 6-6 H21" fill="none" stroke="#c7a13c" stroke-width="1.2" opacity=".8"/><path d="M7 21 V11 q0-4 4-4 H21" fill="none" stroke="#c7a13c" stroke-width="1" opacity=".55"/></svg>
+                    <svg class="dhikr-corner" style="bottom:12px; right:12px; transform:scaleY(-1);" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 V9 q0-6 6-6 H21" fill="none" stroke="#c7a13c" stroke-width="1.2" opacity=".8"/><path d="M7 21 V11 q0-4 4-4 H21" fill="none" stroke="#c7a13c" stroke-width="1" opacity=".55"/></svg>
+                    <svg class="dhikr-corner" style="bottom:12px; left:12px; transform:scale(-1,-1);" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 V9 q0-6 6-6 H21" fill="none" stroke="#c7a13c" stroke-width="1.2" opacity=".8"/><path d="M7 21 V11 q0-4 4-4 H21" fill="none" stroke="#c7a13c" stroke-width="1" opacity=".55"/></svg>
+                    <div class="dhikr-inner">
+                        <svg class="dhikr-orn" viewBox="0 0 320 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+                            <path d="M10 12 H128" stroke="#c7a13c" stroke-width="1" stroke-linecap="round" opacity=".85"/>
+                            <path d="M192 12 H310" stroke="#c7a13c" stroke-width="1" stroke-linecap="round" opacity=".85"/>
+                            <path d="M128 12 q10 -7 22 0 q-12 7 -22 0" fill="none" stroke="#c7a13c" stroke-width="1" opacity=".85"/>
+                            <path d="M192 12 q-10 -7 -22 0 q12 7 22 0" fill="none" stroke="#c7a13c" stroke-width="1" opacity=".85"/>
+                            <path d="M160 5 L166.5 12 L160 19 L153.5 12 Z" fill="#c7a13c"/>
+                            <circle cx="160" cy="12" r="1.7" fill="#fffaf0"/>
+                        </svg>
+                        <div id="dhikr-list"></div>
+                        <svg class="dhikr-orn" viewBox="0 0 320 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false" style="margin:2px auto 8px auto;">
+                            <path d="M10 12 H128" stroke="#c7a13c" stroke-width="1" stroke-linecap="round" opacity=".85"/>
+                            <path d="M192 12 H310" stroke="#c7a13c" stroke-width="1" stroke-linecap="round" opacity=".85"/>
+                            <path d="M128 12 q10 -7 22 0 q-12 7 -22 0" fill="none" stroke="#c7a13c" stroke-width="1" opacity=".85"/>
+                            <path d="M192 12 q-10 -7 -22 0 q12 7 22 0" fill="none" stroke="#c7a13c" stroke-width="1" opacity=".85"/>
+                            <path d="M160 5 L166.5 12 L160 19 L153.5 12 Z" fill="#c7a13c"/>
+                            <circle cx="160" cy="12" r="1.7" fill="#fffaf0"/>
+                        </svg>
+                        <button type="button" class="btn-launch" id="dhikr-go-btn" style="width:100%; margin:0; font-size:16px; padding:13px 12px;">بسم الله، نبدأ</button>
+                    </div>
                 </div>
             </div>
 
@@ -5364,9 +5413,10 @@ html, body {
             const list = document.getElementById('dhikr-list');
             const b    = document.getElementById('dhikr-go-btn');
             if (!list || !b) { onGo(); return; }   // لو العنصر مش موجود لأي سبب، الامتحان يبدأ علطول
-            list.innerHTML = EXAM_DHIKR.map(d => `
-                <p style="font-size:19px; font-weight:800; line-height:1.95; color:var(--text-main); margin:0 0 ${d.note ? '3px' : '16px'} 0; word-break:break-word;">${esc(d.text)}</p>
-                ${d.note ? `<p style="font-size:11.5px; font-weight:600; color:var(--text-muted); margin:0 0 16px 0;">${esc(d.note)}</p>` : ''}
+            list.innerHTML = EXAM_DHIKR.map((d, i) => `
+                ${i > 0 ? '<div class="dhikr-sep"></div>' : ''}
+                <p class="dhikr-text">${esc(d.text)}</p>
+                ${d.note ? `<p class="dhikr-note">${esc(d.note)}</p>` : ''}
             `).join('');
             b.onclick = () => { b.onclick = null; onGo(); };
             showView('view-exam-dhikr');
