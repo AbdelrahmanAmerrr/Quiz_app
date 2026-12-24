@@ -7870,15 +7870,17 @@ html, body {
         // ═══════════════════════════════════════════════════════════════
         let _adminFlagCache = null;
         function _ensureAdminFlag() {
-            if (_adminFlagCache !== null) return Promise.resolve(_adminFlagCache);
+            // بنكاش "أدمن" بس. "مش أدمن" مابنكاشهاش لو لسه مفيش جلسة،
+            // وإلا أول تحميل قبل ما الـauth يجهز بيقفل الصفة دي للأدمن طول الجلسة
+            if (_adminFlagCache === true) return Promise.resolve(true);
             try {
                 const u = auth.currentUser;
-                if (!u) return Promise.resolve(_adminFlagCache = false);
+                if (!u) return Promise.resolve(false);
                 return db.collection("admins").doc(u.uid).get().then(snap => {
-                    _adminFlagCache = !!snap.exists;
-                    return _adminFlagCache;
-                }).catch(() => (_adminFlagCache = false));
-            } catch (e) { return Promise.resolve(_adminFlagCache = false); }
+                    if (snap.exists) _adminFlagCache = true;
+                    return !!snap.exists;
+                }).catch(() => false);
+            } catch (e) { return Promise.resolve(false); }
         }
 
         function _decorateLeaderboardRowsWithBan() {
