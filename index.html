@@ -2771,6 +2771,7 @@ html, body {
                                 <button type="button" class="ban-btn" style="background:var(--primary); color:#fff;" onclick="previewFormVisual()"><i class="fa-solid fa-eye"></i> معاينة</button>
                             </div>
                             <textarea id="form-q-visual" dir="ltr" rows="9" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace; font-size:12px;" placeholder='{"type":"flow", ...}  — سيبه فاضي لو مفيش شرح تفصيلي'></textarea>
+                            <button type="button" class="ban-btn ban-inactive" style="margin-top:8px;" onclick="clearFormVisual()"><i class="fa-solid fa-eraser"></i> امسح الشرح التفصيلي</button>
                         </details>
                         <div class="admin-form-group"><input type="number" id="form-q-seconds" min="10" max="900" inputmode="numeric" placeholder="⏱️ وقت خاص بالسؤال بالثواني (اختياري، مثال: 120)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;"></div>
                         <details class="admin-form-group" style="border:1px dashed var(--border); border-radius:10px; padding:10px 12px;">
@@ -2787,6 +2788,7 @@ html, body {
                                 <button type="button" class="ban-btn" style="background:var(--primary); color:#fff;" onclick="previewFormFigure()"><i class="fa-solid fa-eye"></i> معاينة</button>
                             </div>
                             <textarea id="form-q-figure" dir="ltr" rows="8" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace; font-size:12px;" placeholder='يظهر فوق نص السؤال للطالب — سيبه فاضي لو السؤال مفيهوش شكل'></textarea>
+                            <button type="button" class="ban-btn ban-inactive" style="margin-top:8px;" onclick="clearFormFigure()"><i class="fa-solid fa-eraser"></i> امسح الشكل المرفق</button>
                         </details>
                         <button class="btn-launch" style="background: var(--primary);" onclick="saveQuestionData()">حفظ السؤال بالسيرفر</button>
                         <button class="btn-launch" style="background: var(--danger); margin-top:10px; display:none;" id="btn-cancel-edit" onclick="resetQuestionForm()">إلغاء التعديل</button>
@@ -6396,6 +6398,7 @@ html, body {
                             💡 ${_wtExpHtml(log.explanation) || 'لا يوجد شرح متوفر.'}
                         </small>
                     </details>
+                    ${(currentQuestions[i] && currentQuestions[i].visual && !_vsValidate(currentQuestions[i].visual)) ? `<button type="button" class="vs-open-btn" onclick="_openVisualForIndex(${i})"><i class="fa-solid fa-wand-magic-sparkles"></i> شرح تفصيلي</button>` : ''}
                     ${(isFlag && aiChatEnabled) ? `<button class="review-chat-open-btn" onclick="openReviewChatPanel(${i})">
                         <i class="fa-solid fa-robot"></i> اسأل عن السؤال ده
                     </button>` : ''}
@@ -10363,7 +10366,16 @@ html, body {
         function saveApprovedCsvQuestions() {
             const cards = document.querySelectorAll('.csv-gen-card');
             if (cards.length === 0) return;
+            // [شرح تفصيلي] قبل الحفظ: نقرأ أسئلة المادة الحالية عشان ننقل الشرح الموجود لنفس السؤال لو اترفع تاني
+            const _normQ = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+            db.collection("questions").where("subject", "==", csvGenCurrentSubject).get().then(snap => {
+                const prev = {};
+                snap.forEach(d => { const q = d.data() || {}; const k = _normQ(q.question); if (k) prev[k] = q; });
+                _saveCsvCards(cards, prev, _normQ);
+            }).catch(() => _saveCsvCards(cards, {}, _normQ));
+        }
 
+        function _saveCsvCards(cards, prevByText, _normQ) {
             const batch = db.batch();
             let count = 0;
             let skippedMismatch = 0;
@@ -10389,7 +10401,7 @@ html, body {
                 const chapter = chapterSel ? (chapterSel.value || null) : null;
 
                 const newRef = db.collection("questions").doc();
-                batch.set(newRef, {
+                const payload = {
                     subject: csvGenCurrentSubject,
                     chapter: chapter,
                     question: questionText,
@@ -10399,7 +10411,14 @@ html, body {
                     correctCount: 0,
                     wrongCount: 0,
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
+                };
+                // [شرح تفصيلي] نقل الشرح والشكل من نسخة قديمة لنفس السؤال لو موجودة
+                const _prevQ = prevByText[_normQ(questionText)];
+                if (_prevQ) {
+                    if (_prevQ.visual) { payload.visual = _prevQ.visual; if (_prevQ.visualAuto) payload.visualAuto = true; }
+                    if (_prevQ.figure) payload.figure = _prevQ.figure;
+                }
+                batch.set(newRef, payload);
                 count++;
             });
 
@@ -11678,10 +11697,11 @@ html, body {
                 explanation: exp,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             };
-            if (_vsr.v) payload.visual = _vsToStore(_vsr.v);
-            else if (qId) payload.visual = firebase.firestore.FieldValue.delete();
-            if (_fgr.v) payload.figure = _vsToStore(_fgr.v);
-            else if (qId) payload.figure = firebase.firestore.FieldValue.delete();
+            // [شرح تفصيلي] مانمسحش الشرح لمجرد إن الخانة طلعت فاضية — المسح بقى بزر مقصود
+            if (_vsr.v) { payload.visual = _vsToStore(_vsr.v); _formVisualCleared = false; }
+            else if (qId && _formVisualCleared) { payload.visual = firebase.firestore.FieldValue.delete(); _formVisualCleared = false; }
+            if (_fgr.v) { payload.figure = _vsToStore(_fgr.v); _formFigureCleared = false; }
+            else if (qId && _formFigureCleared) { payload.figure = firebase.firestore.FieldValue.delete(); _formFigureCleared = false; }
             if (_secVal) payload.seconds = _secVal;
             else if (qId) payload.seconds = firebase.firestore.FieldValue.delete();
 
@@ -11766,6 +11786,8 @@ html, body {
             document.getElementById('form-q-opt4').value = q.options[3] || "";
             document.getElementById('form-q-answer').value = q.answer;
             document.getElementById('form-q-exp').value = q.explanation || "";
+            _formVisualCleared = false;
+            _formFigureCleared = false;
             document.getElementById('form-q-visual').value = q.visual ? JSON.stringify(_vsFromStore(q.visual), null, 1) : "";
             document.getElementById('form-q-figure').value = q.figure ? JSON.stringify(_vsFromStore(q.figure), null, 1) : "";
             document.getElementById('form-q-seconds').value = q.seconds || "";
@@ -12874,6 +12896,11 @@ html, body {
             if (el) el.classList.remove('open');
             document.body.style.overflow = '';
         }
+        // [شرح تفصيلي] نفس الشيت من شاشة المراجعة — بالضغط بس
+        function _openVisualForIndex(i) {
+            const q = (currentQuestions || [])[i];
+            if (q && q.visual && !_vsValidate(q.visual)) openVisualSheet(q.visual);
+        }
         function _setArenaVisual(q) {
             var box = document.getElementById('arena-explanation-box'); if (!box) return;
             var b = document.getElementById('arena-visual-btn');
@@ -12937,6 +12964,21 @@ html, body {
             openVisualSheet(r.v);
         }
 
+        // [شرح تفصيلي] علم إن الأدمن قصد يمسح الشرح أو الشكل
+        let _formVisualCleared = false;
+        let _formFigureCleared = false;
+        function clearFormVisual() {
+            const ta = document.getElementById('form-q-visual');
+            if (ta) ta.value = '';
+            _formVisualCleared = true;
+            showToast("هيتشال الشرح التفصيلي لما تحفظ.", "warning");
+        }
+        function clearFormFigure() {
+            const ta = document.getElementById('form-q-figure');
+            if (ta) ta.value = '';
+            _formFigureCleared = true;
+            showToast("هيتشال الشكل المرفق لما تحفظ.", "warning");
+        }
         function _vsReadForm() {
             var raw = document.getElementById('form-q-visual').value.trim();
             if (!raw) return { v: null };
