@@ -2001,6 +2001,16 @@ html, body {
             </div><!-- /view-dashboard -->
 
             <!-- شاشة اختيار عدد الأسئلة -->
+            <!-- ✅ [أذكار الامتحان] كارت قبل أول سؤال -->
+            <div id="view-exam-dhikr" style="display:none;">
+                <div class="card" style="max-width:520px; margin:18px auto 0 auto; padding:28px 20px 22px 20px; text-align:center;">
+                    <div style="line-height:1; margin-bottom:14px;"><i class="fa-solid fa-hands-praying" style="font-size:26px; color:var(--primary);"></i></div>
+                    <p id="dhikr-text" style="font-size:22px; font-weight:800; line-height:2.2; color:var(--text-main); margin:0 0 10px 0; word-break:break-word;"></p>
+                    <p id="dhikr-note" style="font-size:12.5px; font-weight:600; color:var(--text-muted); margin:0 0 20px 0;"></p>
+                    <button type="button" class="btn-launch" id="dhikr-go-btn" style="width:100%; margin:0; font-size:16px; padding:14px 12px;">بسم الله، نبدأ</button>
+                </div>
+            </div>
+
             <!-- ✅ [جديد] شاشة اختيار الفصل — تظهر بس لو المادة عندها فصول مضافة، غير كده بتتخطى تلقائياً -->
             <div id="view-chapter-picker" style="display:none;">
                 <div class="picker-top-area">
@@ -5344,7 +5354,26 @@ html, body {
             }
         }
 
-        function launchArenaWithCount() {
+        // ═══ [أذكار الامتحان] ذكر واحد بالتدوير قبل أول سؤال — مرة واحدة في بداية كل امتحان ═══
+        const EXAM_DHIKR = [
+            { text: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", note: "سورة طه ٢٥–٢٦" },
+            { text: "اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا", note: "" },
+            { text: "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ", note: "" }
+        ];
+        // يعرض الكارت وينده الدالة الممرّرة لما يدوس «بسم الله، نبدأ»
+        function _showExamDhikr(onGo) {
+            const pick = EXAM_DHIKR[Math.floor(Math.random() * EXAM_DHIKR.length)];
+            const t = document.getElementById('dhikr-text');
+            const n = document.getElementById('dhikr-note');
+            const b = document.getElementById('dhikr-go-btn');
+            if (!t || !b) { onGo(); return; }   // لو العنصر مش موجود لأي سبب، الامتحان يبدأ علطول
+            t.textContent = pick.text;
+            if (n) { n.textContent = pick.note || ''; n.style.display = pick.note ? 'block' : 'none'; }
+            b.onclick = () => { b.onclick = null; onGo(); };
+            showView('view-exam-dhikr');
+        }
+
+        function launchArenaWithCount(withDhikr) {
             isRetryRound = false;   // [RETRY] أي بداية عادية بتصفّر وضع جولة التدريب
             isMistakesRound = false;   // [غلطاتي] وأي بداية عادية بتصفّر جولة الغلطات كمان
             _mistakesCapturedThisRound = false;   // [غلطاتي] جولة جديدة = تصريح كتابة جديد
@@ -5374,6 +5403,12 @@ html, body {
             reviewChatOpenIndex        = null;
             _reviewChatSessionGen++;
 
+            // [أذكار الامتحان] كارت الذكر قبل أول سؤال — في بداية الامتحان العادية بس
+            if (withDhikr === false) { _enterArena(); } else { _showExamDhikr(_enterArena); }
+        }
+
+        // الدخول للساحة: نفس اللي كان جوّه launchArenaWithCount بالحرف
+        function _enterArena() {
             showView('view-arena');
             qIndex = 0;
             score = 0;
@@ -6672,7 +6707,7 @@ html, body {
                 pendingQuestions = take;
                 const slider = document.getElementById('picker-slider');
                 if (slider) { slider.max = take.length; slider.value = take.length; }
-                launchArenaWithCount();
+                launchArenaWithCount(false);   // [أذكار] جولة غلطاتي مش بداية امتحان — مفيش كارت
                 isPracticeMode  = true;
                 isRetryRound    = true;
                 isMistakesRound = true;
@@ -7423,7 +7458,7 @@ html, body {
                 pendingQuestions = take;
                 const slider = document.getElementById('picker-slider');
                 if (slider) { slider.max = take.length; slider.value = take.length; }
-                launchArenaWithCount();
+                launchArenaWithCount(false);   // [أذكار] جولة المميزة مش بداية امتحان — مفيش كارت
                 isPracticeMode = true;
                 isRetryRound   = true;
                 // نعلّمها مميزة تاني بعد ما launchArenaWithCount بتصفّر العلم — عشان الخريطة والزرار يعكسوا الحقيقة
@@ -7500,7 +7535,7 @@ html, body {
             pendingQuestions = questions.slice();
             const slider = document.getElementById('picker-slider');
             if (slider) { slider.max = questions.length; slider.value = questions.length; }
-            launchArenaWithCount();          // نفس مسار بدء الامتحان بالظبط (تصفير الشات والستريك والحفظ)
+            launchArenaWithCount(false);     // [أذكار] جولة تدريب على الغلط — مفيش كارت
             isPracticeMode = true;           // جولة دراسة: مفيش XP
             isRetryRound   = true;           // ومفيش إحصائيات ولا حفظ جلسة
             showToast("🎯 جولة تدريب على اللي غلطت فيه — مش بتتحسب محاولة ولا XP.", "success");
@@ -12155,7 +12190,7 @@ html, body {
             try { if (typeof _wtClose === 'function') _wtClose(); } catch(e) {}
             // على مسار /admin: شاشة تسجيل الطالب الجديد تتبدّل بنموذج دخول الإدارة
             if (viewId === 'view-register' && IS_ADMIN_ROUTE) viewId = 'view-admin-login';
-            const views = ['view-loading', 'view-register', 'view-admin-login', 'view-dashboard', 'view-chapter-picker', 'view-count-picker', 'view-arena', 'view-quiz-arena', 'view-review', 'view-result', 'view-admin-panel'];
+            const views = ['view-loading', 'view-register', 'view-admin-login', 'view-dashboard', 'view-chapter-picker', 'view-count-picker', 'view-exam-dhikr', 'view-arena', 'view-quiz-arena', 'view-review', 'view-result', 'view-admin-panel'];
             views.forEach(v => {
                 const el = document.getElementById(v);
                 if (el) el.style.display = "none";
