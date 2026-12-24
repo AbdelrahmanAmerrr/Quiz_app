@@ -1493,6 +1493,31 @@ html, body {
             .dhikr-inner { padding: 14px 16px 22px 16px; }
         }
 
+        /* ═══ [SR-2] رسالة التنبيه قبل الامتحان — لغة «إشعار» مش لغة الكارت الإيماني:
+           أبيض + أخضر واتساب، من غير إطار ذهبي ولا زخارف أركان ═══ */
+        #start-reminder-overlay > .sr-card {
+            background: var(--card-bg); color: var(--text-main);
+            border-radius: 18px; padding: 22px 18px 18px;
+            width: 100%; max-width: 380px !important; /* الحارس العام * { max-width:100vw !important } بيلغي أي سقف عادي */
+            position: relative; box-shadow: 0 14px 44px rgba(0,0,0,0.32); text-align: center;
+        }
+        .sr-badge { width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 23px;
+            background: rgba(37,211,102,0.12); border: 1.5px solid rgba(37,211,102,0.5); color: #128C7E; }
+        .sr-label { font-size: 12.5px; font-weight: 800; color: #128C7E; letter-spacing: .3px; }
+        .sr-hairline { width: 58px; height: 2px; border-radius: 2px; margin: 8px auto 12px;
+            background: linear-gradient(90deg, rgba(37,211,102,0), #25D366, rgba(37,211,102,0)); }
+        .sr-text { font-size: 14.5px; line-height: 1.9; }
+        .sr-text .sr-lead { font-weight: 800; color: var(--text-main); }
+        .sr-text .sr-rest { font-weight: 500; color: var(--text-muted); }
+        .sr-actions { display: flex; direction: rtl; gap: 8px; align-items: stretch; margin-top: 16px; }
+        .sr-actions > button { flex: 1 1 0; min-width: 0; white-space: nowrap; padding: 12px 6px;
+            border-radius: 10px; font-size: 13.5px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .sr-actions > button .sr-btn-ico { font-size: 18px; flex: 0 0 auto; }
+        body.dark-mode .sr-badge { background: rgba(37,211,102,0.16); border-color: rgba(37,211,102,0.55); color: #4ADE80; }
+        body.dark-mode .sr-label { color: #4ADE80; }
+
         /* ═══ [موسم الفاينل: الحصّاد] عنصر متحرّك جوّه البانر — الثيم زي ما هو ═══ */
         .sb-reaper {
             position: absolute; left: 18px; bottom: 0; height: 120px; z-index: 1;
@@ -5009,6 +5034,14 @@ html, body {
         let startReminderCfg = null;       // { text, url, label } من مستند --metadata--
         let startReminderShown = false;
         function _safeHttpUrl(u) { u = String(u || '').trim(); return /^https?:\/\/\S+$/i.test(u) ? u : ''; }
+        // [SR-2] أول جملة بولد والباقي رمادي، و«تنبيه:» اللي في أول النص بقت عنوان فوق بدل سطر لوحده في وسط الكلام
+        function _srTextParts(raw) {
+            let t = String(raw || '').replace(/\r/g, ' ').trim();
+            t = t.replace(/^تنبيه\s*[:：]?\s*/, '').replace(/\s+/g, ' ').trim();
+            const m = t.match(/^([^.؟!]+[.؟!])\s*([\s\S]+)$/);
+            if (m) return { lead: m[1].trim(), rest: m[2].trim() };
+            return { lead: t, rest: '' };
+        }
         function onStartExamClick() {
             const c = startReminderCfg;
             const url = c ? _safeHttpUrl(c.url) : '';
@@ -5020,14 +5053,17 @@ html, body {
             const ov = document.createElement('div');
             ov.id = 'start-reminder-overlay';
             ov.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; padding:18px;';
+            const parts = _srTextParts(text);
             ov.innerHTML = `
-                <div style="background:var(--card-bg); color:var(--text-main); border-radius:16px; padding:20px 18px; width:100%; max-width:380px; position:relative; box-shadow:0 12px 40px rgba(0,0,0,0.35); text-align:center;">
+                <div class="sr-card">
                     <button type="button" id="sr-x-btn" aria-label="إغلاق" style="position:absolute; top:8px; left:8px; width:34px; height:34px; border:none; border-radius:50%; background:transparent; color:var(--text-muted); font-size:20px; line-height:1; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
-                    <div style="font-size:34px; margin-bottom:6px;">📢</div>
-                    ${text ? `<div style="font-size:14.5px; line-height:1.9; white-space:pre-wrap; word-break:break-word; margin-bottom:16px;">${esc(text)}</div>` : ''}
-                    <div style="display:flex; gap:10px; align-items:stretch;">
-                        ${url ? `<button type="button" id="sr-link-btn" class="btn-launch" style="flex:1; width:auto; margin:0; padding:12px 8px; display:flex; align-items:center; justify-content:center; gap:8px; ${isWa ? 'background:linear-gradient(135deg,#25D366,#128C7E); color:#fff;' : ''}"><i class="${isWa ? 'fa-brands fa-whatsapp' : 'fa-solid fa-arrow-up-right-from-square'}" style="font-size:${isWa ? '22px' : '16px'};"></i> <span>${esc(c.label || 'الجروب')}</span></button>` : ''}
-                        <button type="button" id="sr-go-btn" style="flex:1; padding:12px 8px; border-radius:10px; border:1.5px solid var(--border); background:transparent; color:var(--text-main); font-size:14px; font-weight:700; cursor:pointer;">${url ? 'لا، أنا منضم' : 'ابدأ الامتحان'}</button>
+                    <div class="sr-badge"><i class="fa-solid fa-bullhorn"></i></div>
+                    <div class="sr-label">تنبيه</div>
+                    <div class="sr-hairline"></div>
+                    ${text ? `<div class="sr-text">${parts.lead ? `<span class="sr-lead">${esc(parts.lead)}</span>` : ''}${parts.rest ? ` <span class="sr-rest">${esc(parts.rest)}</span>` : ''}</div>` : ''}
+                    <div class="sr-actions">
+                        ${url ? `<button type="button" id="sr-link-btn" class="btn-launch" style="margin:0; width:auto; ${isWa ? 'background:linear-gradient(135deg,#25D366,#128C7E); color:#fff;' : ''}"><i class="${isWa ? 'fa-brands fa-whatsapp sr-btn-ico' : 'fa-solid fa-arrow-up-right-from-square sr-btn-ico'}"></i><span>${esc(c.label || 'الجروب')}</span></button>` : ''}
+                        <button type="button" id="sr-go-btn" style="border:1.5px solid var(--border); background:transparent; color:var(--text-main); cursor:pointer;">${url ? 'لا، أنا منضم' : 'ابدأ الامتحان'}</button>
                     </div>
                 </div>`;
             document.body.appendChild(ov);
