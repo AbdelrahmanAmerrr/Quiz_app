@@ -8035,10 +8035,13 @@ html, body {
                 cap.appendChild(d);
             }
             const u = _vbControlUsage(src, nm);
+            // [وسم] لو التعليق بيقول للطالب يكتب في المربع، يبقى المربع إدخال حتى لو الكود مبيقراهوش
+            const _typeable = /^(اكتب|املا|اكتب هنا)/.test(desc || '');
+            const _both = u.read || (kind === 'textbox' && _typeable);
             if (u.write) {
                 const tag = document.createElement('em');
-                tag.className = 'vb-ctl-tag' + (u.read ? ' both' : '');
-                tag.textContent = u.read ? 'إدخال وناتج' : 'ناتج';
+                tag.className = 'vb-ctl-tag' + (_both ? ' both' : '');
+                tag.textContent = _both ? 'إدخال وناتج' : 'ناتج';
                 cap.appendChild(tag);
             }
             return cap;
@@ -8195,6 +8198,7 @@ html, body {
                         btn.disabled = (c.Enabled === false);
                         btn.style.display = (c.Visible === false) ? 'none' : '';
                     });
+                    cell.appendChild(cap);
                     cell.appendChild(btn);
                 }
                 body.appendChild(cell);
