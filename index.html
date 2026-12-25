@@ -524,6 +524,9 @@ html, body {
             font-family: ui-monospace, Menlo, Consolas, monospace; color: #111;
         }
         .vb-titlebar .vb-dot { width: 8px; height: 8px; border-radius: 99px; background: #E5E7EB; margin-left: auto; }
+        .code-req { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--border); border-right: 3px solid var(--primary); border-radius: 8px; background: var(--card-bg); padding: 8px 10px; }
+        .code-req-t { font-size: 11px; font-weight: 800; color: var(--primary); white-space: nowrap; padding-top: 3px; }
+        .code-req-b { font-size: 12.5px; line-height: 1.85; color: var(--text-main); direction: rtl; text-align: right; white-space: pre-wrap; word-break: break-word; }
         .vb-ide .CodeMirror-hscrollbar { height: 6px !important; }
         .vb-ide .CodeMirror-hscrollbar > div { height: 4px !important; border-radius: 3px; background: #C7CBD1 !important; }
         .vb-ide .CodeMirror-vscrollbar { width: 10px !important; }
@@ -3056,7 +3059,7 @@ html, body {
                         <div class="admin-form-group" id="form-q-expected-wrap" style="display:none;">
                             <label style="font-size:12px; font-weight:800; display:block; margin-bottom:6px;">الناتج المتوقع (اختياري)</label>
                             <textarea id="form-q-expected" dir="ltr" rows="3" spellcheck="false" style="width:100%; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;" placeholder="1&#10;2&#10;3&#10;4&#10;5"></textarea>
-                            <small style="font-size:11.5px; color:var(--text-muted);">لو كتبته، المنصة هتشغّل كود الطالب وتقارن ناتجه بيه وتقول مطابق ولا مختلف. سيبها فاضية لو عايز التقييم الذاتي بس.</small>
+                            <small style="font-size:11.5px; color:var(--text-muted);">لو كتبت ناتج حرفي، المنصة هتشغّل كود الطالب وتقارن ناتجه بيه. ولو كتبت وصف عربي (جملة)، هيظهر للطالب في خانة «المطلوب» فوق المحرر ومش هيتقارن بيه ناتج. سيبها فاضية لو مش محتاج.</small>
                         </div>
                         <div class="admin-form-group"><input type="text" id="form-q-opt1" placeholder="الخيار الأول..."></div>
                         <div class="admin-form-group"><input type="text" id="form-q-opt2" placeholder="الخيار الثاني..."></div>
@@ -9426,6 +9429,23 @@ html, body {
             el.classList.toggle('code-remaining-low', left <= 200);
         }
 
+        // النص المتوقع ممكن يكون ناتج حرفي (بنقارن بيه) أو وصف عربي للمطلوب (بنعرضه كـ«المطلوب» ومش بنقارن)
+        function _looksProse(t) {
+            const s = String(t || '').trim();
+            if (!s) return false;
+            if (!/[\u0600-\u06FF]/.test(s)) return false;   // مش عربي = ناتج حرفي
+            const lines = s.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+            if (lines.length > 1) return false;               // أكتر من سطر = ناتج حرفي
+            if (/[«»…]/.test(s)) return true;
+            if (/[.؟]\s*$/.test(s)) return true;
+            if (s.split(/\s+/).length > 6) return true;
+            return false;
+        }
+        function _codeRequirement(q) {
+            const t = String((q && q.expectedOutput) || '').trim();
+            return _looksProse(t) ? t : '';
+        }
+
         function _mountCodeAnswer(q, box) {
             box.innerHTML = '';
             const wrap = document.createElement('div');
@@ -9560,6 +9580,14 @@ html, body {
             skip.type = 'button'; skip.id = 'code-skip'; skip.className = 'code-skip'; skip.textContent = 'تخطي السؤال';
 
             wrap.appendChild(titlebar);
+            // [مطلوب] وصف عربي للمطلوب — بيتعرض للطالب، ومش بيتقارن بيه ناتج
+            const _reqText = _codeRequirement(q);
+            if (_reqText) {
+                const reqBox = document.createElement('div');
+                reqBox.className = 'code-req';
+                reqBox.innerHTML = '<span class="code-req-t">المطلوب</span><span class="code-req-b">' + esc(_reqText) + '</span>';
+                wrap.appendChild(reqBox);
+            }
             const _formPanel = _vbBuildFormPanel(q && q.answer ? q.answer : '', q);
             if (_formPanel) wrap.appendChild(_formPanel);
             wrap.appendChild(ta);
@@ -9836,7 +9864,8 @@ html, body {
             const _iq = _vbInputQueues();
             const _inputs = _iq.flat;
             const run = _vbRun(code, { form: _vbForm, inputs: _inputs, inputQueues: _iq.queues, entry: null });
-            const expected = String((q && q.expectedOutput) || '').trim();
+            const _rawExpected = String((q && q.expectedOutput) || '').trim();
+            const expected = _looksProse(_rawExpected) ? '' : _rawExpected;   // الوصف العربي مش ناتج نقارن بيه
             const hasExpected = !!expected;
             // مفيش حكم ولا درجة: بنشرح بس إيه اللي حصل وليه
             const analysis = _vbAnalyze(code, run, expected, { form: _vbForm, inputs: _inputs, inputQueues: _iq.queues });
