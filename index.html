@@ -405,6 +405,17 @@ html, body {
         }
         .code-area-wrap .code-area::selection { background: rgba(37,99,235,.25); }
         .code-area-wrap .code-area:focus { outline: none; }
+        /* [إكمال] قايمة اقتراحات فوق مربع الكود */
+        .vb-ac {
+            position: fixed; z-index: 9999; min-width: 180px; max-width: 280px;
+            background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,.16); overflow: hidden; direction: ltr;
+        }
+        .vb-ac-item { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; cursor: pointer; }
+        .vb-ac-item:hover, .vb-ac-item.on { background: var(--primary-light); }
+        .vb-ac-w { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; font-weight: 800; color: #0F1A2C; white-space: nowrap; }
+        .vb-ac-d { font-family: 'DM Sans', sans-serif; font-size: 11.5px; color: var(--text-muted); direction: rtl; }
+
 
         .code-hint { font-size: 11.5px; color: var(--text-muted); text-align: center; line-height: 1.7; }
         .code-submit {
@@ -6092,6 +6103,7 @@ html, body {
             box.innerHTML = "";
             box.classList.toggle('code-arena', _isCodeQuestion(activeQ));   // [كود] العرض كله لسؤال الكود
             _codeEditor = null;   // [كود] أي محرر من السؤال اللي فات اتشال مع الـDOM
+            try { _acClose(); } catch (e) {}
             if (typeof _codeWrapCleanup === 'function') { try { _codeWrapCleanup(); } catch (e) {} _codeWrapCleanup = null; }
             box.classList.remove('arena-timed-out');
             document.querySelectorAll('.arena-timed-out-note').forEach(n => n.remove());
@@ -8846,6 +8858,89 @@ html, body {
             return out;
         }
 
+        // [إكمال] اقتراحات الكلمات على الـtextarea — بوب أب عند المؤشر
+        let _acEl = null, _acList = [], _acStart = 0, _acTimer = null, _acIdx = -1, _acSuppress = 0;
+        function _acClose() {
+            if (_acEl && _acEl.parentNode) _acEl.parentNode.removeChild(_acEl);
+            _acEl = null; _acList = []; _acIdx = -1;
+        }
+        function _acWord(ta) {
+            const pos = ta.selectionStart || 0;
+            let start = pos;
+            while (start > 0 && /[A-Za-z_.]/.test(ta.value[start - 1])) start--;
+            return { word: ta.value.slice(start, pos), start: start, pos: pos };
+        }
+        function _acCaretPoint(ta, offset) {
+            const cs = getComputedStyle(ta);
+            const mirror = document.createElement('div');
+            mirror.style.position = 'absolute'; mirror.style.left = '-9999px'; mirror.style.top = '0';
+            mirror.style.visibility = 'hidden'; mirror.style.whiteSpace = 'pre'; mirror.style.boxSizing = 'border-box';
+            mirror.style.fontFamily = cs.fontFamily; mirror.style.fontSize = cs.fontSize; mirror.style.fontWeight = cs.fontWeight;
+            mirror.style.lineHeight = cs.lineHeight; mirror.style.letterSpacing = cs.letterSpacing;
+            mirror.style.tabSize = cs.tabSize; mirror.style.padding = cs.padding; mirror.style.border = '0';
+            mirror.style.width = ta.clientWidth + 'px'; mirror.style.direction = 'ltr';
+            mirror.textContent = ta.value.slice(0, offset);
+            const mark = document.createElement('span'); mark.textContent = '\u200b';
+            mirror.appendChild(mark);
+            document.body.appendChild(mirror);
+            const x = mark.offsetLeft, y = mark.offsetTop;
+            document.body.removeChild(mirror);
+            const r = ta.getBoundingClientRect();
+            return { x: r.left + x - ta.scrollLeft, y: r.top + y - ta.scrollTop, lineH: parseFloat(cs.lineHeight) || 22 };
+        }
+        function _acRender(ta) {
+            if (!_acList.length) { _acClose(); return; }
+            if (!_acEl) {
+                _acEl = document.createElement('div');
+                _acEl.className = 'vb-ac';
+                _acEl.setAttribute('role', 'listbox');
+                document.body.appendChild(_acEl);
+            }
+            _acEl.innerHTML = _acList.map((it, i) =>
+                '<div class="vb-ac-item' + (i === _acIdx ? ' on' : '') + '" data-i="' + i + '">' +
+                    '<span class="vb-ac-w">' + it.t + '</span><span class="vb-ac-d">' + it.d + '</span>' +
+                '</div>').join('');
+            // الموضع: عند المؤشر، وجوه الشاشة
+            const pt = _acCaretPoint(ta, _acStart);
+            const w = _acEl.offsetWidth, h = _acEl.offsetHeight;
+            let left = Math.min(Math.max(8, pt.x), window.innerWidth - w - 8);
+            let top = pt.y + pt.lineH + 4;
+            if (top + h > window.innerHeight - 8) top = Math.max(8, pt.y - h - 4);   // مفيش مكان تحت → فوق
+            _acEl.style.left = Math.round(left) + 'px';
+            _acEl.style.top = Math.round(top) + 'px';
+            _acEl.querySelectorAll('.vb-ac-item').forEach(row => {
+                row.addEventListener('mousedown', (ev) => { ev.preventDefault(); });
+                row.addEventListener('click', () => { _acPick(ta, _acList[Number(row.dataset.i)]); });
+            });
+        }
+        function _acPick(ta, item) {
+            if (!item) return;
+            const pos = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+            ta.focus();
+            try { ta.setRangeText(item.t, _acStart, pos, 'end'); }
+            catch (e) { return; }
+            _acSuppress = Date.now() + 700;
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            _acClose();
+        }
+        function _acMaybe(ta) {
+            if (!ta || _codeComposing) return;
+            if (Date.now() < _acSuppress) return;   // لسه مختارش عنصر — ما نفتحش تاني
+            const { word, start, pos } = _acWord(ta);
+            if (word.length < 2) { _acClose(); return; }
+            if (pos !== (ta.selectionEnd == null ? pos : ta.selectionEnd)) { _acClose(); return; }
+            const lw = word.toLowerCase();
+            let list = VB_ITEMS.filter(it => it.t.toLowerCase().indexOf(lw) === 0);
+            if (list.length < 4) {
+                const extra = VB_ITEMS.filter(it => list.indexOf(it) < 0 && it.t.toLowerCase().indexOf(lw) > 0);
+                list = list.concat(extra);
+            }
+            list = list.slice(0, 6);
+            if (!list.length) { _acClose(); return; }
+            _acList = list; _acStart = start; _acIdx = -1;
+            _acRender(ta);
+        }
+
         // [تنسيق] تصحيح حالة الكلمات المحجوزة بعد الكتابة (dim → Dim، console.writeline → Console.WriteLine)
         const _VB_CASE_MAP = (() => {
             const m = {};
@@ -9246,7 +9341,22 @@ html, body {
                 clearTimeout(_caseTimer);
                 _caseTimer = setTimeout(tryFix, 120);
             });
-            ta.addEventListener('blur', () => { clearTimeout(_caseTimer); try { _vbFixCaseTA(ta, false); } catch (e) {} });
+            ta.addEventListener('blur', () => { clearTimeout(_caseTimer); try { _vbFixCaseTA(ta, false); } catch (e) {} setTimeout(_acClose, 150); });
+            // [إكمال] الليستة بعد ما الكتابة تخلص، والفلترة جوه rAF
+            ta.addEventListener('input', () => {
+                if (_codeComposing) { _acClose(); return; }
+                clearTimeout(_acTimer);
+                _acTimer = setTimeout(() => { requestAnimationFrame(() => { try { _acMaybe(ta); } catch (e) {} }); }, 130);
+            });
+            ta.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape') { _acClose(); return; }
+                if (ev.key === ' ') { _acClose(); return; }
+                if (!_acList.length) return;
+                if (ev.key === 'ArrowDown') { ev.preventDefault(); _acIdx = Math.min(_acList.length - 1, _acIdx + 1); _acRender(ta); }
+                else if (ev.key === 'ArrowUp') { ev.preventDefault(); _acIdx = Math.max(0, _acIdx - 1); _acRender(ta); }
+                else if (ev.key === 'Enter' && _acIdx >= 0) { ev.preventDefault(); _acPick(ta, _acList[_acIdx]); }
+            });
+            ta.addEventListener('scroll', _acClose, { passive: true });
             ['keyup', 'keydown', 'click', 'select', 'input', 'focus'].forEach(evName => ta.addEventListener(evName, _codeUpdateStatus));
 
             _codeUpdateStatus();
