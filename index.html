@@ -8246,7 +8246,7 @@ html, body {
                 const st = _vbDefaultControls();
                 const queues = (iq && iq.queues) ? iq.queues : {};
                 const flat = (iq && iq.flat) ? iq.flat : [];
-                _vbRun(String((q && q.answer) || ''), { form: st, inputs: flat, inputQueues: queues });
+                if (iq) _vbRun(String((q && q.answer) || ''), { form: st, inputs: flat, inputQueues: queues });
                 const el = _vbBuildFormPanel(String((q && q.answer) || ''), q, { state: st, noGlobal: true });
                 if (el) { el.style.pointerEvents = 'none'; el.classList.add('vb-form-static'); }
                 return el;
@@ -10148,9 +10148,14 @@ html, body {
                     <div>
                         <div class="code-block-label">الإجابة النموذجية</div>
                         <pre class="code-block">${_vbHighlight(q.answer)}</pre>
+                        <div class="code-model-form" data-model-form="1"></div>
                     </div>
                 </div>
                 ${(logData && String(logData.output || '').trim()) ? `<div class="code-block-label">الناتج</div><pre class="code-run-pre">${esc(logData.output)}</pre>` : ''}`;
+            try {
+                const host = div.querySelector('[data-model-form]');
+                if (host) { const el = _vbModelFormEl(q, null); if (el) host.appendChild(el); }
+            } catch (e) {}
             return div;
         }
 
