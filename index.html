@@ -372,7 +372,7 @@ html, body {
         .code-wrap { display: flex; flex-direction: column; gap: 8px; }
         .code-area {
             width: 100%; min-height: 190px; max-height: 46vh; resize: vertical;
-            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.65;
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--code-fs, 13.5px); line-height: 1.65;
             direction: ltr; text-align: left; tab-size: 4; padding: 12px; box-sizing: border-box;
             border: 1.5px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--text-main);
             white-space: pre; overflow: auto;
@@ -384,11 +384,39 @@ html, body {
             background: var(--primary); color: var(--on-primary); font-weight: 800; font-size: 15px; font-family: inherit;
         }
         .code-submit:disabled { opacity: .6; cursor: default; }
+        /* [كود] شريط الرموز + عدّاد الحروف + تكبير الخط + التخطي */
+        .code-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 2px 0 8px; }
+        .code-sym {
+            min-width: 40px; height: 38px; padding: 0 10px; border-radius: 9px; cursor: pointer;
+            border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text-main);
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .code-sym:active { transform: scale(.95); background: var(--primary-light); }
+        .code-sym-wide { min-width: 58px; font-family: inherit; font-size: 12.5px; }
+        .code-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 2px 0; }
+        .code-remaining { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+        .code-remaining-low { color: var(--danger); }
+        .code-fontbox { display: inline-flex; gap: 6px; }
+        .code-font {
+            width: 34px; height: 30px; border-radius: 8px; cursor: pointer;
+            border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text-main);
+            font-family: inherit; font-size: 12px; font-weight: 800;
+        }
+        .code-font:active { transform: scale(.95); background: var(--primary-light); }
+        .code-skip {
+            width: 100%; margin-top: 8px; padding: 11px; border-radius: 10px; cursor: pointer;
+            border: 1.5px dashed var(--border); background: transparent; color: var(--text-muted);
+            font-family: inherit; font-size: 13.5px; font-weight: 700;
+        }
+        .code-skip:active { background: var(--primary-light); }
+        .circular-timer.timer-off { opacity: .38; }
+        .circular-timer.timer-off .progress-circle { display: none; }
         /* الحارس العام * { max-width:100vw !important } بيلغي أي سقف — بنستثني المحرر صراحةً */
         .CodeMirror {
             max-width: 100% !important; width: 100% !important; height: auto !important; min-height: 190px;
             border: 1.5px solid var(--border); border-radius: 10px;
-            font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 13.5px !important;
+            font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: var(--code-fs, 13.5px) !important;
             line-height: 1.65 !important; direction: ltr; text-align: left;
         }
         .CodeMirror-scroll { max-height: 46vh !important; min-height: 190px; }
@@ -5860,18 +5888,32 @@ html, body {
                 renderFrozenAnsweredQuestionUI(dynamicLog, activeQ, box);
             } else {
                 hasAnsweredCurrent = false;
-                if (!isResumedFirstLoad) { timeRemaining = currentQuestionSeconds; }
-                // ✅ [UX-NEW] تسجيل وقت بداية السؤال — لحساب متوسط زمن الحل لاحقاً
-                questionStartTime = Date.now();
-                updateCircularTimerUI();
-                
-                timerInterval = setInterval(() => {
-                    timeRemaining--;
+                const _timerBox = document.querySelector('.circular-timer');
+                if (_isCodeQuestion(activeQ)) {
+                    // [كود] سؤال الكود من غير مؤقت — المؤقت بيتخفي هنا وبيرجع في الأسئلة اللي بعده
+                    clearInterval(timerInterval);
+                    timeRemaining = 0;
+                    questionStartTime = Date.now();
+                    if (_timerBox) { _timerBox.classList.add('timer-off'); _timerBox.classList.remove('timer-urgent'); }
+                    const _tSec = document.getElementById('timer-sec');
+                    if (_tSec) _tSec.innerText = '—';
+                    const _tFill = document.getElementById('arena-circle-fill');
+                    if (_tFill) _tFill.style.strokeDashoffset = 126;
+                } else {
+                    if (_timerBox) _timerBox.classList.remove('timer-off');
+                    if (!isResumedFirstLoad) { timeRemaining = currentQuestionSeconds; }
+                    // ✅ [UX-NEW] تسجيل وقت بداية السؤال — لحساب متوسط زمن الحل لاحقاً
+                    questionStartTime = Date.now();
                     updateCircularTimerUI();
-                    // ✅ [UX-NEW] تنبيه بصري وصوتي خفيف في آخر 5 ثوانٍ
-                    if (timeRemaining <= 5 && timeRemaining > 0) playSound('tick');
-                    if (timeRemaining <= 0) { handleSelection(null, null, activeQ); }
-                }, 1000);
+
+                    timerInterval = setInterval(() => {
+                        timeRemaining--;
+                        updateCircularTimerUI();
+                        // ✅ [UX-NEW] تنبيه بصري وصوتي خفيف في آخر 5 ثوانٍ
+                        if (timeRemaining <= 5 && timeRemaining > 0) playSound('tick');
+                        if (timeRemaining <= 0) { handleSelection(null, null, activeQ); }
+                    }, 1000);
+                }
 
                 // ✅ [رقمي] سؤال إجابة رقمية: خانة رقم + آلة حاسبة بدل الاختيارات الأربعة
                 if (_isNumericQuestion(activeQ)) {
@@ -5902,7 +5944,9 @@ html, body {
             if (_missed) {
                 const note = document.createElement('div');
                 note.className = 'arena-timed-out-note';
-                note.innerHTML = '<i class="fa-regular fa-clock"></i> فاتك وقت السؤال — الإجابة الصحيحة والشرح تحت';
+                note.innerHTML = logData.skipped
+                    ? '<i class="fa-solid fa-forward"></i> اتخطيت السؤال — الإجابة النموذجية والشرح تحت'
+                    : '<i class="fa-regular fa-clock"></i> فاتك وقت السؤال — الإجابة الصحيحة والشرح تحت';
                 box.parentNode.insertBefore(note, box);
             }
             if (_isNumericQuestion(questionObj)) {
@@ -6489,7 +6533,7 @@ html, body {
                 const _cq = currentQuestions[i] || {};
                 const _isCode = _isCodeQuestion(_cq) || log.isCode === true;
                 const _statusText = _isCode
-                    ? (log.isCorrect ? '✅ قيّمت نفسك: صح' : '❌ قيّمت نفسك: غلط')
+                    ? (log.skipped ? '⏭️ متخطى' : (log.isCorrect ? '✅ قيّمت نفسك: صح' : '❌ قيّمت نفسك: غلط'))
                     : (log.isCorrect ? '✅ صحيح' : (log.chosen ? '❌ خطأ' : '⏱️ متروك'));
                 const _answerBlock = _isCode
                     ? `<div class="code-block-label">كودك</div>
@@ -7217,26 +7261,137 @@ html, body {
             cm.replaceRange('', CodeMirror.Pos(cur.line, 0), CodeMirror.Pos(cur.line, Math.min(ind, 4)), '+vbOutdent');
         }
 
+        // [كود] أدوات المحرر: رموز + Tab + تكبير الخط + عدّاد الحروف + تخطي + حفظ مسودة
+        const CODE_SYMBOLS = ['"', '(', ')', '=', '<', '>', '+', '&', ':'];
+        const CODE_FONT_KEY = 'aq_code_font';
+        const CODE_FONT_MIN = 12, CODE_FONT_MAX = 22, CODE_FONT_DEF = 13.5;
+        function _codeFontSize() {
+            const v = parseFloat(localStorage.getItem(CODE_FONT_KEY) || '');
+            return (isFinite(v) && v >= CODE_FONT_MIN && v <= CODE_FONT_MAX) ? v : CODE_FONT_DEF;
+        }
+        function _codeApplyFont(wrap, size, cm) {
+            if (wrap) wrap.style.setProperty('--code-fs', size + 'px');
+            if (cm) { try { cm.refresh(); } catch (e) {} }
+        }
+        function _codeDraftKey(q) {
+            const scope = (typeof activeQuizData !== 'undefined' && activeQuizData && activeQuizData.uid)
+                ? ('quiz_' + activeQuizData.uid) : String(activeCategory || 'exam');
+            return 'aq_code_draft_' + scope + '_' + ((q && q.id) || qIndex);
+        }
+        function _codeSaveDraft(q, val) { try { localStorage.setItem(_codeDraftKey(q), _codeTruncate(val)); } catch (e) {} }
+        function _codeClearDraft(q) { try { localStorage.removeItem(_codeDraftKey(q)); } catch (e) {} }
+        function _codeCurrentValue() {
+            if (_codeEditor) { try { return _codeEditor.getValue(); } catch (e) {} }
+            const ta = document.getElementById('code-answer-input');
+            return ta ? ta.value : '';
+        }
+        function _codeInsert(text) {
+            if (_codeEditor) { try { _codeEditor.replaceSelection(text); _codeEditor.focus(); } catch (e) {} return; }
+            const ta = document.getElementById('code-answer-input');
+            if (!ta) return;
+            const st = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+            const en = ta.selectionEnd == null ? st : ta.selectionEnd;
+            ta.value = ta.value.slice(0, st) + text + ta.value.slice(en);
+            ta.selectionStart = ta.selectionEnd = st + text.length;
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            ta.focus();
+        }
+        function _codeUpdateCounter() {
+            const el = document.getElementById('code-remaining');
+            if (!el) return;
+            const left = Math.max(0, CODE_MAX_CHARS - String(_codeCurrentValue()).length);
+            el.textContent = left + ' حرف متبقي';
+            el.classList.toggle('code-remaining-low', left <= 200);
+        }
+
         function _mountCodeAnswer(q, box) {
             box.innerHTML = '';
             const wrap = document.createElement('div');
             wrap.className = 'code-wrap';
-            wrap.innerHTML = `
-                <div class="code-hint">اكتب الكود كامل (لحد ${CODE_MAX_CHARS} حرف). السؤال ده مش داخل في النقاط — بعد ما تبعت هتشوف الإجابة النموذجية وتقيّم نفسك.</div>
-                <textarea id="code-answer-input" class="code-area" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="${CODE_MAX_CHARS}" placeholder="Dim x As Integer"></textarea>
-                <button type="button" id="code-submit" class="code-submit">تأكيد الكود</button>`;
+            wrap.style.setProperty('--code-fs', _codeFontSize() + 'px');
+
+            const hint = document.createElement('div');
+            hint.className = 'code-hint';
+            hint.textContent = 'اكتب الكود كامل (لحد ' + CODE_MAX_CHARS + ' حرف). السؤال ده مش داخل في النقاط — بعد ما تبعت هتشوف الإجابة النموذجية وتقيّم نفسك.';
+
+            // شريط الرموز + Tab
+            const tools = document.createElement('div');
+            tools.className = 'code-tools';
+            tools.dir = 'ltr';   // الرموز بتقرأ من الشمال لليمين
+            CODE_SYMBOLS.forEach(sym => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'code-sym'; b.textContent = sym;
+                b.setAttribute('aria-label', 'إدراج ' + sym);
+                b.onclick = () => _codeInsert(sym);
+                tools.appendChild(b);
+            });
+            const tabBtn = document.createElement('button');
+            tabBtn.type = 'button'; tabBtn.className = 'code-sym code-sym-wide'; tabBtn.textContent = 'Tab';
+            tabBtn.onclick = () => _codeInsert('    ');
+            tools.appendChild(tabBtn);
+
+            // المحرر — textarea بتتحول CodeMirror لو المكتبة حمّلت
+            const ta = document.createElement('textarea');
+            ta.id = 'code-answer-input'; ta.className = 'code-area'; ta.dir = 'ltr';
+            ta.spellcheck = false; ta.autocapitalize = 'off'; ta.autocomplete = 'off';
+            ta.maxLength = CODE_MAX_CHARS; ta.placeholder = 'Dim x As Integer';
+            let draft = '';
+            try { draft = localStorage.getItem(_codeDraftKey(q)) || ''; } catch (e) {}
+            if (draft) ta.value = _codeTruncate(draft);
+
+            // تحت المحرر: عدّاد الحروف + تكبير/تصغير الخط
+            const foot = document.createElement('div');
+            foot.className = 'code-foot';
+            const counter = document.createElement('span');
+            counter.id = 'code-remaining'; counter.className = 'code-remaining';
+            const fontBox = document.createElement('span');
+            fontBox.className = 'code-fontbox';
+            const dec = document.createElement('button');
+            dec.type = 'button'; dec.className = 'code-font'; dec.textContent = 'A−';
+            dec.setAttribute('aria-label', 'تصغير الخط');
+            const inc = document.createElement('button');
+            inc.type = 'button'; inc.className = 'code-font'; inc.textContent = 'A+';
+            inc.setAttribute('aria-label', 'تكبير الخط');
+            dec.onclick = () => {
+                const next = Math.max(CODE_FONT_MIN, _codeFontSize() - 1);
+                try { localStorage.setItem(CODE_FONT_KEY, String(next)); } catch (e) {}
+                _codeApplyFont(wrap, next, _codeEditor);
+            };
+            inc.onclick = () => {
+                const next = Math.min(CODE_FONT_MAX, _codeFontSize() + 1);
+                try { localStorage.setItem(CODE_FONT_KEY, String(next)); } catch (e) {}
+                _codeApplyFont(wrap, next, _codeEditor);
+            };
+            fontBox.appendChild(dec); fontBox.appendChild(inc);
+            foot.appendChild(counter); foot.appendChild(fontBox);
+
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.id = 'code-submit'; btn.className = 'code-submit'; btn.textContent = 'تأكيد الكود';
+
+            const skip = document.createElement('button');
+            skip.type = 'button'; skip.id = 'code-skip'; skip.className = 'code-skip'; skip.textContent = 'تخطي السؤال';
+
+            wrap.appendChild(hint);
+            wrap.appendChild(tools);
+            wrap.appendChild(ta);
+            wrap.appendChild(foot);
+            wrap.appendChild(btn);
+            wrap.appendChild(skip);
             box.appendChild(wrap);
-            const ta  = document.getElementById('code-answer-input');
-            const btn = document.getElementById('code-submit');
+
+            const onVal = () => { _codeSaveDraft(q, _codeCurrentValue()); _codeUpdateCounter(); };
             const mountEditor = () => {
-                if (!window.CodeMirror || !ta || !ta.parentNode || _codeEditor) return;
+                if (!window.CodeMirror || !ta.parentNode || _codeEditor) return;
                 try {
                     const cm = CodeMirror.fromTextArea(ta, {
                         mode: 'text/x-vb', lineNumbers: true, lineWrapping: true, direction: 'ltr',
                         indentUnit: 4, tabSize: 4, viewportMargin: 20
                     });
                     cm.setValue(_codeTruncate(ta.value || ''));
-                    cm.on('change', () => { if (cm.getValue().length > CODE_MAX_CHARS) cm.setValue(cm.getValue().slice(0, CODE_MAX_CHARS)); });
+                    cm.on('change', () => {
+                        if (cm.getValue().length > CODE_MAX_CHARS) cm.setValue(cm.getValue().slice(0, CODE_MAX_CHARS));
+                        onVal();
+                    });
                     cm.setOption('extraKeys', {
                         Tab: c => {
                             if (c.state.completionActive) { try { c.state.completionActive.pick(); } catch (e) {} return; }
@@ -7267,21 +7422,65 @@ html, body {
                     });
                     setTimeout(() => { try { cm.refresh(); } catch (e) {} }, 80);
                     _codeEditor = cm;
+                    _codeApplyFont(wrap, _codeFontSize(), cm);
+                    _codeUpdateCounter();
                 } catch (e) { _codeEditor = null; }   // fallback: textarea زي ما هي
             };
             if (window.CodeMirror) mountEditor();
             else _loadCodeMirror().then(ok => { if (ok) mountEditor(); });
+
+            ta.addEventListener('input', onVal);
             btn.onclick = () => _submitCodeAnswer(q);
+            skip.onclick = () => _skipCodeQuestion(q);
             ta.addEventListener('keydown', e => {
                 if (e.key === 'Tab' && !_codeEditor) {
                     e.preventDefault();
-                    const st = ta.selectionStart, en = ta.selectionEnd;
-                    ta.value = ta.value.slice(0, st) + '    ' + ta.value.slice(en);
-                    ta.selectionStart = ta.selectionEnd = st + 4;
+                    _codeInsert('    ');
                 }
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); _submitCodeAnswer(q); }
             });
+            _codeUpdateCounter();
             setTimeout(() => { if (!_codeEditor && ta) { try { ta.focus({ preventScroll: true }); } catch (e) {} } }, 150);
+        }
+
+        // [كود] تخطي السؤال: من غير تقييم، ومش غلط، ومن غير أي إحصائية
+        function _skipCodeQuestion(q) {
+            if (hasAnsweredCurrent) return;
+            hasAnsweredCurrent = true;
+            clearInterval(timerInterval);
+            _codeClearDraft(q);
+            const box = document.getElementById('arena-options-box');
+            userQuizAnswersLog[qIndex] = {
+                question: q.question,
+                chosen: '',
+                correctAnswer: String(q.answer == null ? '' : q.answer).trim(),
+                isCorrect: false,
+                skipped: true,
+                isCode: true,
+                explanation: q.explanation,
+                timeSpentSec: null,
+                allowedSec: null
+            };
+            if (box) {
+                box.innerHTML = '';
+                const note = document.createElement('div');
+                note.className = 'arena-timed-out-note';
+                note.innerHTML = '<i class="fa-solid fa-forward"></i> اتخطيت السؤال — الإجابة النموذجية والشرح تحت';
+                box.parentNode.insertBefore(note, box);
+                box.appendChild(_buildCodeReviewBlock(q, { chosen: '', isCorrect: false, skipped: true }));
+            }
+            const expEl = document.getElementById('arena-explanation-text');
+            if (expEl) {
+                expEl.setAttribute('dir', _wtDir(q.explanation));
+                expEl.innerHTML = _wtExpHtml(q.explanation) || 'لا يوجد توضيح علمي مسجل.';
+            }
+            const expBox = document.getElementById('arena-explanation-box');
+            if (expBox) { expBox.style.display = 'block'; _fadeInEl(expBox); }
+            document.getElementById('arena-nav-buttons').style.display = 'flex';
+            document.getElementById('btn-prev-question').style.display = qIndex > 0 ? 'flex' : 'none';
+            updateNextButtonLabel();
+            updateQuestionsNavigationDotsUI();
+            autoSaveQuizProgress();
         }
 
         function _submitCodeAnswer(q) {
@@ -7293,6 +7492,7 @@ html, body {
 
         // بعد التأكيد: الإجابة النموذجية + تقييم الطالب لنفسه
         function _showCodeSelfGrade(q, code) {
+            _codeClearDraft(q);   // [كود] المسودة بتتمسح بعد التأكيد
             const box = document.getElementById('arena-options-box');
             const btn = document.getElementById('code-submit');
             if (btn) btn.disabled = true;
@@ -7321,7 +7521,7 @@ html, body {
             const ok   = !!(logData && logData.isCorrect === true);
             const div  = document.createElement('div');
             div.innerHTML = `
-                <div class="code-block-label">كودك · ${ok ? 'قيّمت نفسك صح' : 'قيّمت نفسك غلط'}</div>
+                <div class="code-block-label">${(logData && logData.skipped) ? 'اتخطيت السؤال' : ('كودك · ' + (ok ? 'قيّمت نفسك صح' : 'قيّمت نفسك غلط'))}</div>
                 <pre class="code-block">${code ? _vbHighlight(code) : '—'}</pre>
                 <div class="code-block-label">الإجابة النموذجية</div>
                 <pre class="code-block">${_vbHighlight(q.answer)}</pre>`;
