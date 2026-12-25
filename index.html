@@ -369,7 +369,8 @@ html, body {
         .numeric-frozen.bad .nf-value { color: var(--danger); }
 
         /* ═══ [كود] سؤال كتابة كود — المحرر وبلوكات العرض ═══ */
-        .code-wrap { display: flex; flex-direction: column; gap: 8px; }
+        .code-wrap { display: flex; flex-direction: column; gap: 8px; overscroll-behavior: contain; }
+        .code-wrap, .code-area, .CodeMirror, .CodeMirror-scroll { touch-action: pan-y; }
         .code-area {
             width: 100%; min-height: 190px; max-height: 46vh; resize: vertical;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--code-fs, 13.5px); line-height: 1.65;
@@ -384,20 +385,40 @@ html, body {
             background: var(--primary); color: var(--on-primary); font-weight: 800; font-size: 15px; font-family: inherit;
         }
         .code-submit:disabled { opacity: .6; cursor: default; }
-        /* [كود] شريط الرموز + عدّاد الحروف + تكبير الخط + التخطي */
+        /* [كود] شريط الأدوات: قوالب + رموز + تراجع/إعادة + أسهم + Tab
+           صف واحد بيتزحلق أفقيًا عشان يوفّر مساحة فوق الكيبورد، وزرار التشغيل والنسخ ثابتين على اليمين */
         .code-tools {
-            display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start;
+            display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; justify-content: flex-start; direction: rtl;
             margin: 0 0 8px; padding: 6px 0;
-            position: sticky; top: 0; z-index: 6;
+            position: sticky; top: var(--vv-top, 0px); z-index: 6;
             background: var(--card-bg); border-bottom: 1px solid var(--border);
+            touch-action: manipulation;
         }
+        .code-tools-scroll {
+            display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0;
+            overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+            scrollbar-width: none; padding: 2px 0; touch-action: pan-x;
+        }
+        .code-tools-scroll::-webkit-scrollbar { display: none; }
+        .code-sep { flex: 0 0 auto; width: 1px; height: 26px; background: var(--border); margin: 0 2px; }
+        @media (min-width: 620px) {
+            .code-tools { flex-wrap: wrap; }
+            .code-tools-scroll { flex-wrap: wrap; overflow: visible; }
+        }
+        .code-snip {
+            flex: 0 0 auto; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 9px; cursor: pointer;
+            border: 1.5px solid var(--primary); background: var(--primary-light); color: var(--text-main);
+            font-family: inherit; font-size: 12.5px; font-weight: 800; white-space: nowrap;
+            display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation;
+        }
+        .code-snip:active { transform: scale(.96); }
         .code-sym-action { min-width: 82px; font-family: inherit; font-size: 12px; }
         .code-sym {
-            position: relative;
-            min-width: 40px; height: 38px; padding: 0 10px; border-radius: 9px; cursor: pointer;
+            position: relative; flex: 0 0 auto;
+            min-width: 44px; height: 44px; padding: 0 10px; border-radius: 9px; cursor: pointer;
             border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text-main);
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 700;
-            display: inline-flex; align-items: center; justify-content: center;
+            display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation;
         }
         .code-sym:active { transform: scale(.95); background: var(--primary-light); }
         .code-sym-wide { min-width: 58px; font-family: inherit; font-size: 12.5px; }
@@ -448,7 +469,7 @@ html, body {
             font-size: 13px; line-height: 1.9; color: var(--text-main);
             background: var(--primary-light); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
         }
-        .code-sym-icon { min-width: 42px; font-size: 15px; }
+        .code-sym-icon { min-width: 44px; font-size: 15px; }
         .code-tip {
             position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
             background: #0F1A2C; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 8px;
@@ -488,6 +509,30 @@ html, body {
         }
         .vb-start { background: #16A34A !important; color: #fff !important; border-color: #15803D !important; }
         .vb-start:active { transform: scale(.97); }
+        /* [WinForms] لوحة الفورم + صناديق MsgBox */
+        .vb-form { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #F9FAFB; }
+        .vb-form-title { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            background: #E5E7EB; color: #111; font-size: 11.5px; font-weight: 800; padding: 6px 10px; }
+        .vb-form-note { font-weight: 600; color: #4B5563; font-size: 10.5px; }
+        .vb-form-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+        @media (max-width: 560px) { .vb-form-body { grid-template-columns: 1fr; } }
+        .vb-ctl { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+        .vb-ctl-cap { font-size: 10.5px; font-weight: 800; color: #4B5563; direction: ltr; text-align: left; }
+        .vb-ctl-input { height: 36px; border: 1px solid #D1D5DB; border-radius: 7px; background: #fff; color: #111;
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; padding: 0 8px; width: 100%; box-sizing: border-box; }
+        .vb-ctl-check { width: 20px; height: 20px; accent-color: var(--primary); }
+        .vb-ctl-checkbox, .vb-ctl-radiobutton { flex-direction: row; align-items: center; gap: 6px; }
+        .vb-ctl-label { font-size: 13px; font-weight: 700; color: #111; background: #fff; border: 1px dashed #D1D5DB; border-radius: 7px; padding: 4px 8px; min-height: 22px; }
+        .vb-ctl-btn { height: 40px; border-radius: 8px; border: 1.5px solid var(--primary); background: var(--primary); color: var(--on-primary);
+            font-family: inherit; font-weight: 800; font-size: 13px; cursor: pointer; touch-action: manipulation; }
+        .vb-ctl-btn:active { transform: scale(.97); }
+        .vb-inputbox-row { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 8px; border-top: 1px dashed #D1D5DB; padding-top: 8px; }
+        .vb-msgbox { margin: 8px 0; border: 1px solid #D1D5DB; border-radius: 8px; background: #fff; overflow: hidden; }
+        .vb-msgbox-title { background: #E5E7EB; color: #111; font-size: 11.5px; font-weight: 800; padding: 5px 10px; }
+        .vb-msgbox-body { color: #111; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.9;
+            padding: 10px 12px; white-space: pre-wrap; word-break: break-word; direction: rtl; text-align: right; }
+        .vb-console-line { color: #E5E7EB; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.8; white-space: pre-wrap; }
+        .vb-out-empty { color: #9CA3AF; }
         .vb-output { margin-top: 10px; border-radius: 10px; overflow: hidden; border: 1px solid #1F2937; }
         .vb-output-title {
             background: #111827; color: #9CA3AF; font-size: 11px; font-weight: 700;
@@ -7201,7 +7246,7 @@ html, body {
                     out.push({ t: 'id', v: line.slice(i, j) }); i = j; continue;
                 }
                 const two = line.substr(i, 2);
-                if (['<=', '>=', '<>'].indexOf(two) >= 0) { out.push({ t: 'op', v: two }); i += 2; continue; }
+                if (['<=', '>=', '<>', '+=', '-=', '*=', '/=', '&='].indexOf(two) >= 0) { out.push({ t: 'op', v: two }); i += 2; continue; }
                 if ('=<>+-*/\\&(),.'.indexOf(ch) >= 0) { out.push({ t: 'op', v: ch }); i++; continue; }
                 throw { msg: 'حرف مش مفهوم: ' + ch };
             }
@@ -7209,11 +7254,24 @@ html, body {
         }
         function _vbParse(src) {
             const lines = [];
-            String(src || '').split(/\r?\n/).forEach((raw, idx) => {
+            const subs = [];
+            const _rawLines = String(src || '').split(/\r?\n/);
+            const _depthOf = (arr) => { let d = 0; arr.forEach(t => { if (t.t === 'op' && t.v === '(') d++; else if (t.t === 'op' && t.v === ')') d--; }); return d; };
+            for (let li = 0; li < _rawLines.length; li++) {
+                const firstNo = li + 1;
                 let toks;
-                try { toks = _vbLex(raw); } catch (e) { throw { line: idx + 1, msg: e.msg || 'السطر مش مفهوم' }; }
-                if (toks.length) lines.push({ no: idx + 1, toks });
-            });
+                try { toks = _vbLex(_rawLines[li]); } catch (e) { throw { line: firstNo, msg: e.msg || 'السطر مش مفهوم' }; }
+                // سطر مكمّل على اللي بعده (قوس لسه مفتوح) — زي مسائل العملي الطويلة
+                let depth = _depthOf(toks), guard = 0;
+                while (depth > 0 && li + 1 < _rawLines.length && guard++ < 60) {
+                    li++;
+                    let more = [];
+                    try { more = _vbLex(_rawLines[li]); } catch (e) { throw { line: li + 1, msg: e.msg || 'السطر مش مفهوم' }; }
+                    toks = toks.concat(more);
+                    depth += _depthOf(more);
+                }
+                if (toks.length) lines.push({ no: firstNo, toks });
+            }
             let p = 0;
             const headWord = (ln) => (ln && ln.toks[0] && ln.toks[0].t === 'id') ? ln.toks[0].v.toLowerCase() : '';
             const secondWord = (ln) => (ln && ln.toks[1] && ln.toks[1].t === 'id') ? ln.toks[1].v.toLowerCase() : '';
@@ -7292,6 +7350,13 @@ html, body {
                     return { type: 'jump', mode: w0, what: ((toks[1] || {}).v || '').toLowerCase(), line: no };
                 }
                 if (toks[0].t === 'id' && toks[1] && toks[1].v === '.') return { type: 'call', expr: exprFrom(toks, 0, no), line: no };
+                if (toks[0].t === 'id' && toks[1]) {
+                    const opTok = toks[1].v;
+                    let compOp = null, valStart = -1;
+                    if (['+=', '-=', '*=', '/=', '&='].indexOf(opTok) >= 0) { compOp = opTok[0]; valStart = 2; }
+                    else if (toks[2] && toks[2].v === '=' && ['+', '-', '*', '/', '&'].indexOf(opTok) >= 0) { compOp = opTok; valStart = 3; }
+                    if (compOp) return { type: 'compound', target: { k: 'var', name: toks[0].v }, op: compOp, value: exprFrom(toks, valStart, no), line: no };
+                }
                 if (toks[0].t === 'id' && toks[1] && toks[1].v === '=') return { type: 'set', target: { k: 'var', name: toks[0].v }, value: exprFrom(toks, 2, no), line: no };
                 err(no, 'السطر ده مش مدعوم في المشغّل');
             }
@@ -7323,6 +7388,56 @@ html, body {
                 return { type: 'dim', names: names, vtype: vtype, init: init, line: ln.no };
             }
 
+            function parseProc(ln, idxSub) {
+                p++;
+                const t = ln.toks;
+                const kind = t[idxSub].v.toLowerCase();
+                const nameTok = t[idxSub + 1];
+                if (!nameTok || nameTok.t !== 'id') err(ln.no, 'اسم الإجراء ناقص');
+                const name = nameTok.v;
+                let i = idxSub + 2;
+                const params = [];
+                if (t[i] && t[i].v === '(') {
+                    i++;
+                    let cur = [], depth = 0;
+                    const flush = () => {
+                        if (!cur.length) return;
+                        let j = 0;
+                        if (cur[j] && cur[j].t === 'id' && /^(byval|byref|optional|paramarray)$/i.test(cur[j].v)) j++;
+                        const pname = (cur[j] || {}).v;
+                        let ptype = 'Object', optional = false;
+                        for (let q = j + 1; q < cur.length; q++) {
+                            if (cur[q].t === 'id' && cur[q].v.toLowerCase() === 'as' && cur[q + 1]) { ptype = cur[q + 1].v; q++; }
+                            else if (cur[q].v === '=') optional = true;
+                        }
+                        if (pname) params.push({ name: pname, type: ptype, optional: optional });
+                        cur = [];
+                    };
+                    for (; i < t.length; i++) {
+                        const tk = t[i];
+                        if (tk.v === '(') { depth++; cur.push(tk); continue; }
+                        if (tk.v === ')') { if (depth === 0) { flush(); i++; break; } depth--; cur.push(tk); continue; }
+                        if (tk.v === ',' && depth === 0) { flush(); continue; }
+                        cur.push(tk);
+                    }
+                }
+                let handles = null, retType = null;
+                for (let j = i; j < t.length; j++) {
+                    if (t[j].t === 'id' && t[j].v.toLowerCase() === 'handles') {
+                        const parts = [];
+                        for (let q = j + 1; q < t.length; q++) if (t[q].t === 'id') parts.push(t[q].v);
+                        handles = parts.join('.');
+                        break;
+                    }
+                    if (t[j].t === 'id' && t[j].v.toLowerCase() === 'as' && t[j + 1] && t[j + 1].t === 'id') retType = t[j + 1].v;
+                }
+                const body = block((l) => isEnd(l, 'sub') || isEnd(l, 'function'));
+                if (p < lines.length && (isEnd(lines[p], 'sub') || isEnd(lines[p], 'function'))) p++;
+                else err(ln.no, 'الإجراء من غير End Sub / End Function');
+                subs.push({ name: name, kind: kind, params: params, body: body, handles: handles, line: ln.no, retType: retType });
+                return { type: 'nop', line: ln.no };
+            }
+
             function parseIf(ln) {
                 p++;
                 const t = ln.toks;
@@ -7332,7 +7447,21 @@ html, body {
                 const cond = exprFrom(t.slice(1, thenIdx), 0, ln.no);
                 const rest = t.slice(thenIdx + 1);
                 if (rest.length) {
-                    return { type: 'if', branches: [{ cond: cond, body: [stmtFromToks(rest, ln.no)] }], elseBody: [], line: ln.no };
+                    // If ... Then x Else y في سطر واحد
+                    let elseAt = -1, dd = 0;
+                    for (let q = 0; q < rest.length; q++) {
+                        if (rest[q].v === '(') dd++;
+                        else if (rest[q].v === ')') dd--;
+                        else if (dd === 0 && rest[q].t === 'id' && rest[q].v.toLowerCase() === 'else') { elseAt = q; break; }
+                    }
+                    const thenToks = elseAt < 0 ? rest : rest.slice(0, elseAt);
+                    const elseToks = elseAt < 0 ? [] : rest.slice(elseAt + 1);
+                    return {
+                        type: 'if',
+                        branches: [{ cond: cond, body: thenToks.length ? [stmtFromToks(thenToks, ln.no)] : [] }],
+                        elseBody: elseToks.length ? [stmtFromToks(elseToks, ln.no)] : [],
+                        line: ln.no
+                    };
                 }
                 const branches = [{ cond: cond, body: block((l) => isElseIf(l) || isElse(l) || isEnd(l, 'if')) }];
                 while (p < lines.length && isElseIf(lines[p])) {
@@ -7438,6 +7567,16 @@ html, body {
             function statement() {
                 const ln = lines[p];
                 const k = headWord(ln);
+                if (k === 'sub' || k === 'function' || k === 'private' || k === 'public' || k === 'shared' || k === 'protected') {
+                    let idxSub = -1;
+                    for (let q = 0; q < Math.min(4, ln.toks.length); q++) {
+                        const tk = ln.toks[q];
+                        if (tk.t === 'id' && /^(sub|function)$/i.test(tk.v)) { idxSub = q; break; }
+                    }
+                    if (idxSub >= 0) return parseProc(ln, idxSub);
+                }
+                if (k === 'return') { p++; return { type: 'return', expr: ln.toks.length > 1 ? exprFrom(ln.toks, 1, ln.no) : null, line: ln.no }; }
+                if (k === 'call' && ln.toks.length > 1) { p++; return { type: 'call', expr: exprFrom(ln.toks, 1, ln.no), line: ln.no }; }
                 if (k === 'dim') return parseDim(ln);
                 if (k === 'if') return parseIf(ln);
                 if (k === 'for') return parseFor(ln);
@@ -7468,6 +7607,13 @@ html, body {
                     if (eq < 0) return { type: 'call', expr: exprFrom(t, 0, ln.no), line: ln.no };
                     return { type: 'set', target: exprFrom(t.slice(0, eq), 0, ln.no), value: exprFrom(t.slice(eq + 1), 0, ln.no), line: ln.no };
                 }
+                {
+                    const opTok = t[1] ? t[1].v : '';
+                    let compOp = null, valStart = -1;
+                    if (['+=', '-=', '*=', '/=', '&='].indexOf(opTok) >= 0) { compOp = opTok[0]; valStart = 2; }
+                    else if (t[2] && t[2].v === '=' && ['+', '-', '*', '/', '&'].indexOf(opTok) >= 0) { compOp = opTok; valStart = 3; }
+                    if (compOp) return { type: 'compound', target: { k: 'var', name: t[0].v }, op: compOp, value: exprFrom(t, valStart, ln.no), line: ln.no };
+                }
                 if (t[1] && t[1].v === '=') return { type: 'set', target: { k: 'var', name: t[0].v }, value: exprFrom(t, 2, ln.no), line: ln.no };
                 err(ln.no, 'السطر ده مش مدعوم في المشغّل');
             }
@@ -7478,7 +7624,7 @@ html, body {
                 return body;
             }
 
-            return block(() => false);
+            return { body: block(() => false), subs: subs };
         }
 
         // مقارنة الناتج بالناتج المتوقع: تجاهل المسافات الزايدة في آخر كل سطر والسطور الفاضية في الآخر
@@ -7489,12 +7635,171 @@ html, body {
         }
         function _vbOutMatch(actual, expected) { return _vbNormalizeOut(actual) === _vbNormalizeOut(expected); }
 
-        function _vbRun(src) {
+        // [كود] حالة أدوات الفورم الافتراضية — من غير Dim، موجودة من الأول زي WinForms
+        function _vbDefaultControls() {
+            const mk = (name, kind) => ({ name: name, kind: kind, Text: '', Checked: false, SelectedItem: '', SelectedIndex: -1,
+                                          Items: [], Visible: true, Enabled: true, Width: 100, Height: 24 });
+            return {
+                TextBox1: mk('TextBox1', 'textbox'), TextBox2: mk('TextBox2', 'textbox'),
+                TextBox3: mk('TextBox3', 'textbox'), TextBox4: mk('TextBox4', 'textbox'),
+                ComboBox1: mk('ComboBox1', 'combobox'),
+                ListBox1: mk('ListBox1', 'listbox'),
+                RadioButton1: mk('RadioButton1', 'radiobutton'), RadioButton2: mk('RadioButton2', 'radiobutton'),
+                RadioButton3: mk('RadioButton3', 'radiobutton'),
+                CheckBox1: mk('CheckBox1', 'checkbox'), CheckBox2: mk('CheckBox2', 'checkbox'), CheckBox3: mk('CheckBox3', 'checkbox'),
+                Label1: mk('Label1', 'label'), Label2: mk('Label2', 'label'), Label3: mk('Label3', 'label'),
+                Button1: mk('Button1', 'button'), Button2: mk('Button2', 'button'), Button3: mk('Button3', 'button'),
+                Form1: mk('Form1', 'form')
+            };
+        }
+        // الأدوات اللي الكود بيستخدمها فعلاً — اللوحة بتترسم بيها بس
+        function _vbScanControls(src) {
+            const found = {};
+            const re = /\b(TextBox|ComboBox|ListBox|RadioButton|CheckBox|Label|Button|Form)(\d+)\b/gi;
+            const canon = { textbox: 'TextBox', combobox: 'ComboBox', listbox: 'ListBox', radiobutton: 'RadioButton',
+                            checkbox: 'CheckBox', label: 'Label', button: 'Button', form: 'Form' };
+            let m;
+            while ((m = re.exec(String(src || '')))) {
+                const kind = m[1].toLowerCase();
+                const name = canon[kind] + m[2];
+                if (!found[name]) found[name] = { name: name, kind: kind, index: Number(m[2]) };
+            }
+            return found;
+        }
+
+
+        // [WinForms] لوحة الفورم: بتترسم بالأدوات اللي الكود بيستخدمها بس
+        let _vbForm = null;
+        function _vbBuildFormPanel(src) {
+            const found = _vbScanControls(src);
+            const names = Object.keys(found);
+            const prompts = [];
+            const reIn = /InputBox\s*\(\s*"([^"]*)"/gi;
+            let mi;
+            while ((mi = reIn.exec(String(src || '')))) prompts.push(mi[1]);
+            if (!names.length && !prompts.length) { _vbForm = null; return null; }
+            const state = _vbDefaultControls();
+            const wrap = document.createElement('div');
+            wrap.className = 'vb-form';
+            const bar = document.createElement('div');
+            bar.className = 'vb-form-title';
+            bar.innerHTML = '<span>Form1</span><span class="vb-form-note">اكتب أو اختار في اللوحة وبعدين دوس الزر</span>';
+            wrap.appendChild(bar);
+            const body = document.createElement('div');
+            body.className = 'vb-form-body';
+            wrap.appendChild(body);
+            const syncers = [];
+            const radioName = 'vbradio' + Math.floor(Math.random() * 1e9);
+            const order = { textbox: 1, combobox: 2, listbox: 3, radiobutton: 4, checkbox: 5, label: 6, button: 7, form: 9 };
+            names.sort((a, b) => (order[found[a].kind] - order[found[b].kind]) || (found[a].index - found[b].index));
+            names.forEach(nm => {
+                const meta = found[nm], c = state[nm];
+                if (meta.kind === 'form') return;
+                const cell = document.createElement('label');
+                cell.className = 'vb-ctl vb-ctl-' + meta.kind;
+                const cap = document.createElement('span');
+                cap.className = 'vb-ctl-cap';
+                cap.textContent = nm;
+                if (meta.kind === 'textbox' || meta.kind === 'combobox' || meta.kind === 'listbox') {
+                    const inp = document.createElement('input');
+                    inp.type = 'text'; inp.className = 'vb-ctl-input';
+                    inp.dir = meta.kind === 'textbox' ? 'ltr' : 'auto';
+                    inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false;
+                    if (meta.kind !== 'textbox') inp.placeholder = 'القيمة المختارة';
+                    inp.addEventListener('input', () => {
+                        if (meta.kind === 'textbox') c.Text = inp.value;
+                        else { c.SelectedItem = inp.value; c.SelectedIndex = (c.Items || []).indexOf(inp.value); }
+                    });
+                    syncers.push(() => {
+                        const v = meta.kind === 'textbox' ? c.Text : c.SelectedItem;
+                        if (inp.value !== String(v == null ? '' : v)) inp.value = String(v == null ? '' : v);
+                        inp.disabled = (c.Enabled === false);
+                        cell.style.display = (c.Visible === false) ? 'none' : '';
+                    });
+                    cell.appendChild(cap); cell.appendChild(inp);
+                } else if (meta.kind === 'checkbox' || meta.kind === 'radiobutton') {
+                    const inp = document.createElement('input');
+                    inp.type = (meta.kind === 'checkbox') ? 'checkbox' : 'radio';
+                    if (meta.kind === 'radiobutton') inp.name = radioName;
+                    inp.className = 'vb-ctl-check';
+                    inp.addEventListener('change', () => { c.Checked = inp.checked; });
+                    syncers.push(() => {
+                        inp.checked = !!c.Checked;
+                        inp.disabled = (c.Enabled === false);
+                        cell.style.display = (c.Visible === false) ? 'none' : '';
+                    });
+                    cell.appendChild(inp); cell.appendChild(cap);
+                } else if (meta.kind === 'label') {
+                    const val = document.createElement('span');
+                    val.className = 'vb-ctl-label';
+                    syncers.push(() => { val.textContent = c.Text == null ? '' : String(c.Text); });
+                    cell.appendChild(cap); cell.appendChild(val);
+                } else if (meta.kind === 'button') {
+                    const btn = document.createElement('button');
+                    btn.type = 'button'; btn.className = 'vb-ctl-btn';
+                    btn.textContent = c.Text || nm;
+                    btn.addEventListener('click', () => { try { _codeRunNow(nm + '_Click'); } catch (e) {} });
+                    syncers.push(() => {
+                        btn.textContent = c.Text || nm;
+                        btn.disabled = (c.Enabled === false);
+                        btn.style.display = (c.Visible === false) ? 'none' : '';
+                    });
+                    cell.appendChild(btn);
+                }
+                body.appendChild(cell);
+            });
+            if (prompts.length) {
+                const ib = document.createElement('div');
+                ib.className = 'vb-inputbox-row';
+                state.__inputs = [];
+                prompts.forEach((pr, i) => {
+                    const cell = document.createElement('label');
+                    cell.className = 'vb-ctl vb-ctl-inputbox';
+                    const cap = document.createElement('span');
+                    cap.className = 'vb-ctl-cap';
+                    cap.textContent = pr || ('إدخال ' + (i + 1));
+                    const inp = document.createElement('input');
+                    inp.type = 'text'; inp.className = 'vb-ctl-input'; inp.dir = 'auto';
+                    inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false;
+                    state.__inputs.push(inp);
+                    cell.appendChild(cap); cell.appendChild(inp);
+                    ib.appendChild(cell);
+                });
+                body.appendChild(ib);
+            }
+            state.__sync = () => { syncers.forEach(f => { try { f(); } catch (e) {} }); };
+            state.__sync();
+            _vbForm = state;
+            return wrap;
+        }
+
+        // عرض ناتج التشغيل: سطور الكونسول + صناديق MsgBox زي WinForms
+        function _vbRenderRun(body, run) {
+            if (!body) return;
+            if (run.error) { body.innerHTML = _vbErrorHtml(run.error); return; }
+            const parts = [];
+            (run.log || []).forEach(e => {
+                if (e.kind === 'msg') {
+                    parts.push('<div class="vb-msgbox">' +
+                        (e.title ? '<div class="vb-msgbox-title">' + esc(e.title) + '</div>' : '') +
+                        '<div class="vb-msgbox-body">' + esc(e.text).replace(/\r?\n/g, '<br>') + '</div></div>');
+                } else {
+                    parts.push('<div class="vb-console-line">' + (e.text ? esc(e.text) : '&nbsp;') + '</div>');
+                }
+            });
+            body.innerHTML = parts.length ? parts.join('') : '<span class="vb-out-empty">مفيش ناتج مطبوع — استخدم Console.WriteLine أو MsgBox عشان تطبع حاجة.</span>';
+        }
+
+        function _vbRun(src, opts) {
+            opts = opts || {};
+            const form = opts.form || null;
+            const inputs = Array.isArray(opts.inputs) ? opts.inputs.slice() : [];
             const t0 = Date.now();
             let steps = 0, curLine = 1;
-            const out = [];
+            const log = [];          // ناتج Console + رسائل MsgBox بالترتيب
+            const messages = [];     // MsgBox لوحدها للعرض
             let lineBuf = '';
-            const vars = Object.create(null);
+            const frames = [Object.create(null)];
             const toStr = (v) => (v === true ? 'True' : v === false ? 'False' : (v === null || v === undefined ? '' : String(v)));
             const toNum = (v) => (typeof v === 'number' ? v : (v === true ? -1 : (v === false ? 0 : (parseFloat(toStr(v)) || 0))));
             const rerr = (msg) => { throw { line: curLine, msg: msg }; };
@@ -7503,9 +7808,102 @@ html, body {
                 if (steps > VB_RUN_MAX_STEPS) rerr('الكود لف أكتر من ' + VB_RUN_MAX_STEPS + ' خطوة — وقفناه عشان ما يعلّقش الصفحة');
                 if ((steps & 255) === 0 && Date.now() - t0 > VB_RUN_MAX_MS) rerr('الكود أخد أكتر من ثانيتين — وقفناه عشان ما يعلّقش الصفحة');
             };
+            const defFor = (type) => {
+                const t = String(type || '').toLowerCase();
+                return (t === 'string' || t === 'char') ? '' : (t === 'boolean' ? false : 0);
+            };
+            // ── أدوات الفورم ────────────────────────────────────────────
+            const ctlRec = (name) => (form && Object.prototype.hasOwnProperty.call(form, name) && form[name] && form[name].kind) ? form[name] : null;
+            const ctlGet = (c, path) => {
+                const p = String(path || '').toLowerCase();
+                if (p === 'text') return c.Text == null ? '' : String(c.Text);
+                if (p === 'checked') return !!c.Checked;
+                if (p === 'selecteditem') return c.SelectedItem == null ? '' : String(c.SelectedItem);
+                if (p === 'selectedindex') return (c.SelectedIndex == null ? -1 : c.SelectedIndex);
+                if (p === 'items.count') return (c.Items || []).length;
+                if (p === 'items') return (c.Items || []).join('\n');
+                if (p === 'visible') return c.Visible !== false;
+                if (p === 'enabled') return c.Enabled !== false;
+                if (p === 'width') return c.Width == null ? 100 : c.Width;
+                if (p === 'height') return c.Height == null ? 24 : c.Height;
+                if (p === 'name') return c.Name || c.name || '';
+                if (p === 'textlength') return (c.Text == null ? '' : String(c.Text)).length;
+                rerr('الخاصية «' + path + '» مش مدعومة في المشغّل');
+            };
+            const ctlSet = (c, path, val) => {
+                const p = String(path || '').toLowerCase();
+                if (p === 'text') { c.Text = toStr(val); }
+                else if (p === 'checked') { c.Checked = !!val; }
+                else if (p === 'selecteditem') { c.SelectedItem = toStr(val); }
+                else if (p === 'selectedindex') { c.SelectedIndex = Math.trunc(toNum(val)); c.SelectedItem = (c.Items || [])[c.SelectedIndex] || ''; }
+                else if (p === 'visible') { c.Visible = !!val; }
+                else if (p === 'enabled') { c.Enabled = !!val; }
+                else if (p === 'width') { c.Width = Math.trunc(toNum(val)); }
+                else if (p === 'height') { c.Height = Math.trunc(toNum(val)); }
+                else rerr('الخاصية «' + path + '» مش مدعومة في المشغّل');
+                if (typeof form.__sync === 'function') { try { form.__sync(); } catch (e) {} }
+            };
+            // ── المتغيرات ───────────────────────────────────────────────
+            function lookup(name) {
+                for (let i = frames.length - 1; i >= 0; i--) {
+                    const f = frames[i];
+                    if (Object.prototype.hasOwnProperty.call(f, name)) return f[name];
+                }
+                return null;
+            }
+            function getVar(name) {
+                const rec = lookup(name);
+                if (rec) return Object.prototype.hasOwnProperty.call(rec, 'arr') ? rec.arr : rec.v;
+                const low = String(name).toLowerCase();
+                if (low === 'true') return true;
+                if (low === 'false') return false;
+                if (low === 'nothing' || low === 'vbnullstring') return '';
+                if (low === 'vbcrlf' || low === 'vbnewline' || low === 'vbcr' || low === 'vblfcr') return '\r\n';
+                if (low === 'vblf') return '\n';
+                if (low === 'vbtab') return '\t';
+                const dot = String(name).indexOf('.');
+                if (dot > 0) {
+                    const base = name.slice(0, dot), path = name.slice(dot + 1);
+                    const c = ctlRec(base);
+                    if (c) return ctlGet(c, path);
+                }
+                if (/^[A-Za-z]+\d+$/.test(name)) rerr('الأداة «' + name + '» مش موجودة في اللوحة — مش مدعومة في المشغّل');
+                rerr('المتغير «' + name + '» مش معرّف — لازم Dim قبله');
+            }
+            function setVar(name, val, vtype) {
+                const dot = String(name).indexOf('.');
+                if (dot > 0) {
+                    const base = name.slice(0, dot), path = name.slice(dot + 1);
+                    const c = ctlRec(base);
+                    if (c) { ctlSet(c, path, val); return; }
+                }
+                let rec = lookup(name);
+                if (!rec) {
+                    rec = { vtype: vtype || 'Object', v: val };
+                    frames[frames.length - 1][name] = rec;
+                    return;
+                }
+                rec.v = val;
+            }
             const FN = {
-                'console.writeline': (a) => { out.push(lineBuf + (a.length ? toStr(a[0]) : '')); lineBuf = ''; },
+                'console.writeline': (a) => { log.push({ kind: 'console', text: lineBuf + (a.length ? toStr(a[0]) : '') }); lineBuf = ''; },
                 'console.write': (a) => { lineBuf += (a.length ? toStr(a[0]) : ''); },
+                'msgbox': (a) => {
+                    const text = a.length ? toStr(a[0]) : '';
+                    const title = a.length > 2 ? toStr(a[2]) : '';
+                    messages.push({ text: text, title: title });
+                    log.push({ kind: 'msg', text: text, title: title });
+                },
+                'messagebox.show': (a) => {
+                    const text = a.length ? toStr(a[0]) : '';
+                    const title = a.length > 1 ? toStr(a[1]) : '';
+                    messages.push({ text: text, title: title });
+                    log.push({ kind: 'msg', text: text, title: title });
+                },
+                'inputbox': (a) => {
+                    if (!inputs.length) rerr('InputBox محتاج قيمة — اكتبها في لوحة الإدخال فوق المحرر وشغّل تاني');
+                    return toStr(inputs.shift());
+                },
                 'len': (a) => toStr(a[0]).length,
                 'trim': (a) => toStr(a[0]).trim(),
                 'ltrim': (a) => toStr(a[0]).replace(/^\s+/, ''),
@@ -7514,31 +7912,70 @@ html, body {
                 'lcase': (a) => toStr(a[0]).toLowerCase(),
                 'toupper': (a) => toStr(a[0]).toUpperCase(),
                 'tolower': (a) => toStr(a[0]).toLowerCase(),
-                'cint': (a) => Math.trunc(toNum(a[0])),
+                'mid': (a) => { const st = Math.max(1, Math.trunc(toNum(a[1]))); const s2 = toStr(a[0]); return a.length > 2 ? s2.substr(st - 1, Math.trunc(toNum(a[2]))) : s2.substr(st - 1); },
+                'left': (a) => toStr(a[0]).substr(0, Math.max(0, Math.trunc(toNum(a[1])))),
+                'right': (a) => { const n = Math.max(0, Math.trunc(toNum(a[1]))); const s2 = toStr(a[0]); return n ? s2.substr(Math.max(0, s2.length - n)) : ''; },
+                'instr': (a) => toStr(a[0]).indexOf(toStr(a[1])) + 1,
+                'replace': (a) => toStr(a[0]).split(toStr(a[1])).join(toStr(a[2])),
+                'cint': (a) => Math.round(toNum(a[0])),
                 'clng': (a) => Math.trunc(toNum(a[0])),
                 'cdbl': (a) => toNum(a[0]),
+                'csng': (a) => toNum(a[0]),
                 'cstr': (a) => toStr(a[0]),
+                'cbool': (a) => !!a[0],
+                'val': (a) => { const m = String(toStr(a[0])).match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; },
                 'isnumeric': (a) => !isNaN(parseFloat(toStr(a[0]))),
+                'ubound': (a) => (a[0] && a[0].length ? a[0].length - 1 : 0),
+                'lbound': () => 0,
+                'getupperbound': (a) => (a[0] && a[0].length ? a[0].length - 1 : 0),
                 'math.sqrt': (a) => Math.sqrt(toNum(a[0])),
                 'math.abs': (a) => Math.abs(toNum(a[0])),
                 'math.round': (a) => Math.round(toNum(a[0])),
                 'math.max': (a) => Math.max(toNum(a[0]), toNum(a[1])),
                 'math.min': (a) => Math.min(toNum(a[0]), toNum(a[1]))
             };
-            function getVar(name) {
-                if (Object.prototype.hasOwnProperty.call(vars, name)) {
-                    const rec = vars[name];
-                    return rec && Object.prototype.hasOwnProperty.call(rec, 'arr') ? rec.arr : rec.v;
+            // أدوات: ComboBox1.Items.Add("...") وأمثالها
+            function ctlMethod(name, argVals) {
+                const parts = String(name).split('.');
+                if (parts.length < 2) return false;
+                const c = ctlRec(parts[0]);
+                if (!c) return false;
+                const path = parts.slice(1).join('.').toLowerCase();
+                if (path === 'items.add') { (c.Items = c.Items || []).push(toStr(argVals[0])); if (c.SelectedIndex < 0 && c.Items.length === 1) { c.SelectedIndex = 0; c.SelectedItem = c.Items[0]; } }
+                else if (path === 'items.clear') { c.Items = []; c.SelectedIndex = -1; c.SelectedItem = ''; }
+                else if (path === 'items.removeat') { (c.Items || []).splice(Math.trunc(toNum(argVals[0])), 1); }
+                else if (path === 'clear') { c.Text = ''; c.Items = []; c.SelectedIndex = -1; c.SelectedItem = ''; }
+                else if (path === 'focus') { /* مش محتاجين حاجة */ }
+                else if (path === 'show') { /* مش محتاجين حاجة */ }
+                else rerr('الدالة «' + name + '» مش مدعومة في المشغّل');
+                if (typeof form.__sync === 'function') { try { form.__sync(); } catch (e) {} }
+                return true;
+            }
+            function callProc(proc, argVals, wantValue) {
+                const frame = Object.create(null);
+                (proc.params || []).forEach((pm, idx) => {
+                    const v = (idx < argVals.length) ? argVals[idx] : defFor(pm.type);
+                    frame[pm.name] = { vtype: pm.type, v: v };
+                });
+                frames.push(frame);
+                let ret = null;
+                try {
+                    execList(proc.body);
+                } catch (e) {
+                    if (e && e.ctrl === 'return') ret = e.value;
+                    else if (e && /:(exit)$/.test(e.ctrl || '')) ret = null;
+                    else throw e;
+                } finally {
+                    frames.pop();
                 }
-                const low = name.toLowerCase();
-                if (low === 'true') return true;
-                if (low === 'false') return false;
-                rerr('المتغير «' + name + '» مش معرّف — لازم Dim قبله');
+                return wantValue ? ret : null;
             }
-            function setVar(name, val, vtype) {
-                if (!Object.prototype.hasOwnProperty.call(vars, name)) vars[name] = { vtype: vtype || 'Integer', v: 0 };
-                vars[name].v = val;
-            }
+            let subs = [];
+            const findProc = (name) => {
+                const low = String(name || '').toLowerCase();
+                for (let i = 0; i < subs.length; i++) if (subs[i].name.toLowerCase() === low) return subs[i];
+                return null;
+            };
             function evalExpr(n) {
                 if (!n) return 0;
                 if (n.k === 'num') return n.v;
@@ -7572,13 +8009,18 @@ html, body {
                 }
                 if (n.k === 'call') {
                     const low = String(n.name).toLowerCase();
-                    const rec = vars[n.name];
-                    if (rec && rec.arr) {
-                        const idx = Math.trunc(toNum(evalExpr(n.args[0])));
+                    const args = n.args.map(evalExpr);
+                    const rec = lookup(n.name);
+                    if (rec && Object.prototype.hasOwnProperty.call(rec, 'arr')) {
+                        const idx = Math.trunc(toNum(args[0]));
                         if (idx < 0 || idx >= rec.arr.length) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + n.name + ')');
                         return rec.arr[idx];
                     }
-                    if (FN[low]) return FN[low](n.args.map(evalExpr));
+                    const proc = findProc(n.name);
+                    if (proc) return callProc(proc, args, true);
+                    if (FN[low]) return FN[low](args);
+                    if (form && ctlMethod(n.name, args)) return null;
+                    if (/^[A-Za-z]+\d+\./.test(n.name)) rerr('«' + n.name.split('.')[0] + '» أداة مش مدعومة في المشغّل');
                     rerr('الدالة «' + n.name + '» مش مدعومة في المشغّل');
                 }
                 rerr('تعبير مش مدعوم');
@@ -7586,38 +8028,51 @@ html, body {
             function truthy(v) { return (typeof v === 'string') ? v.length > 0 : (typeof v === 'number' ? v !== 0 : !!v); }
 
             function execList(list) { for (let i = 0; i < list.length; i++) exec(list[i]); }
+            function assignTo(target, val) {
+                if (target && target.k === 'call') {
+                    const nm = target.name;
+                    const rec = lookup(nm);
+                    if (!rec || !Object.prototype.hasOwnProperty.call(rec, 'arr')) rerr('«' + nm + '» مش مصفوفة معرّفة');
+                    const idx = Math.trunc(toNum(evalExpr(target.args[0])));
+                    if (idx < 0 || idx >= rec.arr.length) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + nm + ')');
+                    rec.arr[idx] = val;
+                    return;
+                }
+                setVar(target.name, val, null);
+            }
             function exec(s) {
                 curLine = s.line;
                 tick();
                 if (s.type === 'nop') return;
                 if (s.type === 'dim') {
                     const t = String(s.vtype || 'Integer').toLowerCase();
-                    const def = t === 'string' ? '' : (t === 'boolean' ? false : 0);
+                    const def = defFor(t);
                     s.names.forEach((nm) => {
                         if (nm.size != null) {
                             const n = Math.trunc(nm.size);
-                            vars[nm.name] = { vtype: s.vtype, arr: new Array(n + 1).fill(def) };
+                            frames[frames.length - 1][nm.name] = { vtype: s.vtype, arr: new Array(n + 1).fill(def) };
                         } else {
-                            vars[nm.name] = { vtype: s.vtype, v: s.init ? evalExpr(s.init) : def };
+                            frames[frames.length - 1][nm.name] = { vtype: s.vtype, v: s.init ? evalExpr(s.init) : def };
                         }
                     });
                     return;
                 }
-                if (s.type === 'set') {
-                    const val = evalExpr(s.value);
-                    if (s.target && s.target.k === 'call') {
-                        const nm = s.target.name;
-                        const rec = vars[nm];
-                        if (!rec || !rec.arr) rerr('«' + nm + '» مش مصفوفة معرّفة');
-                        const idx = Math.trunc(toNum(evalExpr(s.target.args[0])));
-                        if (idx < 0 || idx >= rec.arr.length) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + nm + ')');
-                        rec.arr[idx] = val;
-                        return;
-                    }
-                    setVar(s.target.name, val, null);
+                if (s.type === 'set') { assignTo(s.target, evalExpr(s.value)); return; }
+                if (s.type === 'compound') {
+                    const cur = evalExpr(s.target);
+                    const rhs = evalExpr(s.value);
+                    let val;
+                    if (s.op === '&') val = toStr(cur) + toStr(rhs);
+                    else if (s.op === '+') val = (typeof cur === 'string' || typeof rhs === 'string') ? toStr(cur) + toStr(rhs) : toNum(cur) + toNum(rhs);
+                    else if (s.op === '-') val = toNum(cur) - toNum(rhs);
+                    else if (s.op === '*') val = toNum(cur) * toNum(rhs);
+                    else if (s.op === '/') { const d = toNum(rhs); if (d === 0) rerr('قسمة على صفر'); val = toNum(cur) / d; }
+                    else val = toStr(cur) + toStr(rhs);
+                    assignTo(s.target, val);
                     return;
                 }
                 if (s.type === 'call') { evalExpr(s.expr); return; }
+                if (s.type === 'return') throw { ctrl: 'return', value: s.expr ? evalExpr(s.expr) : null };
                 if (s.type === 'if') {
                     for (let i = 0; i < s.branches.length; i++) {
                         if (truthy(evalExpr(s.branches[i].cond))) { execList(s.branches[i].body); return; }
@@ -7631,7 +8086,7 @@ html, body {
                     if (step === 0) rerr('Step ما ينفعش يكون صفر');
                     setVar(s.name, from, 'Integer');
                     for (let v = from; (step > 0 ? v <= to : v >= to); v += step) {
-                        vars[s.name].v = v;
+                        const rec = lookup(s.name); if (rec) rec.v = v; else setVar(s.name, v, 'Integer');
                         try { execList(s.body); }
                         catch (e) {
                             if (e && e.ctrl === 'for:continue') continue;
@@ -7686,16 +8141,33 @@ html, body {
                 rerr('السطر ده مش مدعوم في المشغّل');
             }
 
+            const finish = (errObj) => {
+                if (lineBuf) { log.push({ kind: 'console', text: lineBuf }); lineBuf = ''; }
+                const output = log.map(e => e.text).join('\n');
+                const base = { output: output, messages: messages, log: log, steps: steps };
+                if (errObj) return Object.assign(base, { error: errObj.error, line: errObj.line });
+                return Object.assign(base, { error: null, line: null });
+            };
             try {
-                const ast = _vbParse(src);
-                execList(ast);
-                if (lineBuf) { out.push(lineBuf); lineBuf = ''; }
-                return { output: out.join('\n'), error: null, line: null, steps: steps };
+                const parsed = _vbParse(src);
+                subs = parsed.subs || [];
+                // Form1_Load الأول زي WinForms
+                const loadProc = findProc('Form1_Load');
+                if (loadProc) callProc(loadProc, [form, {}], false);
+                const top = parsed.body || [];
+                if (top.length) execList(top);
+                // بعدين معالج الزر: اللي الطالب داس عليه، أو Button1_Click افتراضيًا
+                const wanted = opts.entry || (findProc('Button1_Click') ? 'Button1_Click' : null);
+                const entry = wanted ? findProc(wanted) : null;
+                if (entry) callProc(entry, [form, {}], false);
+                return finish(null);
             } catch (e) {
-                if (e && e.ctrl) return { output: out.join('\n'), error: 'السطر ' + curLine + ': ' + (e.ctrl.indexOf(':exit') > 0 ? 'Exit برّه أي حلقة' : 'Continue برّه أي حلقة'), line: curLine, steps: steps };
+                if (e && e.ctrl) {
+                    return finish({ error: 'السطر ' + curLine + ': ' + (/:(exit)$/.test(e.ctrl) ? 'Exit برّه أي إجراء أو حلقة' : 'Continue برّه أي حلقة'), line: curLine });
+                }
                 const ln = (e && e.line) || curLine;
                 const msg = (e && e.msg) || 'مش قادر أشغّل الكود';
-                return { output: out.join('\n'), error: 'السطر ' + ln + ': ' + msg, line: ln, steps: steps };
+                return finish({ error: 'السطر ' + ln + ': ' + msg, line: ln });
             }
         }
 
@@ -7959,6 +8431,122 @@ html, body {
             ta.dispatchEvent(new Event('input', { bubbles: true }));
             ta.focus();
         }
+        // [كود] قوالب جاهزة: بتتحط كاملة والمؤشر في المكان المنطقي، وبتدخل في الـundo
+        const CODE_SNIPPETS = [
+            { label: 'For',         before: 'For i As Integer = 1 To ', after: '10\n    \nNext' },
+            { label: 'If',          before: 'If ',                      after: ' Then\n    \nEnd If' },
+            { label: 'Select Case', before: 'Select Case ',             after: '\n    Case 1\n        \n    Case Else\n        \nEnd Select' },
+            { label: 'Array',       before: 'Dim a(5) As Integer\nDim i As Integer\nFor i = 0 To 4\n    a(i) = ', after: '\nNext' },
+            { label: 'While',       before: 'Do While ',                after: '\n    \nLoop' }
+        ];
+        function _codeCaretAfter(startLine, startCh, text) {
+            const parts = String(text).split('\n');
+            if (parts.length === 1) return { line: startLine, ch: startCh + text.length };
+            return { line: startLine + parts.length - 1, ch: parts[parts.length - 1].length };
+        }
+        function _codeInsertBlock(before, after) {
+            const text = before + after;
+            if (_codeEditor) {
+                try {
+                    const cm = _codeEditor;
+                    const from = cm.getCursor('from'), to = cm.getCursor('to');
+                    cm.replaceRange(text, from, to);   // replaceRange بتدخل في undo stack بتاع CodeMirror
+                    cm.setCursor(_codeCaretAfter(from.line, from.ch, before));
+                    cm.focus();
+                    _codeUpdateStatus();
+                } catch (e) {}
+                return;
+            }
+            const ta = document.getElementById('code-answer-input');
+            if (!ta) return;
+            const st = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+            const en = ta.selectionEnd == null ? st : ta.selectionEnd;
+            let done = false;
+            try {
+                ta.focus(); ta.setSelectionRange(st, en);
+                done = document.execCommand('insertText', false, text);   // بيدخل في undo بتاع المتصفح
+            } catch (e) { done = false; }
+            if (!done) {
+                ta.value = ta.value.slice(0, st) + text + ta.value.slice(en);
+                ta.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            try { ta.setSelectionRange(st + before.length, st + before.length); } catch (e) {}
+            ta.focus();
+            _codeUpdateStatus();
+        }
+        function _codeUndo() {
+            if (_codeEditor) { try { _codeEditor.undo(); _codeEditor.focus(); _codeUpdateStatus(); } catch (e) {} return; }
+            const ta = document.getElementById('code-answer-input');
+            if (!ta) return;
+            ta.focus();
+            try { document.execCommand('undo'); } catch (e) {}
+            _codeUpdateStatus();
+        }
+        function _codeRedo() {
+            if (_codeEditor) { try { _codeEditor.redo(); _codeEditor.focus(); _codeUpdateStatus(); } catch (e) {} return; }
+            const ta = document.getElementById('code-answer-input');
+            if (!ta) return;
+            ta.focus();
+            try { document.execCommand('redo'); } catch (e) {}
+            _codeUpdateStatus();
+        }
+        // أسهم التنقل: بتحرّك المؤشر حرف أو سطر (الموبايل مفيهوش أسهم كيبورد)
+        let _codeWantCol = null;
+        function _codeMoveCaret(dir) {
+            if (_codeEditor) {
+                try {
+                    const cm = _codeEditor, c = cm.getCursor(), last = cm.lineCount() - 1;
+                    let line = c.line, ch = c.ch;
+                    if (dir === 'left') {
+                        if (ch > 0) ch -= 1;
+                        else if (line > 0) { line -= 1; ch = cm.getLine(line).length; }
+                    } else if (dir === 'right') {
+                        if (ch < cm.getLine(line).length) ch += 1;
+                        else if (line < last) { line += 1; ch = 0; }
+                    } else if (dir === 'up') {
+                        if (line > 0) { line -= 1; ch = Math.min(_codeWantCol == null ? c.ch : _codeWantCol, cm.getLine(line).length); }
+                    } else if (dir === 'down') {
+                        if (line < last) { line += 1; ch = Math.min(_codeWantCol == null ? c.ch : _codeWantCol, cm.getLine(line).length); }
+                    }
+                    _codeWantCol = (dir === 'up' || dir === 'down') ? (_codeWantCol == null ? c.ch : _codeWantCol) : null;
+                    cm.setCursor({ line: line, ch: ch });
+                    cm.focus();
+                    _codeUpdateStatus();
+                } catch (e) {}
+                return;
+            }
+            const ta = document.getElementById('code-answer-input');
+            if (!ta) return;
+            const v = ta.value;
+            let p = ta.selectionStart == null ? 0 : ta.selectionStart;
+            if (dir === 'left') p = Math.max(0, p - 1);
+            else if (dir === 'right') p = Math.min(v.length, p + 1);
+            else {
+                const lineStart = v.lastIndexOf('\n', p - 1) + 1;
+                const col = p - lineStart;
+                if (dir === 'up') {
+                    if (lineStart > 0) {
+                        const prevStart = v.lastIndexOf('\n', lineStart - 2) + 1;
+                        p = prevStart + Math.min(col, (lineStart - 1) - prevStart);
+                    }
+                } else {
+                    const lineEnd = v.indexOf('\n', p);
+                    if (lineEnd !== -1) {
+                        const nextEnd = v.indexOf('\n', lineEnd + 1);
+                        const nextLen = (nextEnd === -1 ? v.length : nextEnd) - (lineEnd + 1);
+                        p = (lineEnd + 1) + Math.min(col, nextLen);
+                    }
+                }
+            }
+            try { ta.setSelectionRange(p, p); } catch (e) {}
+            ta.focus();
+            _codeUpdateStatus();
+        }
+        // على الموبايل الخط مينفعش يقل عن ١٦px وإلا iOS بيزوّم الصفحة لما المحرر يتلمس
+        function _codeEffFont(size) {
+            const v = (typeof size === 'number') ? size : _codeFontSize();
+            return (window.innerWidth <= 620) ? Math.max(16, v) : v;
+        }
         function _codeShowTip() {
             const btn = document.getElementById('code-copy');
             if (!btn) return;
@@ -8039,7 +8627,7 @@ html, body {
             box.innerHTML = '';
             const wrap = document.createElement('div');
             wrap.className = 'code-wrap vb-ide';
-            wrap.style.setProperty('--code-fs', _codeFontSize() + 'px');
+            wrap.style.setProperty('--code-fs', _codeEffFont() + 'px');
 
             // شريط عنوان زي نافذة VB
             const titlebar = document.createElement('div');
@@ -8054,29 +8642,66 @@ html, body {
             hint.className = 'code-hint';
             hint.textContent = 'اكتب الكود كامل (لحد ' + CODE_MAX_CHARS + ' حرف). السؤال ده مش داخل في النقاط — بعد ما تبعت هتشوف الإجابة النموذجية وتقيّم نفسك.';
 
-            // شريط الرموز + Tab
+            // شريط الأدوات: تراجع/إعادة + أسهم + قوالب + رموز + Tab، والتشغيل والنسخ ثابتين على اليمين
             const tools = document.createElement('div');
             tools.className = 'code-tools';
-            tools.dir = 'ltr';   // الرموز بتقرأ من الشمال لليمين
+            const toolsScroll = document.createElement('div');
+            toolsScroll.className = 'code-tools-scroll';
+            toolsScroll.dir = 'ltr';   // الرموز بتقرأ من الشمال لليمين
+
+            const mkTool = (id, cls, label, aria, fn) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = cls;
+                if (id) b.id = id;
+                b.textContent = label;
+                if (aria) b.setAttribute('aria-label', aria);
+                b.onclick = fn;
+                toolsScroll.appendChild(b);
+                return b;
+            };
+
+            // تراجع / إعادة — الموبايل مفيهوش Ctrl+Z
+            mkTool('code-undo', 'code-sym code-sym-icon', '↶', 'تراجع', () => _codeUndo());
+            mkTool('code-redo', 'code-sym code-sym-icon', '↷', 'إعادة', () => _codeRedo());
+            const sep1 = document.createElement('span'); sep1.className = 'code-sep'; toolsScroll.appendChild(sep1);
+            // أسهم التنقل
+            mkTool('code-arrow-left',  'code-sym code-sym-icon', '←', 'تحريك المؤشر شمال', () => _codeMoveCaret('left'));
+            mkTool('code-arrow-up',    'code-sym code-sym-icon', '↑', 'سطر لفوق', () => _codeMoveCaret('up'));
+            mkTool('code-arrow-down',  'code-sym code-sym-icon', '↓', 'سطر لتحت', () => _codeMoveCaret('down'));
+            mkTool('code-arrow-right', 'code-sym code-sym-icon', '→', 'تحريك المؤشر يمين', () => _codeMoveCaret('right'));
+            const sep2 = document.createElement('span'); sep2.className = 'code-sep'; toolsScroll.appendChild(sep2);
+
+            // قوالب كود جاهزة
+            CODE_SNIPPETS.forEach(sn => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'code-snip'; b.textContent = sn.label;
+                b.setAttribute('aria-label', 'إدراج قالب ' + sn.label);
+                b.onclick = () => _codeInsertBlock(sn.before, sn.after);
+                toolsScroll.appendChild(b);
+            });
+            const sep3 = document.createElement('span'); sep3.className = 'code-sep'; toolsScroll.appendChild(sep3);
+
+            // رموز
             CODE_SYMBOLS.forEach(sym => {
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'code-sym'; b.textContent = sym;
                 b.setAttribute('aria-label', 'إدراج ' + sym);
                 b.onclick = () => _codeInsert(sym);
-                tools.appendChild(b);
+                toolsScroll.appendChild(b);
             });
             const tabBtn = document.createElement('button');
             tabBtn.type = 'button'; tabBtn.className = 'code-sym code-sym-wide'; tabBtn.textContent = 'Tab';
             tabBtn.onclick = () => _codeInsert('    ');
-            tools.appendChild(tabBtn);
+            toolsScroll.appendChild(tabBtn);
             if (qIndex > 0) {
                 const backBtn = document.createElement('button');
                 backBtn.type = 'button'; backBtn.id = 'code-back'; backBtn.className = 'code-sym code-sym-action';
                 backBtn.textContent = '↩ رجوع';
                 backBtn.setAttribute('aria-label', 'السؤال السابق');
                 backBtn.onclick = () => { if (qIndex > 0) goToPrevQuestion(); };
-                tools.appendChild(backBtn);
+                toolsScroll.appendChild(backBtn);
             }
+            // ثابتين برّه منطقة التمرير عشان يفضلوا ظاهرين دايمًا (وعلى اليمين في RTL)
             const copyBtn = document.createElement('button');
             copyBtn.type = 'button'; copyBtn.id = 'code-copy'; copyBtn.className = 'code-sym code-sym-icon';
             copyBtn.textContent = '⧉';
@@ -8086,7 +8711,6 @@ html, body {
             copyTip.className = 'code-tip'; copyTip.textContent = 'اتنسخ';
             copyBtn.appendChild(copyTip);
             copyBtn.onclick = () => _codeCopy();
-            tools.appendChild(copyBtn);
             const runBtn = document.createElement('button');
             runBtn.type = 'button'; runBtn.id = 'code-run';
             runBtn.className = 'code-sym code-sym-wide vb-start';
@@ -8094,11 +8718,16 @@ html, body {
             runBtn.setAttribute('aria-label', 'تشغيل الكود');
             runBtn.onclick = () => _codeRunNow();
             tools.appendChild(runBtn);
+            tools.appendChild(copyBtn);
+            tools.appendChild(toolsScroll);
 
             // المحرر — textarea بتتحول CodeMirror لو المكتبة حمّلت
             const ta = document.createElement('textarea');
             ta.id = 'code-answer-input'; ta.className = 'code-area'; ta.dir = 'ltr';
             ta.spellcheck = false; ta.autocapitalize = 'off'; ta.autocomplete = 'off';
+            ta.setAttribute('autocorrect', 'off'); ta.setAttribute('autocapitalize', 'off');
+            ta.setAttribute('spellcheck', 'false'); ta.setAttribute('autocomplete', 'off');
+            ta.setAttribute('inputmode', 'text'); ta.setAttribute('enterkeyhint', 'enter');
             ta.maxLength = CODE_MAX_CHARS; ta.placeholder = 'Dim x As Integer';
             let draft = '';
             try { draft = localStorage.getItem(_codeDraftKey(q)) || ''; } catch (e) {}
@@ -8120,12 +8749,12 @@ html, body {
             dec.onclick = () => {
                 const next = Math.max(CODE_FONT_MIN, _codeFontSize() - 1);
                 try { localStorage.setItem(CODE_FONT_KEY, String(next)); } catch (e) {}
-                _codeApplyFont(wrap, next, _codeEditor);
+                _codeApplyFont(wrap, _codeEffFont(next), _codeEditor);
             };
             inc.onclick = () => {
                 const next = Math.min(CODE_FONT_MAX, _codeFontSize() + 1);
                 try { localStorage.setItem(CODE_FONT_KEY, String(next)); } catch (e) {}
-                _codeApplyFont(wrap, next, _codeEditor);
+                _codeApplyFont(wrap, _codeEffFont(next), _codeEditor);
             };
             fontBox.appendChild(dec); fontBox.appendChild(inc);
             foot.appendChild(counter); foot.appendChild(fontBox);
@@ -8158,6 +8787,8 @@ html, body {
 
             wrap.appendChild(titlebar);
             wrap.appendChild(hint);
+            const _formPanel = _vbBuildFormPanel(q && q.answer ? q.answer : '');
+            if (_formPanel) wrap.appendChild(_formPanel);
             wrap.appendChild(tools);
             wrap.appendChild(ta);
             wrap.appendChild(statusBar);
@@ -8176,6 +8807,18 @@ html, body {
                         indentUnit: 4, tabSize: 4, viewportMargin: 20
                     });
                     cm.setValue(_codeTruncate(ta.value || ''));
+                    // [موبايل] نفس إعدادات الكيبورد على الـhidden input بتاع CodeMirror
+                    try {
+                        const inp = cm.getInputField();
+                        if (inp) {
+                            inp.setAttribute('autocorrect', 'off');
+                            inp.setAttribute('autocapitalize', 'off');
+                            inp.setAttribute('spellcheck', 'false');
+                            inp.setAttribute('autocomplete', 'off');
+                            inp.setAttribute('inputmode', 'text');
+                            inp.style.touchAction = 'pan-y';
+                        }
+                    } catch (e) {}
                     cm.on('change', () => {
                         if (cm.getValue().length > CODE_MAX_CHARS) cm.setValue(cm.getValue().slice(0, CODE_MAX_CHARS));
                         onVal();
@@ -8210,7 +8853,7 @@ html, body {
                     });
                     setTimeout(() => { try { cm.refresh(); } catch (e) {} }, 80);
                     _codeEditor = cm;
-                    _codeApplyFont(wrap, _codeFontSize(), cm);
+                    _codeApplyFont(wrap, _codeEffFont(), cm);
                     _codeUpdateCounter();
                     _codeUpdateStatus();
                     cm.on('cursorActivity', () => { _codeUpdateStatus(); });
@@ -8242,12 +8885,40 @@ html, body {
                 if (vv) {
                     const onVV = () => {
                         const hidden = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-                        wrap.style.paddingBottom = hidden > 80 ? Math.min(hidden, 340) + 'px' : '';
+                        const kbOpen = hidden > 80;
+                        // مساحة تحت المحرر قد الكيبورد، والشريط الملزوق يتحرك مع أعلى المساحة المرئية
+                        wrap.style.paddingBottom = kbOpen ? Math.min(hidden, 360) + 'px' : '';
+                        wrap.style.setProperty('--vv-top', kbOpen ? Math.max(0, Math.round(vv.offsetTop)) + 'px' : '0px');
+                        // لو المحرر بقى تحت الكيبورد، نرفعه فوقه
+                        if (kbOpen && document.activeElement && wrap.contains(document.activeElement)) {
+                            try {
+                                const r = wrap.getBoundingClientRect();
+                                const bar = tools.getBoundingClientRect();
+                                if (bar.bottom > vv.height || r.bottom > vv.height) {
+                                    window.scrollBy(0, Math.min(240, (bar.bottom > vv.height ? bar.bottom - vv.height + 10 : r.bottom - vv.height + 10)));
+                                }
+                            } catch (e) {}
+                        }
                     };
                     vv.addEventListener('resize', onVV);
                     vv.addEventListener('scroll', onVV);
-                    _codeWrapCleanup = () => { try { vv.removeEventListener('resize', onVV); vv.removeEventListener('scroll', onVV); } catch (e) {} };
+                    _codeWrapCleanup = () => {
+                        try { vv.removeEventListener('resize', onVV); vv.removeEventListener('scroll', onVV); } catch (e) {}
+                        try { wrap.style.setProperty('--vv-top', '0px'); } catch (e) {}
+                    };
                 }
+            } catch (e) {}
+            // [موبايل] منع الزووم بالدبل تيب والـpull-to-refresh جوه المحرر
+            try {
+                wrap.addEventListener('dblclick', e => { e.preventDefault(); }, { passive: false });
+                let _lastTouch = 0;
+                wrap.addEventListener('touchend', e => {
+                    const now = Date.now();
+                    if (now - _lastTouch < 320 && e.target && e.target.closest && e.target.closest('.CodeMirror, .code-area')) {
+                        e.preventDefault();
+                    }
+                    _lastTouch = now;
+                }, { passive: false });
             } catch (e) {}
             ta.addEventListener('focus', () => { try { wrap.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} });
             setTimeout(() => { if (!_codeEditor && ta) { try { ta.focus({ preventScroll: true }); } catch (e) {} } }, 150);
@@ -8303,20 +8974,16 @@ html, body {
                 (lineNo ? '<span class="vb-err-line">السطر ' + esc(lineNo) + '</span>' : '') +
                 '<span>' + esc(msg) + '</span></div>';
         }
-        function _codeRunNow() {
+        function _codeRunNow(entry) {
             const code = String(_codeCurrentValue() || '');
             if (!code.trim()) { showToast("اكتب كود الأول.", "error"); return null; }
-            const run = _vbRun(code);
+            const inputs = (_vbForm && _vbForm.__inputs) ? _vbForm.__inputs.map(i => i.value) : [];
+            const run = _vbRun(code, { form: _vbForm, inputs: inputs, entry: entry || null });
+            if (_vbForm && typeof _vbForm.__sync === 'function') { try { _vbForm.__sync(); } catch (e) {} }
             const panel = document.getElementById('code-run-out');
             const body = document.getElementById('code-run-body');
             if (panel) panel.style.display = 'block';
-            if (body) {
-                body.innerHTML = run.error
-                    ? _vbErrorHtml(run.error)
-                    : (String(run.output || '').length
-                        ? esc(run.output)
-                        : '<span style="color:#6B7280">مفيش ناتج مطبوع — استخدم Console.WriteLine عشان تطبع حاجة.</span>');
-            }
+            if (body) _vbRenderRun(body, run);
             return run;
         }
 
@@ -8330,7 +8997,8 @@ html, body {
         // نتيجة الكود: تشغيل + مقارنة بالناتج المتوقع (لو موجود) + الإجابة النموذجية والتقييم
         function _showCodeResult(q, code) {
             _codeClearDraft(q);
-            const run = _vbRun(code);
+            const _inputs = (_vbForm && _vbForm.__inputs) ? _vbForm.__inputs.map(i => i.value) : [];
+            const run = _vbRun(code, { form: _vbForm, inputs: _inputs, entry: null });
             const expected = String((q && q.expectedOutput) || '').trim();
             const hasExpected = !!expected;
             const match = hasExpected ? _vbOutMatch(run.output, expected) : false;
