@@ -13350,7 +13350,10 @@ html, body {
                                 explanation: q.Explanation || "",
                                 chapter: matched || defaultChapter,
                                 chapterMismatch,
-                                isCode: _code
+                                isCode: _code,
+                                // [كود] وصف المطلوب (بيظهر للطالب) وعناصر القوائم
+                                expected: _code ? String(q.Expected || '').trim() : '',
+                                items: _code ? String(q.Items || '').split('|').map(x => x.trim()).filter(Boolean) : []
                             };
                         });
                         renderCsvReviewCards(rows, selectedSubject);
@@ -13406,6 +13409,8 @@ html, body {
             if (searchBox) searchBox.value = '';
 
             const container = document.getElementById('csv-gen-cards');
+            window.__csvMeta = {};
+            rows.forEach((q, i) => { window.__csvMeta[i] = { expected: q.expected || '', items: q.items || [] }; });
             container.innerHTML = `<p style="text-align:center; color:var(--text-muted); font-size:12px; padding:20px 0;"><i class="fa-solid fa-spinner fa-spin"></i> جاري فحص التكرار مع بنك الأسئلة...</p>`;
 
             const existingTexts = await _getExistingQuestionsForSubject(subject);
@@ -13554,7 +13559,12 @@ html, body {
                     wrongCount: 0,
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
                 };
-                if (isCodeCard) payload.answerType = 'code';   // [كود] نوع السؤال
+                if (isCodeCard) {
+                    payload.answerType = 'code';   // [كود] نوع السؤال
+                    const _meta = (window.__csvMeta || {})[i] || {};
+                    if (_meta.expected) payload.expectedOutput = _meta.expected;
+                    if (_meta.items && _meta.items.length) payload.listItems = _meta.items;
+                }
                 // [شرح تفصيلي] نقل الشرح والشكل من نسخة قديمة لنفس السؤال لو موجودة
                 const _prevQ = prevByText[_normQ(questionText)];
                 if (_prevQ) {
