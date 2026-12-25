@@ -368,6 +368,51 @@ html, body {
         .numeric-frozen.bad { border-color: var(--danger); }
         .numeric-frozen.bad .nf-value { color: var(--danger); }
 
+        /* ═══ [كود] سؤال كتابة كود — المحرر وبلوكات العرض ═══ */
+        .code-wrap { display: flex; flex-direction: column; gap: 8px; }
+        .code-area {
+            width: 100%; min-height: 190px; max-height: 46vh; resize: vertical;
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.65;
+            direction: ltr; text-align: left; tab-size: 4; padding: 12px; box-sizing: border-box;
+            border: 1.5px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--text-main);
+            white-space: pre; overflow: auto;
+        }
+        .code-area:focus { outline: none; border-color: var(--primary); }
+        .code-hint { font-size: 11.5px; color: var(--text-muted); text-align: center; line-height: 1.7; }
+        .code-submit {
+            width: 100%; padding: 13px; border: none; border-radius: 10px; cursor: pointer;
+            background: var(--primary); color: var(--on-primary); font-weight: 800; font-size: 15px; font-family: inherit;
+        }
+        .code-submit:disabled { opacity: .6; cursor: default; }
+        /* الحارس العام * { max-width:100vw !important } بيلغي أي سقف — بنستثني المحرر صراحةً */
+        .CodeMirror {
+            max-width: 100% !important; width: 100% !important; height: auto !important; min-height: 190px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 13.5px !important;
+            line-height: 1.65 !important; direction: ltr; text-align: left;
+        }
+        .CodeMirror-scroll { max-height: 46vh !important; min-height: 190px; }
+        .CodeMirror-gutters { background: var(--bg-gradient); border-left: 1px solid var(--border); }
+        body.dark-mode .CodeMirror { background: var(--card-bg); color: var(--text-main); }
+        .code-block {
+            direction: ltr; text-align: left; white-space: pre; overflow-x: auto;
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.7;
+            background: #0F1A2C; color: #E2E8F0; border-radius: 10px; padding: 12px; margin: 4px 0 2px;
+        }
+        .code-block .ck { color: #7DD3FC; font-weight: 700; }
+        .code-block .cs { color: #FCA5A5; }
+        .code-block .cc { color: #94A3B8; font-style: italic; }
+        .code-block .cn { color: #FDBA74; }
+        .code-block-label { font-size: 11.5px; font-weight: 800; color: var(--text-muted); margin: 10px 0 0; }
+        .code-self { display: flex; gap: 8px; margin-top: 12px; }
+        .code-self > button {
+            flex: 1 1 0; min-width: 0; padding: 12px 8px; border-radius: 10px; cursor: pointer;
+            font-weight: 800; font-size: 14px; font-family: inherit;
+            border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text-main);
+        }
+        .code-self .cs-ok { background: var(--success); border-color: var(--success); color: #fff; }
+        .code-self .cs-bad { background: var(--danger); border-color: var(--danger); color: #fff; }
+
         /* ═══ [حاسبة عائمة] مادة محاسبة شركات بس — زر دائري بيتسحب زي AssistiveTouch ═══ */
         #acct-calc-btn {
             position: fixed; left: 0; top: 0; width: 46px; height: 46px; border-radius: 50%;
@@ -2627,7 +2672,7 @@ html, body {
                         <label for="csvFileInput" class="file-label">
                             <i class="fa-solid fa-file-excel file-icon"></i>
                             <span id="fileNameDisplay" style="font-weight:bold; display:block; margin-bottom:5px;">اضغط لاختيار ملف CSV</span>
-                            <small style="color:var(--text-muted); display:block;">الترتيب: Question, A, B, C, D, Answer, Explanation, Chapter (اختياري)</small>
+                            <small style="color:var(--text-muted); display:block;">الترتيب: Question, A, B, C, D, Answer, Explanation, Chapter (اختياري) — ولملف فيه أسئلة كود: عمود Type = code (اختياري)، و Answer فيه الكود النموذجي</small>
                         </label>
                         <div style="margin:14px 0 10px 0;">
                             <select id="csvFileSubject" onchange="_populateCsvChapterSelect()" style="width:100%; padding:10px; border-radius:8px; border:2px solid var(--border); background:var(--card-bg); color:var(--text-main); font-size:14px; font-weight:bold;">
@@ -2732,6 +2777,17 @@ html, body {
                             </select>
                         </div>
                         <div class="admin-form-group"><input type="text" id="form-q-text" placeholder="نص السؤال..."></div>
+                        <div class="admin-form-group">
+                            <label style="font-size:12px; font-weight:800; display:block; margin-bottom:6px;">نوع السؤال</label>
+                            <select id="form-q-type" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;" onchange="toggleQuestionTypeFields()">
+                                <option value="mcq">اختيار من متعدد</option>
+                                <option value="code">سؤال كود — الطالب يكتب كود</option>
+                            </select>
+                        </div>
+                        <div class="admin-form-group" id="form-q-code-wrap" style="display:none;">
+                            <label style="font-size:12px; font-weight:800; display:block; margin-bottom:6px;">الكود النموذجي (VB) — بيتعرض للطالب بعد ما يبعت كوده</label>
+                            <textarea id="form-q-code" dir="ltr" rows="8" spellcheck="false" style="width:100%; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;" placeholder="Dim x As Integer"></textarea>
+                        </div>
                         <div class="admin-form-group"><input type="text" id="form-q-opt1" placeholder="الخيار الأول..."></div>
                         <div class="admin-form-group"><input type="text" id="form-q-opt2" placeholder="الخيار الثاني..."></div>
                         <div class="admin-form-group"><input type="text" id="form-q-opt3" placeholder="الخيار الثالث..."></div>
@@ -5495,6 +5551,8 @@ html, body {
         // الدخول للساحة: نفس اللي كان جوّه launchArenaWithCount بالحرف
         function _enterArena() {
             showView('view-arena');
+            // [كود] نبدأ تحميل المحرر بدري لو الجولة فيها سؤال كود — عشان يبقى جاهز وقت السؤال
+            try { if ((currentQuestions || []).some(_isCodeQuestion)) _loadCodeMirror(); } catch (e) {}
             qIndex = 0;
             score = 0;
             timeRemaining = BANK_QUESTION_SECONDS;
@@ -5741,6 +5799,7 @@ html, body {
 
             const box = document.getElementById('arena-options-box');
             box.innerHTML = "";
+            _codeEditor = null;   // [كود] أي محرر من السؤال اللي فات اتشال مع الـDOM
             box.classList.remove('arena-timed-out');
             document.querySelectorAll('.arena-timed-out-note').forEach(n => n.remove());
             
@@ -5771,6 +5830,8 @@ html, body {
                 // ✅ [رقمي] سؤال إجابة رقمية: خانة رقم + آلة حاسبة بدل الاختيارات الأربعة
                 if (_isNumericQuestion(activeQ)) {
                     _mountNumericAnswer(activeQ, box);
+                } else if (_isCodeQuestion(activeQ)) {
+                    _mountCodeAnswer(activeQ, box);
                 } else {
                 // ✅ [UX-v3] ظهور متتالٍ سريع جداً للخيارات (فرق 25ms بين كل خيار والتالي) — إحساس مصمم
                 // بدون أي تأخير فعلي محسوس؛ كل الخيارات تكون ظاهرة تماماً خلال أقل من ربع ثانية
@@ -5802,8 +5863,12 @@ html, body {
                 box.innerHTML = '';
                 box.appendChild(_buildNumericReviewBlock(questionObj, logData));
             }
-            questionObj.shuffledOptions.forEach(opt => {
-                if (_isNumericQuestion(questionObj)) return;
+            if (_isCodeQuestion(questionObj)) {
+                box.innerHTML = '';
+                box.appendChild(_buildCodeReviewBlock(questionObj, logData));
+            }
+            (questionObj.shuffledOptions || []).forEach(opt => {
+                if (_isNumericQuestion(questionObj) || _isCodeQuestion(questionObj)) return;
                 const node = document.createElement('button');
                 node.className = "option-node";
                 node.disabled = true;
@@ -5844,7 +5909,7 @@ html, body {
             if (timerBox) timerBox.classList.toggle('timer-urgent', timeRemaining <= 5 && timeRemaining > 0);
         }
 
-        function handleSelection(selectedNode, chosen, questionObj) {
+        function handleSelection(selectedNode, chosen, questionObj, forceCorrect) {
             if (hasAnsweredCurrent) return;
             hasAnsweredCurrent = true;
 
@@ -5861,7 +5926,9 @@ html, body {
 
             const cleanAnswer = questionObj.answer.toString().trim();
             const cleanChosen = chosen ? chosen.toString().trim() : "";
-            const isCorrect = (cleanChosen === cleanAnswer);
+            // [كود] سؤال الكود بيتقيّم بتقييم الطالب لنفسه (forceCorrect)، ومابيدخلش في النقاط
+            const isCodeQ = _isCodeQuestion(questionObj);
+            const isCorrect = (typeof forceCorrect === 'boolean') ? forceCorrect : (cleanChosen === cleanAnswer);
 
             // ✅ [غلطاتي] جولة الغلطات بس: إجابة صحيحة = السؤال يتشال من الغلطات. أي وضع تاني مش بيتأثر خالص.
             if (isMistakesRound && isCorrect && questionObj && (questionObj.id || questionObj.question)) {
@@ -5886,11 +5953,12 @@ html, body {
                 isCorrect: isCorrect,
                 explanation: questionObj.explanation,
                 timeSpentSec: timeSpentSec,
-                allowedSec: currentQuestionSeconds
+                allowedSec: currentQuestionSeconds,
+                isCode: isCodeQ
             };
 
             // ✅ [OPT-15] تجميع الإحصائيات محلياً — ترسل دفعة batch واحدة عند انتهاء الاختبار
-            if (questionObj.id) {
+            if (questionObj.id && !isCodeQ) {   // [كود] إحصائيات السؤال بتاعة الاختيارات بس
                 if (!pendingQuestionStats[questionObj.id]) {
                     pendingQuestionStats[questionObj.id] = { correct: 0, wrong: 0 };
                 }
@@ -5899,7 +5967,7 @@ html, body {
             }
             
             if (isCorrect) {
-                score++;
+                if (!isCodeQ) score++;   // [كود] برّه النقاط
                 if(selectedNode) selectedNode.className = "option-node correct";
                 // ✅ [UX-1] صوت إجابة صحيحة
                 playSound('correct');
@@ -6371,20 +6439,21 @@ html, body {
             });
 
             function buildCard(log, i, isFlag) {
-                return `
-                <div style="padding:12px 14px; border-radius:8px; margin-bottom:10px;
-                    border: 1.5px solid ${isFlag ? '#f59e0b' : (log.isCorrect ? '#10b981' : (log.chosen ? '#ef4444' : 'var(--border)'))};
-                    background: ${isFlag ? 'rgba(245,158,11,0.06)' : 'var(--card-bg)'};">
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-                        ${isFlag ? '<span style="background:#f59e0b;color:#fff;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700;">📌 ممُيَّز للمراجعة</span>' : ''}
-                        <span style="font-size:11px;color:${log.isCorrect ? 'var(--success)' : (log.chosen ? 'var(--danger)' : 'var(--warning)')};font-weight:700;">
-                            ${log.isCorrect ? '✅ صحيح' : (log.chosen ? '❌ خطأ' : '⏱️ متروك')}
-                        </span>
-                        ${typeof log.timeSpentSec === 'number' ? `<span style="font-size:11px;color:var(--text-muted);font-weight:600;"><i class="fa-solid fa-stopwatch"></i> ${log.timeSpentSec}${typeof log.allowedSec === 'number' ? ' / ' + log.allowedSec : ''} ث</span>` : ''}
-                    </div>
-                    ${_figureHtml(currentQuestions[i])}
-                    <strong style="font-size:14px;">س${i+1}: <span dir="${_wtDir(log.question)}">${_wtMaybe(log.question, currentQuestions[i])}</span></strong>
-                    <p style="margin:6px 0 3px 0; font-size:13px;">
+                // [كود] سؤال الكود في المراجعة: كود الطالب جنب الكود النموذجي بالتلوين
+                const _cq = currentQuestions[i] || {};
+                const _isCode = _isCodeQuestion(_cq) || log.isCode === true;
+                const _statusText = _isCode
+                    ? (log.isCorrect ? '✅ قيّمت نفسك: صح' : '❌ قيّمت نفسك: غلط')
+                    : (log.isCorrect ? '✅ صحيح' : (log.chosen ? '❌ خطأ' : '⏱️ متروك'));
+                const _answerBlock = _isCode
+                    ? `<div class="code-block-label">كودك</div>
+                       <pre class="code-block">${log.chosen ? _vbHighlight(log.chosen) : '—'}</pre>
+                       <div class="code-block-label">الإجابة النموذجية</div>
+                       <pre class="code-block">${_vbHighlight(log.correctAnswer)}</pre>
+                       <small dir="${_wtDir(log.explanation)}" style="color:var(--text-muted);display:block;margin-top:8px;">
+                           💡 ${_wtExpHtml(log.explanation) || 'لا يوجد شرح متوفر.'}
+                       </small>`
+                    : `<p style="margin:6px 0 3px 0; font-size:13px;">
                         إجابتك: <span dir="${log.chosen ? _wtDir(log.chosen) : 'rtl'}" style="color:${log.isCorrect ? 'var(--success)' : 'var(--danger)'}; font-weight:600;">
                             ${log.chosen ? _wtMaybe(log.chosen, currentQuestions[i]) : 'فاتك الوقت ⏱️'}
                         </span>
@@ -6397,7 +6466,21 @@ html, body {
                         <small dir="${_wtDir(log.explanation)}" style="color:var(--text-muted);display:block;margin-top:5px;">
                             💡 ${_wtExpHtml(log.explanation) || 'لا يوجد شرح متوفر.'}
                         </small>
-                    </details>
+                    </details>`;
+                return `
+                <div style="padding:12px 14px; border-radius:8px; margin-bottom:10px;
+                    border: 1.5px solid ${isFlag ? '#f59e0b' : (log.isCorrect ? '#10b981' : (log.chosen ? '#ef4444' : 'var(--border)'))};
+                    background: ${isFlag ? 'rgba(245,158,11,0.06)' : 'var(--card-bg)'};">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                        ${isFlag ? '<span style="background:#f59e0b;color:#fff;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700;">📌 ممُيَّز للمراجعة</span>' : ''}
+                        <span style="font-size:11px;color:${log.isCorrect ? 'var(--success)' : (log.chosen ? 'var(--danger)' : 'var(--warning)')};font-weight:700;">
+                            ${_statusText}
+                        </span>
+                        ${typeof log.timeSpentSec === 'number' ? `<span style="font-size:11px;color:var(--text-muted);font-weight:600;"><i class="fa-solid fa-stopwatch"></i> ${log.timeSpentSec}${typeof log.allowedSec === 'number' ? ' / ' + log.allowedSec : ''} ث</span>` : ''}
+                    </div>
+                    ${_figureHtml(currentQuestions[i])}
+                    <strong style="font-size:14px;">س${i+1}: <span dir="${_wtDir(log.question)}">${_wtMaybe(log.question, currentQuestions[i])}</span></strong>
+                    ${_answerBlock}
                     ${(currentQuestions[i] && currentQuestions[i].visual && !_vsValidate(currentQuestions[i].visual)) ? `<button type="button" class="vs-open-btn" onclick="_openVisualForIndex(${i})"><i class="fa-solid fa-wand-magic-sparkles"></i> شرح تفصيلي</button>` : ''}
                     ${(isFlag && aiChatEnabled) ? `<button class="review-chat-open-btn" onclick="openReviewChatPanel(${i})">
                         <i class="fa-solid fa-robot"></i> اسأل عن السؤال ده
@@ -6620,6 +6703,7 @@ html, body {
             (logs || []).forEach((log, i) => {
                 const q = questions[i];
                 if (!q || !log || log.isCorrect) return;          // الصح مش بيتسجل
+                if (_isCodeQuestion(q) || log.isCode === true) return;   // [كود] مش بيدخل الغلطات
                 if (!q.question) return;
                 const sid = q.subject || defaultSubject || activeCategory;
                 if (!sid) return;
@@ -6815,6 +6899,171 @@ html, body {
             if (!q) return false;
             if (q.answerType === 'numeric' || q.numeric === true) return true;
             return NUMERIC_PREVIEW_IDS.indexOf(q.id) >= 0;
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // ✅ [كود] سؤال كتابة كود — نفس مسار السؤال الرقمي، بس بيتقيّم بتقييم
+        // الطالب لنفسه بعد ما يشوف الإجابة النموذجية، ومابيدخلش في النقاط
+        // ═══════════════════════════════════════════════════════════════
+        const CODE_MAX_CHARS = 5000;
+        function _isCodeQuestion(q) { return !!(q && q.answerType === 'code'); }
+        function _codeTruncate(t) { t = String(t == null ? '' : t); return t.length > CODE_MAX_CHARS ? t.slice(0, CODE_MAX_CHARS) : t; }
+
+        // تلوين VB خفيف بدون أي مكتبة — بيشتغل حتى لو CodeMirror ماحمّلش
+        const _VB_KEYWORDS = ['Dim','As','If','Then','Else','ElseIf','End','For','To','Next','Step','While','Wend','Do','Loop','Until','Sub','Function','Return','ByVal','ByRef','New','Nothing','True','False','And','Or','Not','Mod','Select','Case','Try','Catch','Finally','Throw','Exit','Each','In','Integer','String','Double','Decimal','Boolean','Char','Date','Single','Long','Short','Byte','Object','Array','Console','WriteLine','Write','ReadLine','MessageBox','Public','Private','Protected','Shared','Static','Const','Class','Module','Structure','Enum','With','Call','Handles','Imports','Namespace','Is','Like','Xor','ReDim','Preserve','IsNumeric','Len','CInt','CStr','CDbl','Val','Format','ToUpper','ToLower','Length'];
+        const _VB_SET = new Set(_VB_KEYWORDS.map(k => k.toLowerCase()));
+        function _vbHighlight(src) {
+            const text = String(src == null ? '' : src);
+            let out = '', i = 0;
+            while (i < text.length) {
+                const ch = text[i];
+                if (ch === '"') {
+                    const j = text.indexOf('"', i + 1);
+                    const end = j === -1 ? text.length : j + 1;
+                    out += '<span class="cs">' + esc(text.slice(i, end)) + '</span>';
+                    i = end; continue;
+                }
+                if (ch === "'") {
+                    const j = text.indexOf('\n', i);
+                    const end = j === -1 ? text.length : j;
+                    out += '<span class="cc">' + esc(text.slice(i, end)) + '</span>';
+                    i = end; continue;
+                }
+                if (/[A-Za-z_]/.test(ch)) {
+                    let j = i + 1;
+                    while (j < text.length && /[A-Za-z0-9_]/.test(text[j])) j++;
+                    const word = text.slice(i, j);
+                    out += _VB_SET.has(word.toLowerCase()) ? '<span class="ck">' + esc(word) + '</span>' : esc(word);
+                    i = j; continue;
+                }
+                if (/[0-9]/.test(ch)) {
+                    let j = i + 1;
+                    while (j < text.length && /[0-9.]/.test(text[j])) j++;
+                    out += '<span class="cn">' + esc(text.slice(i, j)) + '</span>';
+                    i = j; continue;
+                }
+                out += esc(ch); i++;
+            }
+            return out;
+        }
+
+        // تحميل CodeMirror 5 + مود VB بشكل كسول من CDN، بمهلة ٢.٥ ثانية.
+        // لو الشبكة قطعت أو المكتبة ماحمّلتش، بنكمّل بـ textarea عادي — الامتحان مايتعلقش بيها
+        const CM_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
+        let _cmPromise = null;
+        let _codeEditor = null;
+        function _loadCodeMirror() {
+            if (_cmPromise) return _cmPromise;
+            _cmPromise = new Promise(resolve => {
+                if (window.CodeMirror) { resolve(true); return; }
+                let done = false;
+                const finish = ok => { if (done) return; done = true; resolve(ok); };
+                const timer = setTimeout(() => finish(false), 2500);
+                const css = document.createElement('link');
+                css.rel = 'stylesheet'; css.href = CM_BASE + 'codemirror.min.css';
+                document.head.appendChild(css);
+                const s1 = document.createElement('script');
+                s1.src = CM_BASE + 'codemirror.min.js';
+                s1.onload = () => {
+                    const s2 = document.createElement('script');
+                    s2.src = CM_BASE + 'mode/vb/vb.min.js';
+                    s2.onload  = () => { clearTimeout(timer); finish(!!window.CodeMirror); };
+                    s2.onerror = () => { clearTimeout(timer); finish(!!window.CodeMirror); };
+                    document.head.appendChild(s2);
+                };
+                s1.onerror = () => { clearTimeout(timer); finish(false); };
+                document.head.appendChild(s1);
+            });
+            return _cmPromise;
+        }
+
+        function _mountCodeAnswer(q, box) {
+            box.innerHTML = '';
+            const wrap = document.createElement('div');
+            wrap.className = 'code-wrap';
+            wrap.innerHTML = `
+                <div class="code-hint">اكتب الكود كامل (لحد ${CODE_MAX_CHARS} حرف). السؤال ده مش داخل في النقاط — بعد ما تبعت هتشوف الإجابة النموذجية وتقيّم نفسك.</div>
+                <textarea id="code-answer-input" class="code-area" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="${CODE_MAX_CHARS}" placeholder="Dim x As Integer"></textarea>
+                <button type="button" id="code-submit" class="code-submit">تأكيد الكود</button>`;
+            box.appendChild(wrap);
+            const ta  = document.getElementById('code-answer-input');
+            const btn = document.getElementById('code-submit');
+            const mountEditor = () => {
+                if (!window.CodeMirror || !ta || !ta.parentNode || _codeEditor) return;
+                try {
+                    const cm = CodeMirror.fromTextArea(ta, {
+                        mode: 'text/x-vb', lineNumbers: true, lineWrapping: true, direction: 'ltr',
+                        indentUnit: 4, tabSize: 4, viewportMargin: 20
+                    });
+                    cm.setValue(_codeTruncate(ta.value || ''));
+                    cm.on('change', () => { if (cm.getValue().length > CODE_MAX_CHARS) cm.setValue(cm.getValue().slice(0, CODE_MAX_CHARS)); });
+                    cm.setOption('extraKeys', { Tab: c => c.replaceSelection('    ') });
+                    setTimeout(() => { try { cm.refresh(); } catch (e) {} }, 80);
+                    _codeEditor = cm;
+                } catch (e) { _codeEditor = null; }   // fallback: textarea زي ما هي
+            };
+            if (window.CodeMirror) mountEditor();
+            else _loadCodeMirror().then(ok => { if (ok) mountEditor(); });
+            btn.onclick = () => _submitCodeAnswer(q);
+            ta.addEventListener('keydown', e => {
+                if (e.key === 'Tab' && !_codeEditor) {
+                    e.preventDefault();
+                    const st = ta.selectionStart, en = ta.selectionEnd;
+                    ta.value = ta.value.slice(0, st) + '    ' + ta.value.slice(en);
+                    ta.selectionStart = ta.selectionEnd = st + 4;
+                }
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); _submitCodeAnswer(q); }
+            });
+            setTimeout(() => { if (!_codeEditor && ta) { try { ta.focus({ preventScroll: true }); } catch (e) {} } }, 150);
+        }
+
+        function _submitCodeAnswer(q) {
+            if (hasAnsweredCurrent) return;
+            const raw = _codeTruncate(_codeEditor ? _codeEditor.getValue() : ((document.getElementById('code-answer-input') || {}).value || '')).trim();
+            if (!raw) { showToast("اكتب الكود الأول.", "error"); return; }
+            _showCodeSelfGrade(q, raw);
+        }
+
+        // بعد التأكيد: الإجابة النموذجية + تقييم الطالب لنفسه
+        function _showCodeSelfGrade(q, code) {
+            const box = document.getElementById('arena-options-box');
+            const btn = document.getElementById('code-submit');
+            if (btn) btn.disabled = true;
+            if (_codeEditor) { try { _codeEditor.setOption('readOnly', true); } catch (e) {} }
+            if (!box) { handleSelection(null, code, q, true); return; }
+            box.innerHTML = `
+                <div class="code-block-label">كودك</div>
+                <pre class="code-block">${_vbHighlight(code)}</pre>
+                <div class="code-block-label">الإجابة النموذجية</div>
+                <pre class="code-block">${_vbHighlight(q.answer)}</pre>
+                ${q.explanation ? `<div class="code-block-label">الشرح</div>
+                <div style="font-size:13px; line-height:1.9; color:var(--text-main); background:var(--primary-light); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">${esc(q.explanation)}</div>` : ''}
+                <div class="code-self">
+                    <button type="button" class="cs-ok" id="code-self-ok">حليتها صح</button>
+                    <button type="button" class="cs-bad" id="code-self-bad">حليتها غلط</button>
+                </div>
+                <div class="code-hint" style="margin-top:8px;">تقييمك لنفسك بس — السؤال مش داخل في النقاط.</div>`;
+            const okBtn  = document.getElementById('code-self-ok');
+            const badBtn = document.getElementById('code-self-bad');
+            if (okBtn)  okBtn.onclick  = () => handleSelection(null, code, q, true);
+            if (badBtn) badBtn.onclick = () => handleSelection(null, code, q, false);
+        }
+
+        function _buildCodeReviewBlock(q, logData) {
+            const code = (logData && logData.chosen) ? logData.chosen : '';
+            const ok   = !!(logData && logData.isCorrect === true);
+            const div  = document.createElement('div');
+            div.innerHTML = `
+                <div class="code-block-label">كودك · ${ok ? 'قيّمت نفسك صح' : 'قيّمت نفسك غلط'}</div>
+                <pre class="code-block">${code ? _vbHighlight(code) : '—'}</pre>
+                <div class="code-block-label">الإجابة النموذجية</div>
+                <pre class="code-block">${_vbHighlight(q.answer)}</pre>`;
+            return div;
+        }
+
+        // إجمالي الأسئلة اللي بتتحسب في النقاط — أسئلة الكود برّه
+        function _scoredTotal() {
+            return (currentQuestions || []).filter(q => !_isCodeQuestion(q)).length;
         }
 
         // بيحوّل أي شكل رقم لرقم: فواصل، مسافات، أرقام عربية، ولاحقة العملة
@@ -7604,7 +7853,7 @@ html, body {
         let _quizMistakesCaptured      = false;  // [غلطاتي] نفس الحارس لكويزات الكروت
         function _retryWrongIndexes() {
             const idx = [];
-            (userQuizAnswersLog || []).forEach((log, i) => { if (log && !log.isCorrect) idx.push(i); });
+            (userQuizAnswersLog || []).forEach((log, i) => { if (log && !log.isCorrect && !log.isCode) idx.push(i); });
             return idx;
         }
         function _updateRetryWrongButton() {
@@ -7655,8 +7904,10 @@ html, body {
             } catch(e) { /* تجاهل بصمت */ }
 
             _updateRetryWrongButton();   // [RETRY] يظهر بس لو فيه أسئلة غلط
-            document.getElementById('result-score').innerText = `${score} / ${currentQuestions.length}`;
-            const percentage = currentQuestions.length > 0 ? Math.round((score / currentQuestions.length) * 100) : 0;
+            // [كود] أسئلة الكود برّه score و total — الإجمالي هو الأسئلة اللي بتتحسب بس
+            const _scored = _scoredTotal();
+            document.getElementById('result-score').innerText = `${score} / ${_scored}`;
+            const percentage = _scored > 0 ? Math.round((score / _scored) * 100) : 0;
 
             // ✅ [UX-NEW] متوسط زمن حل السؤال — محسوب من الأوقات الفعلية المسجَّلة أثناء الامتحان (رقم عشري لدقة أكبر)
             const timedAnswers = userQuizAnswersLog.filter(l => l && typeof l.timeSpentSec === 'number');
@@ -7767,7 +8018,7 @@ html, body {
                     const nextLevel = _levelFromXP(nextXp);
                     document.getElementById('result-next-level').innerText = nextLevel;
 
-                    const isFull   = (score === currentQuestions.length && currentQuestions.length > 0);
+                    const isFull   = (score === _scoredTotal() && _scoredTotal() > 0);
                     const todayStr = new Date().toLocaleDateString('ar-EG');
 
                     _lastFailedResultSave = { finalXPGained, nextXp, nextLevel, isFull, todayStr, roundScores: _newScores, newPoints: _newPoints };
@@ -7802,7 +8053,7 @@ html, body {
                     lastActivity: {
                         subjectName: fixedSubjects[activeCategory],
                         score:  score,
-                        total:  currentQuestions.length,
+                        total:  _scoredTotal(),   // [كود] برّه إجمالي النقاط
                         date:   todayStr
                     },
                     lastActivityAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -7841,7 +8092,7 @@ html, body {
                     subjectId:      activeCategory,
                     isOfficial:     true,
                     score:          score,
-                    totalQuestions: currentQuestions.length,
+                    totalQuestions: _scoredTotal(),   // [كود] برّه إجمالي النقاط
                     xpEarned:       finalXPGained,
                     attemptNo:      currentAttempts + 1,
                     date:           firebase.firestore.FieldValue.serverTimestamp()
@@ -10179,7 +10430,9 @@ html, body {
                 header: true,
                 skipEmptyLines: true,
                 complete: function(results) {
-                    const validRows = results.data.filter(q => q.Question && q.A && q.B && q.Answer);
+                    // [كود] سؤال الكود محتاج Question + Answer بس (Answer = الكود النموذجي)، ومش محتاج A/B
+                    const _isCodeRow = q => String((q && q.Type) || '').trim().toLowerCase() === 'code';
+                    const validRows = results.data.filter(q => q.Question && q.Answer && (_isCodeRow(q) || (q.A && q.B)));
                     if (validRows.length === 0) {
                         showToast("لم نجد أسئلة صالحة، يرجى التأكد من العناوين الإجبارية بالأعمدة.", "error");
                         return;
@@ -10208,13 +10461,15 @@ html, body {
                             const rawChapter = (q.Chapter && q.Chapter.trim()) ? q.Chapter.trim() : '';
                             const matched = rawChapter ? byNorm[norm(rawChapter)] : null;   // الاسم المسجّل الفعلي
                             const chapterMismatch = !!(rawChapter && !matched);
+                            const _code = _isCodeRow(q);
                             return {
                                 question: q.Question,
-                                options: [q.A, q.B, q.C || "", q.D || ""].filter(o => o !== ""),
+                                options: _code ? [] : [q.A, q.B, q.C || "", q.D || ""].filter(o => o !== ""),
                                 answer: q.Answer,
                                 explanation: q.Explanation || "",
                                 chapter: matched || defaultChapter,
-                                chapterMismatch
+                                chapterMismatch,
+                                isCode: _code
                             };
                         });
                         renderCsvReviewCards(rows, selectedSubject);
@@ -10286,7 +10541,7 @@ html, body {
                     ? `<span style="background:#fef3c7; color:#92400e; font-size:10px; font-weight:bold; padding:2px 7px; border-radius:10px; flex-shrink:0; white-space:nowrap;">⚠️ فصل غير مطابق</span>`
                     : '';
                 return `
-                <div class="csv-gen-card" data-index="${i}" data-search="${esc(q.question.toLowerCase())}" style="border:2px solid ${(flag || q.chapterMismatch) ? '#f59e0b' : 'var(--border)'}; border-radius:10px; margin-bottom:10px; background:var(--card-bg); overflow:hidden;">
+                <div class="csv-gen-card" data-index="${i}" data-code="${q.isCode ? '1' : '0'}" data-search="${esc(q.question.toLowerCase())}" style="border:2px solid ${(flag || q.chapterMismatch) ? '#f59e0b' : 'var(--border)'}; border-radius:10px; margin-bottom:10px; background:var(--card-bg); overflow:hidden;">
                     <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; cursor:pointer;" onclick="toggleCsvCard(${i})">
                         <input type="checkbox" id="csv-inc-${i}" ${flag === 'exact' ? '' : 'checked'} onclick="event.stopPropagation(); updateCsvGenSelectedCount();" style="width:18px; height:18px; flex-shrink:0;">
                         <span class="csv-card-preview" id="csv-preview-${i}" style="flex:1; font-size:13px; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1}. ${esc(q.question)}</span>
@@ -10295,12 +10550,14 @@ html, body {
                     </div>
                     <div class="csv-card-details" id="csv-details-${i}" style="display:none; padding:0 12px 12px 12px; border-top:1px solid var(--border);">
                         <textarea id="csv-q-${i}" class="search-box" style="width:100%; min-height:50px; margin:10px 0 8px; padding:8px; resize:vertical;" oninput="syncCsvCardPreview(${i})">${esc(q.question)}</textarea>
-                        ${q.options.map((opt, j) => `
+                        ${q.isCode ? '' : q.options.map((opt, j) => `
                             <input type="text" id="csv-opt-${i}-${j}" class="search-box" style="width:100%; margin-bottom:6px; padding:8px; font-size:13px;" value="${esc(opt)}">
                         `).join('')}
                         <div style="margin:8px 0;">
-                            <label style="font-size:12px; font-weight:bold; color:var(--text-muted);">الإجابة الصحيحة (يجب أن تطابق أحد الخيارات أعلاه حرفياً):</label>
-                            <input type="text" id="csv-answer-${i}" class="search-box" style="width:100%; margin-top:4px; padding:8px;" value="${esc(q.answer)}">
+                            <label style="font-size:12px; font-weight:bold; color:var(--text-muted);">${q.isCode ? 'الكود النموذجي (بيتعرض للطالب بعد ما يبعت كوده):' : 'الإجابة الصحيحة (يجب أن تطابق أحد الخيارات أعلاه حرفياً):'}</label>
+                            ${q.isCode
+                                ? `<textarea id="csv-answer-${i}" class="search-box" dir="ltr" style="width:100%; min-height:90px; margin-top:4px; padding:8px; font-family:ui-monospace,Menlo,monospace; font-size:12.5px;">${esc(q.answer)}</textarea>`
+                                : `<input type="text" id="csv-answer-${i}" class="search-box" style="width:100%; margin-top:4px; padding:8px;" value="${esc(q.answer)}">`}
                         </div>
                         <textarea id="csv-exp-${i}" class="search-box" style="width:100%; min-height:35px; padding:8px; font-size:12px;" placeholder="شرح الإجابة (اختياري)">${esc(q.explanation || '')}</textarea>
                         ${_getChaptersForSubject(subject).length > 0 ? `
@@ -10393,9 +10650,13 @@ html, body {
                 }
                 const answer = document.getElementById(`csv-answer-${i}`).value.trim();
                 const explanation = document.getElementById(`csv-exp-${i}`).value.trim();
+                const isCodeCard = card.dataset.code === '1';
 
-                if (!questionText || options.length < 2 || !answer) return;
-                if (!options.includes(answer)) { skippedMismatch++; return; }
+                if (!questionText || !answer) return;
+                if (!isCodeCard) {
+                    if (options.length < 2) return;
+                    if (!options.includes(answer)) { skippedMismatch++; return; }
+                }
 
                 const chapterSel = document.getElementById(`csv-chapter-${i}`);
                 const chapter = chapterSel ? (chapterSel.value || null) : null;
@@ -10405,13 +10666,14 @@ html, body {
                     subject: csvGenCurrentSubject,
                     chapter: chapter,
                     question: questionText,
-                    options: options,
+                    options: isCodeCard ? [] : options,
                     answer: answer,
                     explanation: explanation,
                     correctCount: 0,
                     wrongCount: 0,
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
                 };
+                if (isCodeCard) payload.answerType = 'code';   // [كود] نوع السؤال
                 // [شرح تفصيلي] نقل الشرح والشكل من نسخة قديمة لنفس السؤال لو موجودة
                 const _prevQ = prevByText[_normQ(questionText)];
                 if (_prevQ) {
@@ -10908,6 +11170,7 @@ html, body {
             const hasChapters = chapters.length > 0;
             const acc = {};
             (questions || []).forEach((q, i) => {
+                if (_isCodeQuestion(q)) return;   // [كود] برّه نقاط الفصول
                 let key = SUBJECT_NO_CHAPTER_KEY;
                 if (hasChapters) {
                     const c = (q && q.chapter) ? String(q.chapter) : '';
@@ -11667,6 +11930,19 @@ html, body {
             if (chapters.includes(currentVal)) select.value = currentVal;
         }
 
+        // [كود] تبديل حقول الفورم بين الاختيارات وسؤال الكود
+        function toggleQuestionTypeFields() {
+            const sel = document.getElementById('form-q-type');
+            const isCode = !!sel && sel.value === 'code';
+            ['form-q-opt1','form-q-opt2','form-q-opt3','form-q-opt4','form-q-answer'].forEach(id => {
+                const el = document.getElementById(id);
+                const grp = el && el.closest ? el.closest('.admin-form-group') : null;
+                if (grp) grp.style.display = isCode ? 'none' : '';
+            });
+            const cw = document.getElementById('form-q-code-wrap');
+            if (cw) cw.style.display = isCode ? '' : 'none';
+        }
+
         function saveQuestionData() {
             const qId = document.getElementById('form-q-id').value;
             const subject = document.getElementById('form-q-subject').value;
@@ -11678,8 +11954,13 @@ html, body {
             const ans = document.getElementById('form-q-answer').value.trim();
             const exp = document.getElementById('form-q-exp').value.trim();
             const chapter = document.getElementById('form-q-chapter').value; // ✅ [جديد] فارغ = بدون فصل (توافق كامل مع الوضع الحالي)
+            const qType = (document.getElementById('form-q-type') || {}).value || 'mcq';
+            const isCodeQ = qType === 'code';
+            const codeAns = ((document.getElementById('form-q-code') || {}).value || '').trim();
 
-            if(!text || !o1 || !o2 || !ans) { showToast("⚠️ يرجى ملء نص السؤال والخيارات والإجابة الصحيحة على الأقل.", "error"); return; }
+            if (isCodeQ) {
+                if (!text || !codeAns) { showToast("⚠️ سؤال الكود محتاج نص السؤال والكود النموذجي على الأقل.", "error"); return; }
+            } else if(!text || !o1 || !o2 || !ans) { showToast("⚠️ يرجى ملء نص السؤال والخيارات والإجابة الصحيحة على الأقل.", "error"); return; }
             const _vsr = _vsReadForm();
             if (_vsr.err) { showToast("⚠️ الشرح التفصيلي: " + _vsr.err, "error"); return; }
             const _fgr = _vsReadField('form-q-figure');
@@ -11692,11 +11973,14 @@ html, body {
                 subject: subject,
                 chapter: chapter || null,
                 question: text,
-                options: [o1, o2, o3, o4].filter(o => o !== ""),
-                answer: ans,
+                options: isCodeQ ? [] : [o1, o2, o3, o4].filter(o => o !== ""),
+                answer: isCodeQ ? codeAns : ans,
                 explanation: exp,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             };
+            // [كود] النوع على المستند — الأسئلة القديمة مفيهاش الحقل ده فبتفضل اختيار من متعدد
+            if (isCodeQ) payload.answerType = 'code';
+            else if (qId) payload.answerType = firebase.firestore.FieldValue.delete();
             // [شرح تفصيلي] مانمسحش الشرح لمجرد إن الخانة طلعت فاضية — المسح بقى بزر مقصود
             if (_vsr.v) { payload.visual = _vsToStore(_vsr.v); _formVisualCleared = false; }
             else if (qId && _formVisualCleared) { payload.visual = firebase.firestore.FieldValue.delete(); _formVisualCleared = false; }
@@ -11780,11 +12064,19 @@ html, body {
             populateChapterDropdownForForm(); // ✅ [جديد] لازم نملأ قايمة الفصول حسب المادة الأول قبل ما نحدد القيمة
             document.getElementById('form-q-chapter').value = q.chapter || "";
             document.getElementById('form-q-text').value = q.question;
-            document.getElementById('form-q-opt1').value = q.options[0] || "";
-            document.getElementById('form-q-opt2').value = q.options[1] || "";
-            document.getElementById('form-q-opt3').value = q.options[2] || "";
-            document.getElementById('form-q-opt4').value = q.options[3] || "";
+            const _opts = q.options || [];
+            document.getElementById('form-q-opt1').value = _opts[0] || "";
+            document.getElementById('form-q-opt2').value = _opts[1] || "";
+            document.getElementById('form-q-opt3').value = _opts[2] || "";
+            document.getElementById('form-q-opt4').value = _opts[3] || "";
             document.getElementById('form-q-answer').value = q.answer;
+            // [كود] نوع السؤال + الكود النموذجي
+            const _isCodeQ = _isCodeQuestion(q);
+            const _typeSel = document.getElementById('form-q-type');
+            if (_typeSel) _typeSel.value = _isCodeQ ? 'code' : 'mcq';
+            const _codeTa = document.getElementById('form-q-code');
+            if (_codeTa) _codeTa.value = _isCodeQ ? (q.answer || '') : '';
+            toggleQuestionTypeFields();
             document.getElementById('form-q-exp').value = q.explanation || "";
             _formVisualCleared = false;
             _formFigureCleared = false;
