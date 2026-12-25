@@ -388,21 +388,22 @@ html, body {
         /* [كود] شريط الأدوات: قوالب + رموز + تراجع/إعادة + أسهم + Tab
            صف واحد بيتزحلق أفقيًا عشان يوفّر مساحة فوق الكيبورد، وزرار التشغيل والنسخ ثابتين على اليمين */
         .code-tools {
-            display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; justify-content: flex-start; direction: rtl;
+            display: flex; flex-direction: column; gap: 6px; align-items: stretch; direction: rtl;
             margin: 0 0 8px; padding: 6px 0;
             position: sticky; top: var(--vv-top, 0px); z-index: 6;
             background: var(--card-bg); border-bottom: 1px solid var(--border);
             touch-action: manipulation;
         }
+        .code-tools-main { display: flex; align-items: center; gap: 6px; }
         .code-tools-scroll {
-            display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0;
+            display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0;
             overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
             scrollbar-width: none; padding: 2px 0; touch-action: pan-x;
         }
         .code-tools-scroll::-webkit-scrollbar { display: none; }
         .code-sep { flex: 0 0 auto; width: 1px; height: 26px; background: var(--border); margin: 0 2px; }
         @media (min-width: 620px) {
-            .code-tools { flex-wrap: wrap; }
+            .code-tools-main { flex-wrap: wrap; }
             .code-tools-scroll { flex-wrap: wrap; overflow: visible; }
         }
         .code-snip {
@@ -488,6 +489,11 @@ html, body {
             font-family: ui-monospace, Menlo, Consolas, monospace; color: #111;
         }
         .vb-titlebar .vb-dot { width: 8px; height: 8px; border-radius: 99px; background: #E5E7EB; margin-left: auto; }
+        .vb-ide .CodeMirror-hscrollbar { height: 10px !important; }
+        .vb-ide .CodeMirror-hscrollbar > div { height: 8px !important; border-radius: 4px; background: #9CA3AF !important; }
+        .vb-ide .CodeMirror-vscrollbar { width: 10px !important; }
+        .code-area::-webkit-scrollbar { height: 8px; width: 8px; }
+        .code-area::-webkit-scrollbar-thumb { background: #9CA3AF; border-radius: 4px; }
         .vb-ide .CodeMirror {
             background: #fff !important; color: #111 !important; border-radius: 0 !important;
             border: 1px solid var(--border) !important; border-bottom: none !important;
@@ -510,10 +516,19 @@ html, body {
         .vb-start { background: #16A34A !important; color: #fff !important; border-color: #15803D !important; }
         .vb-start:active { transform: scale(.97); }
         /* [WinForms] لوحة الفورم + صناديق MsgBox */
+        .code-analysis { margin-top: 10px; border: 1px solid var(--border); border-inline-start: 4px solid var(--primary);
+            border-radius: 10px; background: var(--primary-light); padding: 10px 12px; }
+        .code-analysis-title { font-size: 12.5px; font-weight: 800; color: var(--primary-dark); margin-bottom: 6px; }
+        .code-analysis ul { margin: 0; padding-inline-start: 18px; }
+        .code-analysis li { font-size: 13px; line-height: 1.9; color: var(--text-main); margin-bottom: 4px; }
+        .code-analysis-line { color: var(--text-muted); font-weight: 700; font-size: 12px; }
         .vb-form { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #F9FAFB; }
         .vb-form-title { display: flex; align-items: center; justify-content: space-between; gap: 8px;
             background: #E5E7EB; color: #111; font-size: 11.5px; font-weight: 800; padding: 6px 10px; }
         .vb-form-note { font-weight: 600; color: #4B5563; font-size: 10.5px; }
+        .vb-form-caret { color: #111; font-size: 13px; }
+        .vb-form-name { color: #111; font-weight: 800; }
+        .vb-ctl-select { appearance: auto; padding: 0 6px; }
         .vb-form-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
         @media (max-width: 560px) { .vb-form-body { grid-template-columns: 1fr; } }
         .vb-ctl { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -2993,6 +3008,11 @@ html, body {
                         <div class="admin-form-group" id="form-q-code-wrap" style="display:none;">
                             <label style="font-size:12px; font-weight:800; display:block; margin-bottom:6px;">الكود النموذجي (VB) — بيتعرض للطالب بعد ما يبعت كوده</label>
                             <textarea id="form-q-code" dir="ltr" rows="8" spellcheck="false" style="width:100%; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;" placeholder="Dim x As Integer"></textarea>
+                        </div>
+                        <div class="admin-form-group" id="form-q-items-wrap" style="display:none;">
+                            <label style="font-size:12px; font-weight:800; display:block; margin-bottom:6px;">عناصر القائمة (اختياري) — سطر لكل عنصر</label>
+                            <textarea id="form-q-items" dir="auto" rows="3" spellcheck="false" style="width:100%; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;" placeholder="فرد&#10;مزدوجة&#10;سويت"></textarea>
+                            <small style="font-size:11.5px; color:var(--text-muted);">لو كتبتها، ComboBox وListBox هيظهروا كقائمة اختيار حقيقية في لوحة الفورم.</small>
                         </div>
                         <div class="admin-form-group" id="form-q-expected-wrap" style="display:none;">
                             <label style="font-size:12px; font-weight:800; display:block; margin-bottom:6px;">الناتج المتوقع (اختياري)</label>
@@ -5678,6 +5698,7 @@ html, body {
                         ...(d.figure ? { figure: d.figure } : {}),
                         ...(d.seconds ? { seconds: d.seconds } : {}),
                         ...(d.expectedOutput ? { expectedOutput: d.expectedOutput } : {}),
+                        ...(Array.isArray(d.listItems) && d.listItems.length ? { listItems: d.listItems } : {}),
                         ...(d.answerType ? { answerType: d.answerType } : {}),
                         chapter: d.chapter || null, // ✅ [جديد] null = بدون فصل، بيظهر في "كل الفصول" فقط
                         // ✅ [تحسين] عشان نقدر نديله سياق اجتماعي في شات المراجعة ("أغلب زمايلك غلطوا فيه")
@@ -6696,8 +6717,11 @@ html, body {
             // فصل الممُيَّزة والعادية
             const flagged = [];
             const regular = [];
+            const codeCards = [];
             userQuizAnswersLog.forEach((log, i) => {
                 if (!log) return;
+                // [كود] أسئلة الكود برّه تبويبات صح/غلط/متروك خالص — ليها قسم لوحدها
+                if (_isCodeQuestion(currentQuestions[i]) || log.isCode === true) { codeCards.push({ log, i }); return; }
                 if (reviewFilter === 'wrong' && (log.isCorrect || !log.chosen)) return;
                 if (reviewFilter === 'skipped' && log.chosen) return;
                 if (currentQuestions[i] && currentQuestions[i].isFlagged) flagged.push({ log, i });
@@ -6708,9 +6732,12 @@ html, body {
                 // [كود] سؤال الكود في المراجعة: كود الطالب جنب الكود النموذجي بالتلوين
                 const _cq = currentQuestions[i] || {};
                 const _isCode = _isCodeQuestion(_cq) || log.isCode === true;
-                const _statusText = _isCode
-                    ? (log.skipped ? '⏭️ متخطى' : (log.isCorrect ? '✅ قيّمت نفسك: صح' : '❌ قيّمت نفسك: غلط'))
-                    : (log.isCorrect ? '✅ صحيح' : (log.chosen ? '❌ خطأ' : '⏱️ متروك'));
+                const _statusText = _isCode ? '' : (log.isCorrect ? '✅ صحيح' : (log.chosen ? '❌ خطأ' : '⏱️ متروك'));
+                const _analysisBlock = (_isCode && log.analysis && log.analysis.length)
+                    ? '<div class="code-analysis"><div class="code-analysis-title">تحليل الناتج</div><ul>' +
+                        log.analysis.map(a => '<li>' + esc(a.text) + (a.line ? ' <span class="code-analysis-line">(السطر ' + a.line + ')</span>' : '') + '</li>').join('') +
+                      '</ul></div>'
+                    : '';
                 const _answerBlock = _isCode
                     ? `<div class="code-pair">
                          <div>
@@ -6723,6 +6750,7 @@ html, body {
                          </div>
                        </div>
                        ${String(log.output || '').trim() ? `<div class="code-block-label">الناتج</div><pre class="code-run-pre">${esc(log.output)}</pre>` : ''}
+                       ${_analysisBlock}
                        <small dir="${_wtDir(log.explanation)}" style="color:var(--text-muted);display:block;margin-top:8px;">
                            💡 ${_wtExpHtml(log.explanation) || 'لا يوجد شرح متوفر.'}
                        </small>`
@@ -6742,13 +6770,13 @@ html, body {
                     </details>`;
                 return `
                 <div style="padding:12px 14px; border-radius:8px; margin-bottom:10px;
-                    border: 1.5px solid ${isFlag ? '#f59e0b' : (log.isCorrect ? '#10b981' : (log.chosen ? '#ef4444' : 'var(--border)'))};
+                    border: 1.5px solid ${isFlag ? '#f59e0b' : (_isCode ? 'var(--border)' : (log.isCorrect ? '#10b981' : (log.chosen ? '#ef4444' : 'var(--border)')))};
                     background: ${isFlag ? 'rgba(245,158,11,0.06)' : 'var(--card-bg)'};">
                     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
                         ${isFlag ? '<span style="background:#f59e0b;color:#fff;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700;">📌 ممُيَّز للمراجعة</span>' : ''}
-                        <span style="font-size:11px;color:${log.isCorrect ? 'var(--success)' : (log.chosen ? 'var(--danger)' : 'var(--warning)')};font-weight:700;">
+                        ${_isCode ? '' : `<span style="font-size:11px;color:${log.isCorrect ? 'var(--success)' : (log.chosen ? 'var(--danger)' : 'var(--warning)')};font-weight:700;">
                             ${_statusText}
-                        </span>
+                        </span>`}
                         ${typeof log.timeSpentSec === 'number' ? `<span style="font-size:11px;color:var(--text-muted);font-weight:600;"><i class="fa-solid fa-stopwatch"></i> ${log.timeSpentSec}${typeof log.allowedSec === 'number' ? ' / ' + log.allowedSec : ''} ث</span>` : ''}
                     </div>
                     ${_figureHtml(currentQuestions[i])}
@@ -6772,6 +6800,11 @@ html, body {
                 html += `<div style="font-weight:700;color:var(--text-muted);margin-bottom:10px;font-size:13px;">
                     بقية الأسئلة (${regular.length})</div>`;
                 regular.forEach(({ log, i }) => { html += buildCard(log, i, false); });
+            }
+            if (codeCards.length && reviewFilter === 'all') {
+                const codeHtml = `<div style="font-weight:800;color:var(--primary-dark);margin-bottom:10px;font-size:14px;">🧩 أسئلة الكود (${codeCards.length})</div>` +
+                    codeCards.map(({ log, i }) => buildCard(log, i, false)).join('');
+                html = codeHtml + (html ? `<hr style="border:none;border-top:1px dashed var(--border);margin:14px 0;">` + html : '');
             }
             container.innerHTML = html || "<p style='text-align:center;color:var(--text-muted);'>لم يتم تدوين إجابات للمراجعة.</p>";
         }
@@ -7635,6 +7668,130 @@ html, body {
         }
         function _vbOutMatch(actual, expected) { return _vbNormalizeOut(actual) === _vbNormalizeOut(expected); }
 
+
+        // ═══ [تحليل] ليه الناتج مختلف؟ بلغة عادية، من غير أي حكم صح/غلط ═══
+        function _vbAnalyze(code, run, expected) {
+            const notes = [];
+            const srcLines = String(code || '').split(/\r?\n/);
+            const add = (text, line) => notes.push({ text: text, line: line || null });
+            const stripPrefix = (e) => String(e || '').replace(/^السطر\s+\d+:\s*/, '');
+
+            if (run && run.error) {
+                const e = String(run.error);
+                const mNum = e.match(/السطر\s+(\d+)/);
+                const ln = mNum ? Number(mNum[1]) : null;
+                if (/For من غير Next/i.test(e)) add('الحلقة For مفتوحة من غير Next، فالكود وقف عند آخر السطر.', ln);
+                else if (/If من غير End If/i.test(e)) add('الشرط If مفتوح من غير End If.', ln);
+                else if (/فهرس المصفوفة/i.test(e)) {
+                    const ix = (e.match(/فهرس المصفوفة\s+(-?\d+)/) || [])[1];
+                    add('الكود بيوصل لخانة رقم ' + ix + ' في المصفوفة، وعدد خاناتها أقل من كده.', ln);
+                }
+                else if (/مش معرّف/i.test(e)) {
+                    const v = (e.match(/«([^»]+)»/) || [])[1] || '';
+                    add('المتغير «' + v + '» مستخدم قبل ما يتعرّف بـ Dim.', ln);
+                }
+                else if (/قسمة على صفر/i.test(e)) add('فيه قسمة على صفر هنا.', ln);
+                else if (/لف أكتر من/i.test(e)) add('فيه حلقة مش بتقف — الشرط اللي بيوقفها مش بيتغيّر جوه الحلقة.', ln);
+                else if (/حرف مش مفهوم/i.test(e)) add('فيه رمز مش مفهوم في السطر ده (لو كتبت == استخدم = بدل منها).', ln);
+                else add(stripPrefix(e), ln);
+                return notes;
+            }
+            const expTxt = _vbNormalizeOut(expected);
+            const actTxt = _vbNormalizeOut(run ? run.output : '');
+            if (!expected) return notes;
+            if (expTxt === actTxt) return notes;   // مطابق: مفيش أي رسالة خالص
+
+            const exp = expTxt.split('\n');
+            const act = actTxt.split('\n');
+            let firstDiff = -1;
+            const n = Math.max(exp.length, act.length);
+            for (let i = 0; i < n; i++) { if ((exp[i] || '') !== (act[i] || '')) { firstDiff = i; break; } }
+            // خريطة: كل سطر ناتج ← رقم السطر في كود الطالب
+            const map = [];
+            (run && run.log ? run.log : []).forEach(en => {
+                const k = (en.kind === 'msg') ? String(en.text).split(/\r?\n/).length : 1;
+                for (let q2 = 0; q2 < k; q2++) map.push(en.line || null);
+            });
+            const srcLine = (firstDiff >= 0 && map[firstDiff]) ? map[firstDiff] : null;
+            const gotLine = firstDiff >= 0 ? (act[firstDiff] || '') : '';
+            const wantLine = firstDiff >= 0 ? (exp[firstDiff] || '') : '';
+
+            // ── قواعد الأخطاء الشائعة (كل قاعدة بتشاور على السطر) ──
+            const rules = [];
+            // حدود الحلقة: For i = 1 To ... مع مصفوفة بتتقرا/بتتكتب بـ (i)
+            srcLines.forEach((ln, idx) => {
+                const mFor = ln.match(/\bFor\s+([A-Za-z_]\w*)\s*=\s*(\d+)\s+To\b/i);
+                if (!mFor) return;
+                const v = mFor[1], from = Number(mFor[2]);
+                if (from !== 1) return;
+                const body = srcLines.slice(idx + 1, Math.min(srcLines.length, idx + 40)).join('\n');
+                const arrUse = new RegExp('\\b([A-Za-z_]\\w*)\\s*\\(\\s*' + v + '\\s*\\)', 'i').test(body);
+                const arrDecl = new RegExp('\\bDim\\s+[^\\n]*\\b([A-Za-z_]\\w*)\\s*\\(', 'i').test(srcLines.slice(0, idx + 1).join('\n'));
+                if (arrUse && arrDecl) rules.push({ text: 'الحلقة بتبدأ من 1، فالخانة الأولى في المصفوفة (فهرس 0) مش داخلة في الحساب.', line: idx + 1 });
+            });
+            // مجموع مش متصفّر: المتغير متعرّف برّه الإجراء (على مستوى الفورم) فبيتراكم، أو مش متعرّف خالص
+            srcLines.forEach((ln, idx) => {
+                const mAcc = ln.match(/^\s*([A-Za-z_]\w*)\s*\+=\s*/);
+                if (!mAcc) return;
+                const v = mAcc[1];
+                // بداية الإجراء اللي السطر ده جواه
+                let subStart = -1;
+                for (let j = idx; j >= 0; j--) { if (/^\s*(Private\s+|Public\s+)?(Sub|Function)\b/i.test(srcLines[j])) { subStart = j; break; } }
+                const before = srcLines.slice(0, idx).join('\n');
+                const reset = new RegExp('\\b' + v + '\\s*=\\s*0\\b', 'i').test(before);
+                const dimAnywhere = new RegExp('\\bDim\\b[^\\n]*\\b' + v + '\\b', 'i');
+                const dimBeforeSub = subStart > 0 ? dimAnywhere.test(srcLines.slice(0, subStart).join('\n')) : false;
+                const dimInsideSub = subStart >= 0 ? dimAnywhere.test(srcLines.slice(subStart, idx).join('\n')) : dimAnywhere.test(before);
+                if (reset) return;
+                // قيمة قديمة متحطّة قبل الحلقة ومش بتتصفّر
+                let lastSet = null;
+                for (let j = 0; j < idx; j++) {
+                    const ms = srcLines[j].match(new RegExp('^\\s*' + v + '\\s*=\\s*(-?\\d+(?:\\.\\d+)?)\\s*$'));
+                    if (ms) lastSet = { val: ms[1], line: j + 1 };
+                }
+                if (lastSet && Number(lastSet.val) !== 0) {
+                    rules.push({ text: 'المتغير «' + v + '» داخل الحلقة وهو شايل قيمة قديمة (' + lastSet.val + ') ومش متصفّر، فالمجموع بيطلع زيادة.', line: lastSet.line });
+                    return;
+                }
+                if (dimBeforeSub) rules.push({ text: 'المتغير «' + v + '» متعرّف برّه الإجراء، فبيحتفظ بقيمته من تشغيل للتاني والمجموع بيتراكم — صفّره بـ ' + v + ' = 0 قبل الحلقة.', line: idx + 1 });
+                else if (!dimInsideSub) rules.push({ text: 'المتغير «' + v + '» بيتراكم من غير ما يتصفّر قبل الحلقة، فبيبدأ بقيمة قديمة.', line: idx + 1 });
+            });
+            // MsgBox جوه حلقة
+            srcLines.forEach((ln, idx) => {
+                if (!/\bFor\b/i.test(ln)) return;
+                let end = -1;
+                for (let j = idx + 1; j < srcLines.length; j++) { if (/^\s*Next\b/i.test(srcLines[j])) { end = j; break; } }
+                if (end < 0) return;
+                for (let j = idx + 1; j < end; j++) {
+                    if (/MsgBox\s*\(/i.test(srcLines[j])) { rules.push({ text: 'الرسالة MsgBox جوه الحلقة، فبتطلع رسالة مع كل لفة بدل مرة واحدة في الآخر.', line: j + 1 }); break; }
+                }
+            });
+            // مقارنة نص من غير Trim / Lcase
+            const hasTrim = /\b(Trim|LTrim|RTrim|LCase|UCase)\s*\(/i.test(String(code || ''));
+            if (!hasTrim && /\bIf\b[^\n]*=\s*"/i.test(String(code || ''))) {
+                const li = srcLines.findIndex(l => /\bIf\b[^\n]*=\s*"/i.test(l));
+                rules.push({ text: 'المقارنة بالنص من غير Trim أو LCase، فأي مسافة أو حرف كبير/صغير بيغيّر النتيجة.', line: li + 1, weak: true });
+            }
+            if (/==/.test(String(code || ''))) {
+                const li = srcLines.findIndex(l => l.indexOf('==') >= 0);
+                rules.push({ text: 'استخدم = للمقارنة بدل == (VB مش بتفهم ==).', line: li + 1 });
+            }
+
+            // الفرق الفعلي الأول
+            if (firstDiff >= 0) {
+                const where = '';   // رقم السطر بيتعرض مرة واحدة جنب النص
+                if (firstDiff < exp.length && firstDiff < act.length) {
+                    add('أول فرق في الناتج' + where + ': المتوقع «' + wantLine + '» وطلع «' + gotLine + '».', srcLine);
+                } else if (firstDiff >= act.length) {
+                    add('الناتج وقف قبل آخر سطر متوقع' + where + ': كان المفروض يطلع «' + wantLine + '» وما طلعش.', srcLine);
+                } else {
+                    add('فيه سطر زيادة في الناتج' + where + ': «' + gotLine + '» مش موجود في المتوقع.', srcLine);
+                }
+            }
+            rules.forEach(r => add(r.text, r.line));
+            return notes;
+        }
+
         // [كود] حالة أدوات الفورم الافتراضية — من غير Dim، موجودة من الأول زي WinForms
         function _vbDefaultControls() {
             const mk = (name, kind) => ({ name: name, kind: kind, Text: '', Checked: false, SelectedItem: '', SelectedIndex: -1,
@@ -7670,7 +7827,7 @@ html, body {
 
         // [WinForms] لوحة الفورم: بتترسم بالأدوات اللي الكود بيستخدمها بس
         let _vbForm = null;
-        function _vbBuildFormPanel(src) {
+        function _vbBuildFormPanel(src, q) {
             const found = _vbScanControls(src);
             const names = Object.keys(found);
             const prompts = [];
@@ -7679,15 +7836,25 @@ html, body {
             while ((mi = reIn.exec(String(src || '')))) prompts.push(mi[1]);
             if (!names.length && !prompts.length) { _vbForm = null; return null; }
             const state = _vbDefaultControls();
+            const _qItems = (q && Array.isArray(q.listItems)) ? q.listItems.slice() : [];
             const wrap = document.createElement('div');
             wrap.className = 'vb-form';
             const bar = document.createElement('div');
             bar.className = 'vb-form-title';
-            bar.innerHTML = '<span>Form1</span><span class="vb-form-note">اكتب أو اختار في اللوحة وبعدين دوس الزر</span>';
+            bar.innerHTML = '<span class="vb-form-caret">▾</span><span class="vb-form-name">Form1</span><span class="vb-form-note">اكتب أو اختار في اللوحة وبعدين دوس الزر</span>';
             wrap.appendChild(bar);
             const body = document.createElement('div');
             body.className = 'vb-form-body';
             wrap.appendChild(body);
+            // مفتوحة افتراضيًا، وبتتقفل بالضغط على العنوان
+            let _formOpen = true;
+            bar.style.cursor = 'pointer';
+            bar.addEventListener('click', () => {
+                _formOpen = !_formOpen;
+                body.style.display = _formOpen ? '' : 'none';
+                const cr = bar.querySelector('.vb-form-caret');
+                if (cr) cr.textContent = _formOpen ? '▾' : '▸';
+            });
             const syncers = [];
             const radioName = 'vbradio' + Math.floor(Math.random() * 1e9);
             const order = { textbox: 1, combobox: 2, listbox: 3, radiobutton: 4, checkbox: 5, label: 6, button: 7, form: 9 };
@@ -7700,18 +7867,51 @@ html, body {
                 const cap = document.createElement('span');
                 cap.className = 'vb-ctl-cap';
                 cap.textContent = nm;
-                if (meta.kind === 'textbox' || meta.kind === 'combobox' || meta.kind === 'listbox') {
+                if (meta.kind === 'combobox' || meta.kind === 'listbox') {
+                    // عناصر القائمة من الأدمن + أي Items.Add في الكود
+                    const opts = _qItems.slice();
+                    try {
+                        const reAdd = new RegExp(nm + '\\.Items\\.Add\\s*\\(\\s*"([^"]*)"', 'gi');
+                        let ma;
+                        while ((ma = reAdd.exec(String(src || '')))) { if (opts.indexOf(ma[1]) < 0) opts.push(ma[1]); }
+                    } catch (e) {}
+                    c.Items = opts.slice();
+                    if (opts.length) {
+                        const sel = document.createElement('select');
+                        sel.className = 'vb-ctl-input vb-ctl-select';
+                        const ph = document.createElement('option');
+                        ph.value = ''; ph.textContent = 'اختار...';
+                        sel.appendChild(ph);
+                        opts.forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; sel.appendChild(op); });
+                        sel.addEventListener('change', () => { c.SelectedItem = sel.value; c.SelectedIndex = opts.indexOf(sel.value); });
+                        syncers.push(() => {
+                            sel.value = (c.SelectedItem == null ? '' : String(c.SelectedItem));
+                            sel.disabled = (c.Enabled === false);
+                            cell.style.display = (c.Visible === false) ? 'none' : '';
+                        });
+                        cell.appendChild(cap); cell.appendChild(sel);
+                    } else {
+                        const inp = document.createElement('input');
+                        inp.type = 'text'; inp.className = 'vb-ctl-input'; inp.dir = 'auto';
+                        inp.placeholder = 'القيمة المختارة';
+                        inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false;
+                        inp.addEventListener('input', () => { c.SelectedItem = inp.value; c.SelectedIndex = (c.Items || []).indexOf(inp.value); });
+                        syncers.push(() => {
+                            const v = c.SelectedItem;
+                            if (inp.value !== String(v == null ? '' : v)) inp.value = String(v == null ? '' : v);
+                            inp.disabled = (c.Enabled === false);
+                            cell.style.display = (c.Visible === false) ? 'none' : '';
+                        });
+                        cell.appendChild(cap); cell.appendChild(inp);
+                    }
+                } else if (meta.kind === 'textbox') {
                     const inp = document.createElement('input');
                     inp.type = 'text'; inp.className = 'vb-ctl-input';
-                    inp.dir = meta.kind === 'textbox' ? 'ltr' : 'auto';
+                    inp.dir = 'ltr';
                     inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false;
-                    if (meta.kind !== 'textbox') inp.placeholder = 'القيمة المختارة';
-                    inp.addEventListener('input', () => {
-                        if (meta.kind === 'textbox') c.Text = inp.value;
-                        else { c.SelectedItem = inp.value; c.SelectedIndex = (c.Items || []).indexOf(inp.value); }
-                    });
+                    inp.addEventListener('input', () => { c.Text = inp.value; });
                     syncers.push(() => {
-                        const v = meta.kind === 'textbox' ? c.Text : c.SelectedItem;
+                        const v = c.Text;
                         if (inp.value !== String(v == null ? '' : v)) inp.value = String(v == null ? '' : v);
                         inp.disabled = (c.Enabled === false);
                         cell.style.display = (c.Visible === false) ? 'none' : '';
@@ -7886,19 +8086,19 @@ html, body {
                 rec.v = val;
             }
             const FN = {
-                'console.writeline': (a) => { log.push({ kind: 'console', text: lineBuf + (a.length ? toStr(a[0]) : '') }); lineBuf = ''; },
+                'console.writeline': (a) => { log.push({ kind: 'console', text: lineBuf + (a.length ? toStr(a[0]) : ''), line: curLine }); lineBuf = ''; },
                 'console.write': (a) => { lineBuf += (a.length ? toStr(a[0]) : ''); },
                 'msgbox': (a) => {
                     const text = a.length ? toStr(a[0]) : '';
                     const title = a.length > 2 ? toStr(a[2]) : '';
                     messages.push({ text: text, title: title });
-                    log.push({ kind: 'msg', text: text, title: title });
+                    log.push({ kind: 'msg', text: text, title: title, line: curLine });
                 },
                 'messagebox.show': (a) => {
                     const text = a.length ? toStr(a[0]) : '';
                     const title = a.length > 1 ? toStr(a[1]) : '';
                     messages.push({ text: text, title: title });
-                    log.push({ kind: 'msg', text: text, title: title });
+                    log.push({ kind: 'msg', text: text, title: title, line: curLine });
                 },
                 'inputbox': (a) => {
                     if (!inputs.length) rerr('InputBox محتاج قيمة — اكتبها في لوحة الإدخال فوق المحرر وشغّل تاني');
@@ -8142,7 +8342,7 @@ html, body {
             }
 
             const finish = (errObj) => {
-                if (lineBuf) { log.push({ kind: 'console', text: lineBuf }); lineBuf = ''; }
+                if (lineBuf) { log.push({ kind: 'console', text: lineBuf, line: curLine }); lineBuf = ''; }
                 const output = log.map(e => e.text).join('\n');
                 const base = { output: output, messages: messages, log: log, steps: steps };
                 if (errObj) return Object.assign(base, { error: errObj.error, line: errObj.line });
@@ -8642,36 +8842,53 @@ html, body {
             hint.className = 'code-hint';
             hint.textContent = 'اكتب الكود كامل (لحد ' + CODE_MAX_CHARS + ' حرف). السؤال ده مش داخل في النقاط — بعد ما تبعت هتشوف الإجابة النموذجية وتقيّم نفسك.';
 
-            // شريط الأدوات: تراجع/إعادة + أسهم + قوالب + رموز + Tab، والتشغيل والنسخ ثابتين على اليمين
+            // شريط الأدوات: صف ثابت فوق (Start / نسخ / undo / redo) + صف بيتزحلق تحت (أسهم، قوالب، رموز، Tab)
             const tools = document.createElement('div');
             tools.className = 'code-tools';
+            const toolsMain = document.createElement('div');
+            toolsMain.className = 'code-tools-main';
             const toolsScroll = document.createElement('div');
             toolsScroll.className = 'code-tools-scroll';
-            toolsScroll.dir = 'ltr';   // الرموز بتقرأ من الشمال لليمين
+            toolsScroll.dir = 'ltr';
 
-            const mkTool = (id, cls, label, aria, fn) => {
+            const mkBtn = (host, id, cls, label, aria, fn) => {
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = cls;
                 if (id) b.id = id;
                 b.textContent = label;
                 if (aria) b.setAttribute('aria-label', aria);
                 b.onclick = fn;
-                toolsScroll.appendChild(b);
+                host.appendChild(b);
                 return b;
             };
 
-            // تراجع / إعادة — الموبايل مفيهوش Ctrl+Z
-            mkTool('code-undo', 'code-sym code-sym-icon', '↶', 'تراجع', () => _codeUndo());
-            mkTool('code-redo', 'code-sym code-sym-icon', '↷', 'إعادة', () => _codeRedo());
-            const sep1 = document.createElement('span'); sep1.className = 'code-sep'; toolsScroll.appendChild(sep1);
-            // أسهم التنقل
-            mkTool('code-arrow-left',  'code-sym code-sym-icon', '←', 'تحريك المؤشر شمال', () => _codeMoveCaret('left'));
-            mkTool('code-arrow-up',    'code-sym code-sym-icon', '↑', 'سطر لفوق', () => _codeMoveCaret('up'));
-            mkTool('code-arrow-down',  'code-sym code-sym-icon', '↓', 'سطر لتحت', () => _codeMoveCaret('down'));
-            mkTool('code-arrow-right', 'code-sym code-sym-icon', '→', 'تحريك المؤشر يمين', () => _codeMoveCaret('right'));
-            const sep2 = document.createElement('span'); sep2.className = 'code-sep'; toolsScroll.appendChild(sep2);
+            // ثابتين: التشغيل والنسخ وتراجع/إعادة — مش بيتحركوا مع التمرير
+            const runBtn = document.createElement('button');
+            runBtn.type = 'button'; runBtn.id = 'code-run';
+            runBtn.className = 'code-sym code-sym-wide vb-start';
+            runBtn.textContent = '▶ Start';
+            runBtn.setAttribute('aria-label', 'تشغيل الكود');
+            runBtn.onclick = () => _codeRunNow();
+            toolsMain.appendChild(runBtn);
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button'; copyBtn.id = 'code-copy'; copyBtn.className = 'code-sym code-sym-icon';
+            copyBtn.textContent = '⧉';
+            copyBtn.setAttribute('aria-label', 'نسخ الكود');
+            copyBtn.setAttribute('title', 'نسخ الكود');
+            const copyTip = document.createElement('span');
+            copyTip.className = 'code-tip'; copyTip.textContent = 'اتنسخ';
+            copyBtn.appendChild(copyTip);
+            copyBtn.onclick = () => _codeCopy();
+            toolsMain.appendChild(copyBtn);
+            mkBtn(toolsMain, 'code-undo', 'code-sym code-sym-icon', '↶', 'تراجع', () => _codeUndo());
+            mkBtn(toolsMain, 'code-redo', 'code-sym code-sym-icon', '↷', 'إعادة', () => _codeRedo());
 
-            // قوالب كود جاهزة
+            // الصف اللي بيتزحلق: أسهم + قوالب + رموز + Tab
+            mkBtn(toolsScroll, 'code-arrow-left',  'code-sym code-sym-icon', '←', 'تحريك المؤشر شمال', () => _codeMoveCaret('left'));
+            mkBtn(toolsScroll, 'code-arrow-up',    'code-sym code-sym-icon', '↑', 'سطر لفوق', () => _codeMoveCaret('up'));
+            mkBtn(toolsScroll, 'code-arrow-down',  'code-sym code-sym-icon', '↓', 'سطر لتحت', () => _codeMoveCaret('down'));
+            mkBtn(toolsScroll, 'code-arrow-right', 'code-sym code-sym-icon', '→', 'تحريك المؤشر يمين', () => _codeMoveCaret('right'));
+            const sep2 = document.createElement('span'); sep2.className = 'code-sep'; toolsScroll.appendChild(sep2);
             CODE_SNIPPETS.forEach(sn => {
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'code-snip'; b.textContent = sn.label;
@@ -8680,8 +8897,6 @@ html, body {
                 toolsScroll.appendChild(b);
             });
             const sep3 = document.createElement('span'); sep3.className = 'code-sep'; toolsScroll.appendChild(sep3);
-
-            // رموز
             CODE_SYMBOLS.forEach(sym => {
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'code-sym'; b.textContent = sym;
@@ -8701,24 +8916,7 @@ html, body {
                 backBtn.onclick = () => { if (qIndex > 0) goToPrevQuestion(); };
                 toolsScroll.appendChild(backBtn);
             }
-            // ثابتين برّه منطقة التمرير عشان يفضلوا ظاهرين دايمًا (وعلى اليمين في RTL)
-            const copyBtn = document.createElement('button');
-            copyBtn.type = 'button'; copyBtn.id = 'code-copy'; copyBtn.className = 'code-sym code-sym-icon';
-            copyBtn.textContent = '⧉';
-            copyBtn.setAttribute('aria-label', 'نسخ الكود');
-            copyBtn.setAttribute('title', 'نسخ الكود');
-            const copyTip = document.createElement('span');
-            copyTip.className = 'code-tip'; copyTip.textContent = 'اتنسخ';
-            copyBtn.appendChild(copyTip);
-            copyBtn.onclick = () => _codeCopy();
-            const runBtn = document.createElement('button');
-            runBtn.type = 'button'; runBtn.id = 'code-run';
-            runBtn.className = 'code-sym code-sym-wide vb-start';
-            runBtn.textContent = '▶ Start';
-            runBtn.setAttribute('aria-label', 'تشغيل الكود');
-            runBtn.onclick = () => _codeRunNow();
-            tools.appendChild(runBtn);
-            tools.appendChild(copyBtn);
+            tools.appendChild(toolsMain);
             tools.appendChild(toolsScroll);
 
             // المحرر — textarea بتتحول CodeMirror لو المكتبة حمّلت
@@ -8787,7 +8985,7 @@ html, body {
 
             wrap.appendChild(titlebar);
             wrap.appendChild(hint);
-            const _formPanel = _vbBuildFormPanel(q && q.answer ? q.answer : '');
+            const _formPanel = _vbBuildFormPanel(q && q.answer ? q.answer : '', q);
             if (_formPanel) wrap.appendChild(_formPanel);
             wrap.appendChild(tools);
             wrap.appendChild(ta);
@@ -8803,7 +9001,7 @@ html, body {
                 if (!window.CodeMirror || !ta.parentNode || _codeEditor) return;
                 try {
                     const cm = CodeMirror.fromTextArea(ta, {
-                        mode: 'text/x-vb', lineNumbers: true, lineWrapping: true, direction: 'ltr',
+                        mode: 'text/x-vb', lineNumbers: true, lineWrapping: false, direction: 'ltr',
                         indentUnit: 4, tabSize: 4, viewportMargin: 20
                     });
                     cm.setValue(_codeTruncate(ta.value || ''));
@@ -9001,21 +9199,22 @@ html, body {
             const run = _vbRun(code, { form: _vbForm, inputs: _inputs, entry: null });
             const expected = String((q && q.expectedOutput) || '').trim();
             const hasExpected = !!expected;
-            const match = hasExpected ? _vbOutMatch(run.output, expected) : false;
-            handleSelection(null, code, q, hasExpected ? match : false);
+            // مفيش حكم ولا درجة: بنشرح بس إيه اللي حصل وليه
+            const analysis = _vbAnalyze(code, run, expected);
+            handleSelection(null, code, q, false);
             const log = userQuizAnswersLog[qIndex];
             if (log) {
                 log.output = run.output || '';
                 log.runError = run.error || null;
                 log.expected = hasExpected ? expected : null;
-                log.autoGraded = hasExpected;
-                if (hasExpected) log.isCorrect = match;
+                log.analysis = analysis;
+                log.isCode = true;
             }
-            _renderCodeResultPanel(q, code, run, expected, hasExpected, match);
+            _renderCodeResultPanel(q, code, run, expected, hasExpected, analysis);
             try { autoSaveQuizProgress(); } catch (e) {}
         }
 
-        function _renderCodeResultPanel(q, code, run, expected, hasExpected, match) {
+        function _renderCodeResultPanel(q, code, run, expected, hasExpected, analysis) {
             const box = document.getElementById('arena-options-box');
             if (!box) return;
             const outHtml = run.error
@@ -9023,30 +9222,23 @@ html, body {
                 : (String(run.output || '').trim()
                     ? '<pre class="code-run-pre">' + esc(run.output) + '</pre>'
                     : '<div class="code-run-empty">مفيش ناتج مطبوع من الكود.</div>');
-            const verdict = hasExpected
-                ? (match ? '<div class="code-verdict ok">✅ الناتج مطابق للناتج المتوقع</div>'
-                         : '<div class="code-verdict bad">❌ الناتج مختلف عن المتوقع</div>')
-                : '<div class="code-verdict neutral">التقييم هنا بيدك — قارن ناتجك بالإجابة النموذجية.</div>';
+            const analysisHtml = (analysis && analysis.length)
+                ? '<div class="code-analysis"><div class="code-analysis-title">تحليل الناتج</div><ul>' +
+                    analysis.map(a => '<li>' + esc(a.text) + (a.line ? ' <span class="code-analysis-line">(السطر ' + a.line + ')</span>' : '') + '</li>').join('') +
+                  '</ul></div>'
+                : '';
             const expectedBlock = hasExpected
                 ? '<div class="code-block-label">الناتج المتوقع</div><pre class="code-run-pre">' + esc(expected) + '</pre>'
                 : '';
-            const selfButtons = '<div class="code-self">' +
-                    '<button type="button" class="cs-ok" id="code-self-ok">حليتها صح</button>' +
-                    '<button type="button" class="cs-bad" id="code-self-bad">حليتها غلط</button>' +
-                '</div><div class="code-hint" style="margin-top:8px;">تقييمك لنفسك — السؤال مش داخل في النقاط.</div>';
             const modelBlock = '<div class="code-pair">' +
                     '<div><div class="code-block-label">كودك</div><pre class="code-block">' + _vbHighlight(code) + '</pre></div>' +
                     '<div><div class="code-block-label">الإجابة النموذجية</div><pre class="code-block">' + _vbHighlight(q.answer) + '</pre></div>' +
                 '</div>';
             const expl = q.explanation ? '<div class="code-block-label">الشرح</div><div class="code-expl">' + esc(q.explanation) + '</div>' : '';
-            box.innerHTML = '<div class="code-block-label">ناتج كودك</div>' + outHtml + expectedBlock + verdict +
+            box.innerHTML = '<div class="code-block-label">ناتج كودك</div>' + outHtml + expectedBlock + analysisHtml +
                 (hasExpected
-                    ? '<details class="code-reveal"><summary>إظهار الإجابة النموذجية</summary>' + modelBlock + expl + selfButtons + '</details>'
-                    : modelBlock + expl + selfButtons);
-            const okBtn = document.getElementById('code-self-ok');
-            const badBtn = document.getElementById('code-self-bad');
-            if (okBtn) okBtn.onclick = () => _codeSelfGrade(true);
-            if (badBtn) badBtn.onclick = () => _codeSelfGrade(false);
+                    ? '<details class="code-reveal"><summary>إظهار الإجابة النموذجية</summary>' + modelBlock + expl + '</details>'
+                    : modelBlock + expl);
         }
 
         function _codeSelfGrade(ok) {
@@ -13993,6 +14185,8 @@ html, body {
             if (cw) cw.style.display = isCode ? '' : 'none';
             const ew = document.getElementById('form-q-expected-wrap');
             if (ew) ew.style.display = isCode ? '' : 'none';
+            const iw = document.getElementById('form-q-items-wrap');
+            if (iw) iw.style.display = isCode ? '' : 'none';
         }
 
         function saveQuestionData() {
@@ -14035,6 +14229,9 @@ html, body {
                 payload.answerType = 'code';
                 const _expOut = ((document.getElementById('form-q-expected') || {}).value || '').trim();
                 payload.expectedOutput = _expOut ? _expOut : firebase.firestore.FieldValue.delete();
+                const _itemsRaw = ((document.getElementById('form-q-items') || {}).value || '');
+                const _itemsArr = _itemsRaw.split('\n').map(x => x.trim()).filter(Boolean);
+                payload.listItems = _itemsArr.length ? _itemsArr : firebase.firestore.FieldValue.delete();
             }
             else if (qId) payload.answerType = firebase.firestore.FieldValue.delete();
             // [شرح تفصيلي] مانمسحش الشرح لمجرد إن الخانة طلعت فاضية — المسح بقى بزر مقصود
@@ -14134,6 +14331,8 @@ html, body {
             if (_codeTa) _codeTa.value = _isCodeQ ? (q.answer || '') : '';
             const _expTa = document.getElementById('form-q-expected');
             if (_expTa) _expTa.value = _isCodeQ ? (q.expectedOutput || '') : '';
+            const _itemsTa = document.getElementById('form-q-items');
+            if (_itemsTa) _itemsTa.value = _isCodeQ ? ((q.listItems || []).join('\n')) : '';
             toggleQuestionTypeFields();
             document.getElementById('form-q-exp').value = q.explanation || "";
             _formVisualCleared = false;
