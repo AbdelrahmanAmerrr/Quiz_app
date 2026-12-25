@@ -9093,10 +9093,6 @@ html, body {
             dot.className = 'vb-dot';
             titlebar.appendChild(tab); titlebar.appendChild(dot);
 
-            const hint = document.createElement('div');
-            hint.className = 'code-hint';
-            hint.textContent = 'اكتب الكود كامل (لحد ' + CODE_MAX_CHARS + ' حرف). السؤال ده مش داخل في النقاط — بعد ما تبعت هتشوف الإجابة النموذجية وتقيّم نفسك.';
-
             // شريط الأدوات: شبكة رموز (٦ أعمدة) + صف أدوات (٨ أعمدة) + Start — كله باين بدون سحب
             const tools = document.createElement('div');
             tools.className = 'code-tools';
@@ -9214,7 +9210,6 @@ html, body {
             skip.type = 'button'; skip.id = 'code-skip'; skip.className = 'code-skip'; skip.textContent = 'تخطي السؤال';
 
             wrap.appendChild(titlebar);
-            wrap.appendChild(hint);
             const _formPanel = _vbBuildFormPanel(q && q.answer ? q.answer : '', q);
             if (_formPanel) wrap.appendChild(_formPanel);
             wrap.appendChild(ta);
