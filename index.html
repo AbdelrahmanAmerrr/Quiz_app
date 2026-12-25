@@ -385,7 +385,13 @@ html, body {
         }
         .code-submit:disabled { opacity: .6; cursor: default; }
         /* [كود] شريط الرموز + عدّاد الحروف + تكبير الخط + التخطي */
-        .code-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 2px 0 8px; }
+        .code-tools {
+            display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start;
+            margin: 0 0 8px; padding: 6px 0;
+            position: sticky; top: 0; z-index: 6;
+            background: var(--card-bg); border-bottom: 1px solid var(--border);
+        }
+        .code-sym-action { min-width: 82px; font-family: inherit; font-size: 12px; }
         .code-sym {
             min-width: 40px; height: 38px; padding: 0 10px; border-radius: 9px; cursor: pointer;
             border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text-main);
@@ -764,6 +770,26 @@ html, body {
             background: linear-gradient(90deg, var(--primary), #06b6d4);
             transition: width 0.4s ease;
         }
+
+        /* [تقدم] شريط تقدم أوضح: الشريط + العدد والنسبة تحته */
+        .arena-progress-label {
+            font-size: 11px; font-weight: 800; color: var(--text-muted);
+            margin: -9px 0 12px; letter-spacing: .2px;
+        }
+        /* [موبايل] شريط الرموز بيفضل ملزوق فوق وانت بتكتب */
+        .code-area-wrap { display: flex; direction: ltr; align-items: stretch; }
+        .code-gutter {
+            flex: 0 0 auto; padding: 12px 6px 12px 8px; text-align: right; user-select: none;
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--code-fs, 13.5px); line-height: 1.65;
+            color: var(--text-muted); background: var(--bg-gradient);
+            border: 1.5px solid var(--border); border-right: none;
+            border-radius: 10px 0 0 10px; overflow: hidden; white-space: pre;
+        }
+        .code-area-wrap .code-area { border-radius: 0 10px 10px 0; }
+        /* [نتيجة] كود الطالب جنب الإجابة النموذجية */
+        .code-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+        .code-pair > div { min-width: 0; }
+        @media (max-width: 560px) { .code-pair { grid-template-columns: 1fr; } }
 
         /* رأس الامتحان: عداد + مؤقت */
         .arena-header {
@@ -2264,9 +2290,10 @@ html, body {
             <div class="card" id="view-arena" style="display:none;">
 
                 <!-- شريط التقدم -->
-                <div class="arena-progress-wrapper">
+                <div class="arena-progress-wrapper" style="height:6px;">
                     <div id="arena-progress-bar-fill" class="arena-progress-fill"></div>
                 </div>
+                <div class="arena-progress-label" id="arena-progress-label"></div>
 
                 <!-- رأس الامتحان: عداد + مؤقت -->
                 <div class="arena-header">
@@ -5844,6 +5871,11 @@ html, body {
             
             const percentFill = ((qIndex) / currentQuestions.length) * 100;
             document.getElementById('arena-progress-bar-fill').style.width = `${percentFill}%`;
+            const _pbLabel = document.getElementById('arena-progress-label');
+            if (_pbLabel) {
+                const _done = qIndex + 1, _tot = currentQuestions.length;
+                _pbLabel.innerText = _done + ' من ' + _tot + ' · ' + Math.round((_done / _tot) * 100) + '%';
+            }
 
             const activeQ = currentQuestions[qIndex];
             const questionTextEl = document.getElementById('arena-question-text');
@@ -5874,6 +5906,7 @@ html, body {
             const box = document.getElementById('arena-options-box');
             box.innerHTML = "";
             _codeEditor = null;   // [كود] أي محرر من السؤال اللي فات اتشال مع الـDOM
+            if (typeof _codeWrapCleanup === 'function') { try { _codeWrapCleanup(); } catch (e) {} _codeWrapCleanup = null; }
             box.classList.remove('arena-timed-out');
             document.querySelectorAll('.arena-timed-out-note').forEach(n => n.remove());
             
@@ -6536,10 +6569,16 @@ html, body {
                     ? (log.skipped ? '⏭️ متخطى' : (log.isCorrect ? '✅ قيّمت نفسك: صح' : '❌ قيّمت نفسك: غلط'))
                     : (log.isCorrect ? '✅ صحيح' : (log.chosen ? '❌ خطأ' : '⏱️ متروك'));
                 const _answerBlock = _isCode
-                    ? `<div class="code-block-label">كودك</div>
-                       <pre class="code-block">${log.chosen ? _vbHighlight(log.chosen) : '—'}</pre>
-                       <div class="code-block-label">الإجابة النموذجية</div>
-                       <pre class="code-block">${_vbHighlight(log.correctAnswer)}</pre>
+                    ? `<div class="code-pair">
+                         <div>
+                           <div class="code-block-label">كودك</div>
+                           <pre class="code-block">${log.chosen ? _vbHighlight(log.chosen) : '—'}</pre>
+                         </div>
+                         <div>
+                           <div class="code-block-label">الإجابة النموذجية</div>
+                           <pre class="code-block">${_vbHighlight(log.correctAnswer)}</pre>
+                         </div>
+                       </div>
                        <small dir="${_wtDir(log.explanation)}" style="color:var(--text-muted);display:block;margin-top:8px;">
                            💡 ${_wtExpHtml(log.explanation) || 'لا يوجد شرح متوفر.'}
                        </small>`
@@ -7042,6 +7081,7 @@ html, body {
         const CM_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
         let _cmPromise = null;
         let _codeEditor = null;
+        let _codeWrapCleanup = null;   // [موبايل] مستمع الكيبورد بيتشال مع السؤال
         function _loadCodeMirror() {
             if (_cmPromise) return _cmPromise;
             _cmPromise = new Promise(resolve => {
@@ -7296,6 +7336,48 @@ html, body {
             ta.dispatchEvent(new Event('input', { bubbles: true }));
             ta.focus();
         }
+        function _codeCopy() {
+            const txt = String(_codeCurrentValue() || '');
+            const ok = () => { try { showToast('✅ اتنسخ الكود'); } catch (e) {} };
+            const fallback = () => {
+                try {
+                    const tmp = document.createElement('textarea');
+                    tmp.value = txt; tmp.style.position = 'fixed'; tmp.style.opacity = '0';
+                    document.body.appendChild(tmp); tmp.focus(); tmp.select();
+                    const done = document.execCommand('copy');
+                    document.body.removeChild(tmp);
+                    if (done) ok(); else showToast('⚠️ تعذّر النسخ، حدد الكود وانسخه بنفسك.', 'error');
+                } catch (e) { showToast('⚠️ تعذّر النسخ، حدد الكود وانسخه بنفسك.', 'error'); }
+            };
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(fallback);
+                else fallback();
+            } catch (e) { fallback(); }
+        }
+        // أرقام سطور للـtextarea (لما CodeMirror ما يحمّلش)
+        function _codeAddGutter(ta) {
+            if (!ta || !ta.parentNode) return null;
+            // ما نضيفش جتر مرتين لو الدالة اتنادت أكتر من مرة
+            if (ta.parentNode.classList && ta.parentNode.classList.contains('code-area-wrap')) return null;
+            const holder = document.createElement('div');
+            holder.className = 'code-area-wrap';
+            ta.parentNode.insertBefore(holder, ta);
+            const gutter = document.createElement('div');
+            gutter.className = 'code-gutter';
+            holder.appendChild(gutter);
+            holder.appendChild(ta);
+            const sync = () => {
+                const lines = String(ta.value || '').split('\n').length;
+                let out = '';
+                for (let i = 1; i <= lines; i++) out += i + (i < lines ? '\n' : '');
+                gutter.textContent = out;
+                gutter.scrollTop = ta.scrollTop;
+            };
+            ta.addEventListener('input', sync);
+            ta.addEventListener('scroll', () => { gutter.scrollTop = ta.scrollTop; });
+            sync();
+            return sync;
+        }
         function _codeUpdateCounter() {
             const el = document.getElementById('code-remaining');
             if (!el) return;
@@ -7329,6 +7411,20 @@ html, body {
             tabBtn.type = 'button'; tabBtn.className = 'code-sym code-sym-wide'; tabBtn.textContent = 'Tab';
             tabBtn.onclick = () => _codeInsert('    ');
             tools.appendChild(tabBtn);
+            if (qIndex > 0) {
+                const backBtn = document.createElement('button');
+                backBtn.type = 'button'; backBtn.id = 'code-back'; backBtn.className = 'code-sym code-sym-action';
+                backBtn.textContent = '↩ رجوع';
+                backBtn.setAttribute('aria-label', 'السؤال السابق');
+                backBtn.onclick = () => { if (qIndex > 0) goToPrevQuestion(); };
+                tools.appendChild(backBtn);
+            }
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button'; copyBtn.id = 'code-copy'; copyBtn.className = 'code-sym code-sym-action';
+            copyBtn.textContent = '⧉ نسخ الكود';
+            copyBtn.setAttribute('aria-label', 'نسخ الكود');
+            copyBtn.onclick = () => _codeCopy();
+            tools.appendChild(copyBtn);
 
             // المحرر — textarea بتتحول CodeMirror لو المكتبة حمّلت
             const ta = document.createElement('textarea');
@@ -7424,10 +7520,14 @@ html, body {
                     _codeEditor = cm;
                     _codeApplyFont(wrap, _codeFontSize(), cm);
                     _codeUpdateCounter();
+                    try { const g = document.querySelector('.code-gutter'); if (g) g.style.display = 'none'; } catch (e) {}
+                    cm.on('focus', () => { try { wrap.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} });
                 } catch (e) { _codeEditor = null; }   // fallback: textarea زي ما هي
             };
+            let _gutterSync = null;
             if (window.CodeMirror) mountEditor();
-            else _loadCodeMirror().then(ok => { if (ok) mountEditor(); });
+            else _loadCodeMirror().then(ok => { if (ok) mountEditor(); if (!_codeEditor) _gutterSync = _codeAddGutter(ta); });
+            if (!_codeEditor && !window.CodeMirror) _gutterSync = _codeAddGutter(ta);
 
             ta.addEventListener('input', onVal);
             btn.onclick = () => _submitCodeAnswer(q);
@@ -7440,6 +7540,20 @@ html, body {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); _submitCodeAnswer(q); }
             });
             _codeUpdateCounter();
+            // [موبايل] الكيبورد بيغطي نص الشاشة — بنزود مساحة تحت المحرر قد ارتفاعه ونزحلقله
+            try {
+                const vv = window.visualViewport;
+                if (vv) {
+                    const onVV = () => {
+                        const hidden = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+                        wrap.style.paddingBottom = hidden > 80 ? Math.min(hidden, 340) + 'px' : '';
+                    };
+                    vv.addEventListener('resize', onVV);
+                    vv.addEventListener('scroll', onVV);
+                    _codeWrapCleanup = () => { try { vv.removeEventListener('resize', onVV); vv.removeEventListener('scroll', onVV); } catch (e) {} };
+                }
+            } catch (e) {}
+            ta.addEventListener('focus', () => { try { wrap.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} });
             setTimeout(() => { if (!_codeEditor && ta) { try { ta.focus({ preventScroll: true }); } catch (e) {} } }, 150);
         }
 
@@ -7499,10 +7613,16 @@ html, body {
             if (_codeEditor) { try { _codeEditor.setOption('readOnly', true); } catch (e) {} }
             if (!box) { handleSelection(null, code, q, true); return; }
             box.innerHTML = `
-                <div class="code-block-label">كودك</div>
-                <pre class="code-block">${_vbHighlight(code)}</pre>
-                <div class="code-block-label">الإجابة النموذجية</div>
-                <pre class="code-block">${_vbHighlight(q.answer)}</pre>
+                <div class="code-pair">
+                    <div>
+                        <div class="code-block-label">كودك</div>
+                        <pre class="code-block">${_vbHighlight(code)}</pre>
+                    </div>
+                    <div>
+                        <div class="code-block-label">الإجابة النموذجية</div>
+                        <pre class="code-block">${_vbHighlight(q.answer)}</pre>
+                    </div>
+                </div>
                 ${q.explanation ? `<div class="code-block-label">الشرح</div>
                 <div style="font-size:13px; line-height:1.9; color:var(--text-main); background:var(--primary-light); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">${esc(q.explanation)}</div>` : ''}
                 <div class="code-self">
@@ -7521,10 +7641,16 @@ html, body {
             const ok   = !!(logData && logData.isCorrect === true);
             const div  = document.createElement('div');
             div.innerHTML = `
-                <div class="code-block-label">${(logData && logData.skipped) ? 'اتخطيت السؤال' : ('كودك · ' + (ok ? 'قيّمت نفسك صح' : 'قيّمت نفسك غلط'))}</div>
-                <pre class="code-block">${code ? _vbHighlight(code) : '—'}</pre>
-                <div class="code-block-label">الإجابة النموذجية</div>
-                <pre class="code-block">${_vbHighlight(q.answer)}</pre>`;
+                <div class="code-pair">
+                    <div>
+                        <div class="code-block-label">${(logData && logData.skipped) ? 'اتخطيت السؤال' : ('كودك · ' + (ok ? 'قيّمت نفسك صح' : 'قيّمت نفسك غلط'))}</div>
+                        <pre class="code-block">${code ? _vbHighlight(code) : '—'}</pre>
+                    </div>
+                    <div>
+                        <div class="code-block-label">الإجابة النموذجية</div>
+                        <pre class="code-block">${_vbHighlight(q.answer)}</pre>
+                    </div>
+                </div>`;
             return div;
         }
 
