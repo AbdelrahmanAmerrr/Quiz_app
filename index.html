@@ -8631,8 +8631,20 @@ html, body {
                     if (op === '/') { const d = toNum(b); if (d === 0) rerr('قسمة على صفر'); return toNum(a) / d; }
                     if (op === '\\') { const d = Math.trunc(toNum(b)); if (d === 0) rerr('قسمة على صفر'); return Math.trunc(toNum(a) / d); }
                     if (op === 'mod') { const d = toNum(b); if (d === 0) rerr('باقي القسمة على صفر'); return toNum(a) % d; }
-                    if (op === '=') return toStr(a) === toStr(b) || toNum(a) === toNum(b);
-                    if (op === '<>') return !(toStr(a) === toStr(b) || toNum(a) === toNum(b));
+                    // [إصلاح] نصين بيتقارنوا كنص. قبل كده toNum كانت بتحوّل أي نص مش رقمي لصفر،
+                    // فـ If name = "أحمد" كانت بترجع صح لأي اسم، وIf s = "" كانت بترجع صح دايمًا.
+                    const _eq = () => {
+                        const aS = (typeof a === 'string'), bS = (typeof b === 'string');
+                        if (aS && bS) return toStr(a) === toStr(b);
+                        if (aS || bS) {
+                            const strSide = aS ? a : b;
+                            if (String(strSide).trim() === '') return false;   // '' مش بتساوي رقم
+                            return toNum(a) === toNum(b);
+                        }
+                        return toStr(a) === toStr(b) || toNum(a) === toNum(b);
+                    };
+                    if (op === '=') return _eq();
+                    if (op === '<>') return !_eq();
                     if (op === '<') return toNum(a) < toNum(b);
                     if (op === '>') return toNum(a) > toNum(b);
                     if (op === '<=') return toNum(a) <= toNum(b);
