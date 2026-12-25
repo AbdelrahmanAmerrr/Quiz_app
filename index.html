@@ -392,6 +392,16 @@ html, body {
             line-height: 1.65 !important; direction: ltr; text-align: left;
         }
         .CodeMirror-scroll { max-height: 46vh !important; min-height: 190px; }
+        /* قايمة الإكمال التلقائي — نفس الحارس العام بيقتل أي سقف، فبنسقفها إحنا */
+        .CodeMirror-hints {
+            z-index: 4000; max-height: 210px !important; max-width: 92vw !important; min-width: 150px !important;
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px;
+            direction: ltr; text-align: left; border: 1.5px solid var(--border); border-radius: 10px;
+            background: var(--card-bg) !important; color: var(--text-main) !important;
+            box-shadow: 0 10px 26px rgba(15, 26, 44, .18);
+        }
+        .CodeMirror-hint { padding: 8px 11px !important; border-radius: 6px; }
+        .CodeMirror-hint-active { background: var(--primary) !important; color: var(--on-primary) !important; }
         .CodeMirror-gutters { background: var(--bg-gradient); border-left: 1px solid var(--border); }
         body.dark-mode .CodeMirror { background: var(--card-bg); color: var(--text-main); }
         .code-block {
@@ -7000,11 +7010,133 @@ html, body {
                     s2.onload  = () => { clearTimeout(timer); finish(!!window.CodeMirror); };
                     s2.onerror = () => { clearTimeout(timer); finish(!!window.CodeMirror); };
                     document.head.appendChild(s2);
+                    _loadCodeHints();   // [إكمال] اختياري — لو اتأخر أو فشل المحرر بيكمل عادي
                 };
                 s1.onerror = () => { clearTimeout(timer); finish(false); };
                 document.head.appendChild(s1);
             });
             return _cmPromise;
+        }
+
+        // [إكمال تلقائي] show-hint + قايمة كلمات VB من المحاضرات — بتحمّل بعد المحرر ومش بتوقفه
+        function _loadCodeHints() {
+            try {
+                if (window.CodeMirror && CodeMirror.showHint) return;
+                const css = document.createElement('link');
+                css.rel = 'stylesheet'; css.href = CM_BASE + 'addon/hint/show-hint.min.css';
+                document.head.appendChild(css);
+                const s = document.createElement('script');
+                s.src = CM_BASE + 'addon/hint/show-hint.min.js';
+                document.head.appendChild(s);
+            } catch (e) {}
+        }
+        const VB_HINTS = [
+            'Dim', 'As', 'If', 'Then', 'ElseIf', 'Else', 'End', 'For', 'To', 'Next', 'Step',
+            'While', 'Do', 'Sub', 'Function', 'Return',
+            'Integer', 'String', 'Double', 'Boolean', 'Long',
+            'MsgBox', 'Console.WriteLine', 'InputBox',
+            'Trim', 'UCase', 'LCase', 'Len', 'IsNumeric', 'CInt', 'CLng', 'CDbl', 'CStr',
+            'Array.IndexOf', 'Array.Sort', 'Array.Reverse',
+            'ListBox', 'ComboBox', 'TextBox', 'Button', 'Label',
+            'SelectedItem', 'SelectedIndex', 'Text'
+        ];
+        // أعضاء بعد النقطة
+        const VB_MEMBERS = {
+            'console':  ['WriteLine', 'ReadLine'],
+            'array':    ['IndexOf', 'Sort', 'Reverse'],
+            'textbox':  ['Text', 'Lines', 'Clear'],
+            'listbox':  ['Items', 'SelectedItem', 'SelectedIndex'],
+            'combobox': ['Items', 'SelectedItem', 'SelectedIndex'],
+            'string':   ['Length', 'Trim', 'ToUpper']
+        };
+        const VB_CANON = (() => { const m = {}; VB_HINTS.forEach(h => { if (h.indexOf('.') < 0) m[h.toLowerCase()] = h; }); return m; })();
+        // المتغيرات اللي الطالب عرّفها في نفس الإجابة
+        function _vbVars(cm) {
+            const out = [];
+            let src = '';
+            try { src = cm.getValue(); } catch (e) { return out; }
+            const re = /Dim\s+([A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*)\s+As\s+([A-Za-z_][A-Za-z0-9_]*)/g;
+            let m;
+            while ((m = re.exec(src)) !== null) {
+                const type = m[2];
+                m[1].split(',').forEach(n => {
+                    n = n.trim();
+                    if (n && !VB_CANON[n.toLowerCase()]) out.push({ name: n, type: type });
+                });
+            }
+            return out;
+        }
+        function _vbHint(cm) {
+            const cur  = cm.getCursor();
+            const line = cm.getLine(cur.line).slice(0, cur.ch);
+            // عضو بعد نقطة: Console. / Console.Wr
+            const dot = line.match(/([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)?$/);
+            if (dot) {
+                const obj = dot[1], pre = dot[2] || '';
+                let members = VB_MEMBERS[obj.toLowerCase()];
+                if (!members) {
+                    const v = _vbVars(cm).filter(x => x.name.toLowerCase() === obj.toLowerCase())[0];
+                    if (v) members = VB_MEMBERS[String(v.type).toLowerCase()];
+                }
+                if (!members) return null;
+                const list = members.filter(x => x.toLowerCase().indexOf(pre.toLowerCase()) === 0);
+                if (!list.length) return null;
+                if (list.length === 1 && list[0].toLowerCase() === pre.toLowerCase()) return null;
+                return { list: list, from: CodeMirror.Pos(cur.line, cur.ch - pre.length), to: cur };
+            }
+            // كلمة عادية
+            const w = line.match(/[A-Za-z_][A-Za-z0-9_]*$/);
+            if (!w || w[0].length < 2) return null;
+            const word = w[0], lower = word.toLowerCase();
+            const vars = _vbVars(cm).map(v => v.name).filter(n => n.toLowerCase().indexOf(lower) === 0);
+            const keys = VB_HINTS.filter(h => h.toLowerCase().indexOf(lower) === 0 && vars.indexOf(h) < 0);
+            const list = vars.concat(keys);
+            if (!list.length) return null;
+            if (list.length === 1 && list[0].toLowerCase() === lower) return null;   // اتكتبت بالكامل
+            return { list: list, from: CodeMirror.Pos(cur.line, cur.ch - word.length), to: cur };
+        }
+        function _codeShowHints(cm) {
+            if (!window.CodeMirror || !CodeMirror.showHint) return;   // المكتبة ما حمّلتش — مفيش اقتراحات
+            try { cm.showHint({ hint: _vbHint, completeSingle: false, alignWithWord: true }); } catch (e) {}
+        }
+        // تصحيح حالة الكلمة عند المسافة (dim → Dim) — من غير ما يلمس النصوص والكومنتات
+        function _vbFixCase(cm) {
+            const cur  = cm.getCursor();
+            const line = cm.getLine(cur.line);
+            const before = line.slice(0, Math.max(0, cur.ch - 1));   // قبل المسافة
+            const m = before.match(/([A-Za-z_][A-Za-z0-9_]*)$/);
+            if (!m) return;
+            const word  = m[1];
+            const canon = VB_CANON[word.toLowerCase()];
+            if (!canon || canon === word) return;
+            try {
+                const tok  = cm.getTokenAt(CodeMirror.Pos(cur.line, Math.max(0, cur.ch - 1 - word.length)));
+                const type = (tok && tok.type) || '';
+                if (/string|comment/.test(type)) return;
+            } catch (e) {}
+            const from = CodeMirror.Pos(cur.line, cur.ch - 1 - word.length);
+            const to   = CodeMirror.Pos(cur.line, cur.ch - 1);
+            cm.replaceRange(canon, from, to, '+vbCase');
+        }
+        // سطر جديد بمسافة البلوک الصح (If/For/While/Do/Sub/Function/Else/ElseIf)
+        function _vbNewline(cm) {
+            const cur = cm.getCursor();
+            const line = cm.getLine(cur.line);
+            const ind = (line.match(/^\s*/) || [''])[0].length;
+            const trimmed = line.trim();
+            const opens = /then\s*$/i.test(trimmed) || /^\s*(for|while|do|sub|function|else|elseif)\b/i.test(trimmed);
+            const next = opens ? ind + 4 : ind;
+            cm.replaceSelection('\n' + ' '.repeat(next), 'end');
+        }
+        // تراجع المسافة لما الطالب يبدأ يكتب End / Next / Loop / Else / ElseIf / Case
+        function _vbOutdent(cm) {
+            const cur = cm.getCursor();
+            const line = cm.getLine(cur.line);
+            const ind = (line.match(/^\s*/) || [''])[0].length;
+            if (ind <= 0) return;
+            if (cm._vbOutdentedLine === cur.line) return;
+            cm._vbOutdentedLine = cur.line;
+            cm.replaceRange('', CodeMirror.Pos(cur.line, 0), CodeMirror.Pos(cur.line, Math.min(ind, 4)), '+vbOutdent');
         }
 
         function _mountCodeAnswer(q, box) {
@@ -7027,7 +7159,34 @@ html, body {
                     });
                     cm.setValue(_codeTruncate(ta.value || ''));
                     cm.on('change', () => { if (cm.getValue().length > CODE_MAX_CHARS) cm.setValue(cm.getValue().slice(0, CODE_MAX_CHARS)); });
-                    cm.setOption('extraKeys', { Tab: c => c.replaceSelection('    ') });
+                    cm.setOption('extraKeys', {
+                        Tab: c => {
+                            if (c.state.completionActive) { try { c.state.completionActive.pick(); } catch (e) {} return; }
+                            c.replaceSelection('    ');
+                        },
+                        Enter: c => {
+                            if (c.state.completionActive) { try { c.state.completionActive.pick(); } catch (e) {} return; }
+                            _vbNewline(c);
+                        }
+                    });
+                    cm.on('inputRead', (c, change) => {
+                        const t = change && change.text ? change.text[0] : '';
+                        if (!t) return;
+                        if (t === ' ') { _vbFixCase(c); return; }   // dim → Dim عند المسافة
+                        if (!/[A-Za-z_.]/.test(t)) return;
+                        const cur  = c.getCursor();
+                        const line = c.getLine(cur.line).slice(0, cur.ch);
+                        if (/^\s*(end|next|loop|wend|else|elseif|case)\b/i.test(line)) _vbOutdent(c);
+                        if (/([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)?$/.test(line)) { _codeShowHints(c); return; }   // بعد النقطة
+                        const m = line.match(/[A-Za-z_][A-Za-z0-9_]*$/);
+                        if (!m || m[0].length < 2) return;   // القايمة بتظهر بعد أول حرفين
+                        // الكلمة اتكتبت بالكامل → نقفل القايمة عشان Enter يسكّر سطر عادي
+                        if (VB_HINTS.some(h => h.toLowerCase() === m[0].toLowerCase())) {
+                            if (c.state.completionActive) { try { c.state.completionActive.close(); } catch (e) {} }
+                            return;
+                        }
+                        _codeShowHints(c);
+                    });
                     setTimeout(() => { try { cm.refresh(); } catch (e) {} }, 80);
                     _codeEditor = cm;
                 } catch (e) { _codeEditor = null; }   // fallback: textarea زي ما هي
