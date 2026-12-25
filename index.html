@@ -8247,6 +8247,11 @@ html, body {
             const ctlRec = (name) => (form && Object.prototype.hasOwnProperty.call(form, name) && form[name] && form[name].kind) ? form[name] : null;
             const ctlGet = (c, path) => {
                 const p = String(path || '').toLowerCase();
+                // Lines.Length / Items.Count
+                if (/\.(length|count)$/.test(p)) {
+                    const inner = ctlGet(c, p.replace(/\.(length|count)$/, ''));
+                    return (inner == null) ? 0 : (Array.isArray(inner) ? inner.length : String(inner).length);
+                }
                 if (p === 'text') return c.Text == null ? '' : String(c.Text);
                 if (p === 'checked') return !!c.Checked;
                 if (p === 'selecteditem') return c.SelectedItem == null ? '' : String(c.SelectedItem);
@@ -8259,6 +8264,15 @@ html, body {
                 if (p === 'height') return c.Height == null ? 24 : c.Height;
                 if (p === 'name') return c.Name || c.name || '';
                 if (p === 'textlength') return (c.Text == null ? '' : String(c.Text)).length;
+                if (p === 'lines') return (c.Text == null ? '' : String(c.Text)).split(/\r?\n/);
+                if (p === 'readonly') return !!c.ReadOnly;
+                if (p === 'multiline') return c.Multiline !== false;
+                if (p === 'maxlength') return c.MaxLength == null ? 32767 : c.MaxLength;
+                if (p === 'tag') return c.Tag == null ? '' : c.Tag;
+                // خصائص مالهاش تأثير على الناتج — بنقبلها بدل ما نكسر البرنامج
+                if (/^(backcolor|forecolor|font|passwordchar|scrollbars|textalign|borderstyle|autosize|topleft|location|size|left|top|right|bottom|tabindex|tabstop|anchor|dock|cursor|items\.selectedindex|selectedvalue)$/.test(p)) {
+                    return c[p] == null ? '' : c[p];
+                }
                 rerr('الخاصية «' + path + '» مش مدعومة في المشغّل');
             };
             const ctlSet = (c, path, val) => {
@@ -8271,6 +8285,10 @@ html, body {
                 else if (p === 'enabled') { c.Enabled = !!val; }
                 else if (p === 'width') { c.Width = Math.trunc(toNum(val)); }
                 else if (p === 'height') { c.Height = Math.trunc(toNum(val)); }
+                else if (p === 'lines') { c.Text = Array.isArray(val) ? val.map(toStr).join('\r\n') : toStr(val); }
+                else if (p === 'readonly') { c.ReadOnly = !!val; }
+                else if (p === 'multiline') { c.Multiline = !!val; }
+                else if (/^(maxlength|tag|backcolor|forecolor|font|passwordchar|scrollbars|textalign|borderstyle|autosize|topleft|location|size|left|top|tabindex|tabstop)$/.test(p)) { c[p] = val; }
                 else rerr('الخاصية «' + path + '» مش مدعومة في المشغّل');
                 if (typeof form.__sync === 'function') { try { form.__sync(); } catch (e) {} }
             };
