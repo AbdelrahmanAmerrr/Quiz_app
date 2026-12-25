@@ -8122,6 +8122,70 @@ html, body {
                 const t = String(type || '').toLowerCase();
                 return (t === 'string' || t === 'char') ? '' : (t === 'boolean' ? false : 0);
             };
+            // ── دوال القيم: profit.ToString() / name.ToUpper() / Arr.Length ──────
+            const MISS = {};
+            const _pad2 = (n) => (n < 10 ? '0' : '') + n;
+            function fmtVal(v, fmt) {
+                const f = String(fmt == null ? '' : fmt);
+                const n = toNum(v);
+                const spec = f.toUpperCase();
+                let dec = -1, thou = false;
+                if (/^[NFP]/.test(spec)) { dec = spec.length > 1 ? Math.trunc(parseFloat(spec.slice(1)) || 0) : 2; thou = (spec[0] === 'N' || spec[0] === 'C'); }
+                else if (/^C/.test(spec)) { dec = 2; thou = true; }
+                else if (/^D\d*$/.test(spec)) { return String(Math.trunc(n)); }
+                else if (f.indexOf('0') >= 0 || f.indexOf('#') >= 0) {
+                    const m = f.match(/\.(0+)/); dec = m ? m[1].length : 0;
+                    thou = f.indexOf(',') >= 0;
+                }
+                if (dec < 0) return toStr(v);
+                let s = Math.abs(n).toFixed(dec);
+                if (thou) { const parts = s.split('.'); parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); s = parts.join('.'); }
+                return (n < 0 ? '-' : '') + s;
+            }
+            // عضو على قيمة (من غير أقواس): cid.ToString / Arr.Length
+            function memberGet(val, path) {
+                const segs = String(path || '').split('.');
+                let v = val;
+                for (let i = 0; i < segs.length; i++) {
+                    const s = segs[i].toLowerCase();
+                    if (s === 'length' || s === 'count') v = (v == null) ? 0 : (Array.isArray(v) ? v.length : String(v).length);
+                    else if (s === 'tostring') v = toStr(v);
+                    else if (s === 'toupper') v = toStr(v).toUpperCase();
+                    else if (s === 'tolower') v = toStr(v).toLowerCase();
+                    else if (s === 'trim') v = toStr(v).trim();
+                    else if (s === 'upperbound') v = Array.isArray(v) ? v.length - 1 : 0;
+                    else if (s === 'lowerbound') v = 0;
+                    else return MISS;
+                }
+                return v;
+            }
+            // عضو على قيمة (بأقواس): profit.ToString("N2") / name.Substring(1, 3)
+            function memberCall(val, member, args) {
+                const m = String(member || '').toLowerCase();
+                const s = (val == null) ? '' : toStr(val);
+                if (m === 'tostring') return args.length ? fmtVal(val, toStr(args[0])) : toStr(val);
+                if (m === 'toupper' || m === 'toupperinvariant') return s.toUpperCase();
+                if (m === 'tolower' || m === 'tolowerinvariant') return s.toLowerCase();
+                if (m === 'trim') return s.trim();
+                if (m === 'trimstart') return s.replace(/^\s+/, '');
+                if (m === 'trimend') return s.replace(/\s+$/, '');
+                if (m === 'length') return Array.isArray(val) ? val.length : s.length;
+                if (m === 'substring') { const a = Math.max(0, Math.trunc(toNum(args[0]))); const b = args.length > 1 ? a + Math.max(0, Math.trunc(toNum(args[1]))) : s.length; return s.slice(a, b); }
+                if (m === 'indexof') return Array.isArray(val) ? val.map(x => toStr(x)).indexOf(toStr(args[0])) : s.indexOf(toStr(args[0]));
+                if (m === 'lastindexof') return s.lastIndexOf(toStr(args[0]));
+                if (m === 'contains') return s.indexOf(toStr(args[0])) >= 0;
+                if (m === 'startswith') return s.indexOf(toStr(args[0])) === 0;
+                if (m === 'endswith') { const t2 = toStr(args[0]); return t2 === '' || s.slice(-t2.length) === t2; }
+                if (m === 'replace') return s.split(toStr(args[0])).join(toStr(args[1]));
+                if (m === 'split') return s.split(toStr(args[0]));
+                if (m === 'padleft') return s.padStart(Math.max(0, Math.trunc(toNum(args[0]))), args.length > 1 ? toStr(args[1]) : ' ');
+                if (m === 'padright') return s.padEnd(Math.max(0, Math.trunc(toNum(args[0]))), args.length > 1 ? toStr(args[1]) : ' ');
+                if (m === 'getupperbound') return Array.isArray(val) ? val.length - 1 : 0;
+                if (m === 'getlowerbound') return 0;
+                if (m === 'equals') return toStr(val) === toStr(args[0]);
+                if (m === 'compareto') return toStr(val) < toStr(args[0]) ? -1 : (toStr(val) > toStr(args[0]) ? 1 : 0);
+                return MISS;
+            }
             // ── أدوات الفورم ────────────────────────────────────────────
             const ctlRec = (name) => (form && Object.prototype.hasOwnProperty.call(form, name) && form[name] && form[name].kind) ? form[name] : null;
             const ctlGet = (c, path) => {
@@ -8176,6 +8240,12 @@ html, body {
                     const base = name.slice(0, dot), path = name.slice(dot + 1);
                     const c = ctlRec(base);
                     if (c) return ctlGet(c, path);
+                    const rec2 = lookup(base);
+                    if (rec2) {
+                        const v2 = Object.prototype.hasOwnProperty.call(rec2, 'arr') ? rec2.arr : rec2.v;
+                        const g = memberGet(v2, path);
+                        if (g !== MISS) return g;
+                    }
                 }
                 if (/^[A-Za-z]+\d+$/.test(name)) rerr('الأداة «' + name + '» مش موجودة في اللوحة — مش مدعومة في المشغّل');
                 rerr('المتغير «' + name + '» مش معرّف — لازم Dim قبله');
@@ -8329,6 +8399,21 @@ html, body {
                     const proc = findProc(n.name);
                     if (proc) return callProc(proc, args, true);
                     if (FN[low]) return FN[low](args);
+                    // عضو على قيمة: profit.ToString() / Arr.GetUpperBound(0) / name.Substring(1, 3)
+                    const dotAt = String(n.name).indexOf('.');
+                    if (dotAt > 0) {
+                        const base = n.name.slice(0, dotAt), rest = n.name.slice(dotAt + 1);
+                        const bRec = lookup(base);
+                        if (bRec) {
+                            let target = Object.prototype.hasOwnProperty.call(bRec, 'arr') ? bRec.arr : bRec.v;
+                            const cut = rest.indexOf('.');
+                            const mem = cut < 0 ? rest : rest.slice(0, cut);
+                            const tail = cut < 0 ? '' : rest.slice(cut + 1);
+                            if (tail) { const g2 = memberGet(target, tail); if (g2 !== MISS) target = g2; }
+                            const mv = memberCall(target, mem, args);
+                            if (mv !== MISS) return mv;
+                        }
+                    }
                     if (form && ctlMethod(n.name, args)) return null;
                     if (/^[A-Za-z]+\d+\./.test(n.name)) rerr('«' + n.name.split('.')[0] + '» أداة مش مدعومة في المشغّل');
                     rerr('الدالة «' + n.name + '» مش مدعومة في المشغّل');
