@@ -7477,7 +7477,8 @@ html, body {
                 let thenIdx = -1;
                 for (let j = 1; j < t.length; j++) { if (t[j].t === 'id' && t[j].v.toLowerCase() === 'then') { thenIdx = j; break; } }
                 if (thenIdx < 0) err(ln.no, 'If لازم يكون فيه Then');
-                const cond = exprFrom(t.slice(1, thenIdx), 0, ln.no);
+                const condToks = t.slice(1, thenIdx);
+                const cond = condToks.length ? exprFrom(condToks, 0, ln.no) : null;   // شرط فاضي = البلوك ما بيتنفذش
                 const rest = t.slice(thenIdx + 1);
                 if (rest.length) {
                     // If ... Then x Else y في سطر واحد
@@ -7503,7 +7504,7 @@ html, body {
                     let ti = -1;
                     for (let j = 1; j < t2.length; j++) { if (t2[j].t === 'id' && t2[j].v.toLowerCase() === 'then') { ti = j; break; } }
                     if (ti < 0) err(l2.no, 'ElseIf لازم يكون فيه Then');
-                    branches.push({ cond: exprFrom(t2.slice(1, ti), 0, l2.no), body: block((l) => isElseIf(l) || isElse(l) || isEnd(l, 'if')) });
+                    branches.push({ cond: ti > 1 ? exprFrom(t2.slice(1, ti), 0, l2.no) : null, body: block((l) => isElseIf(l) || isElse(l) || isEnd(l, 'if')) });
                 }
                 let elseBody = [];
                 if (p < lines.length && isElse(lines[p])) { p++; elseBody = block((l) => isEnd(l, 'if')); }
@@ -7544,8 +7545,10 @@ html, body {
                 const t = ln.toks;
                 if (t.length > 1) {
                     const w = (t[1].v || '').toLowerCase();
-                    if (w === 'while') pre = exprFrom(t.slice(2), 0, ln.no);
-                    else if (w === 'until') { pre = exprFrom(t.slice(2), 0, ln.no); untilPre = true; }
+                    if (w === 'while' || w === 'until') {
+                        if (t.length > 2) { pre = exprFrom(t.slice(2), 0, ln.no); untilPre = (w === 'until'); }
+                        else { pre = null; }   // شرط فاضي = الحلقة ما بتلفش
+                    }
                     else err(ln.no, 'صيغة Do مش مفهومة');
                 }
                 const body = block((l) => headWord(l) === 'loop');
@@ -7564,7 +7567,7 @@ html, body {
             function parseSelect(ln) {
                 p++;
                 const t = ln.toks;
-                const subj = exprFrom(t.slice(2), 0, ln.no);
+                const subj = t.length > 2 ? exprFrom(t.slice(2), 0, ln.no) : null;
                 const cases = [];
                 let elseBody = null;
                 while (p < lines.length && !isEnd(lines[p], 'select')) {
@@ -7575,6 +7578,7 @@ html, body {
                     if (ct.length && ct[0].t === 'id' && ct[0].v.toLowerCase() === 'else') {
                         elseBody = block((l) => headWord(l) === 'case' || isEnd(l, 'select'));
                     } else {
+                        if (!ct.length) { cases.push({ vals: [], body: block((l) => headWord(l) === 'case' || isEnd(l, 'select')) }); continue; }
                         if (ct.length && ct[0].t === 'id' && ct[0].v.toLowerCase() === 'is') err(l2.no, 'صيغة Case Is مش مدعومة في المشغّل');
                         const chunks = [[]];
                         let depth = 0;
@@ -8055,7 +8059,7 @@ html, body {
                     parts.push('<div class="vb-console-line">' + (e.text ? esc(e.text) : '&nbsp;') + '</div>');
                 }
             });
-            body.innerHTML = parts.length ? parts.join('') : '<span class="vb-out-empty">مفيش ناتج مطبوع — استخدم Console.WriteLine أو MsgBox عشان تطبع حاجة.</span>';
+            body.innerHTML = parts.length ? parts.join('') : '';   // فاضي يعني فاضي — من غير أي رسالة
         }
 
         function _vbRun(src, opts) {
@@ -8372,6 +8376,7 @@ html, body {
                     return;
                 }
                 if (s.type === 'do') {
+                    if (!s.pre && !s.post) return;   // Do While من غير شرط: مفيش تنفيذ ومفيش خطأ
                     let first = true;
                     while (true) {
                         if (!(first && s.post && !s.pre) && s.pre) {
@@ -8390,6 +8395,7 @@ html, body {
                     return;
                 }
                 if (s.type === 'select') {
+                    if (!s.subj) return;   // Select Case من غير موضوع: مفيش تنفيذ ومفيش خطأ
                     const v = evalExpr(s.subj);
                     for (let i = 0; i < s.cases.length; i++) {
                         const hit = s.cases[i].vals.some((x) => {
@@ -8701,21 +8707,12 @@ html, body {
         }
         // [كود] قوالب جاهزة: بتتحط كاملة والمؤشر في المكان المنطقي، وبتدخل في الـundo
         const CODE_SNIPPETS = [
-            { label: 'For',
-              before: 'Dim i As Integer\nFor i = 1 To 5\n    Console.WriteLine(i)',
-              after: '\nNext' },
-            { label: 'If',
-              before: 'Dim x As Integer\nx = 1\nIf x > 0 Then\n    Console.WriteLine("موجب")',
-              after: '\nEnd If' },
-            { label: 'Select Case',
-              before: 'Dim x As Integer\nx = 2\nSelect Case x\n    Case 1\n        Console.WriteLine("واحد")\n    Case 2\n        Console.WriteLine("اتنين")',
-              after: '\n    Case Else\n        Console.WriteLine("تاني")\nEnd Select' },
-            { label: 'While',
-              before: 'Dim i As Integer\ni = 1\nDo While i <= 5\n    Console.WriteLine(i)\n    i = i + 1',
-              after: '\nLoop' },
-            { label: 'Array',
-              before: 'Dim a(4) As Integer\nDim i As Integer\nDim s As Integer\nFor i = 0 To 4\n    a(i) = (i + 1) * 10\n    s += a(i)',
-              after: '\nNext\nConsole.WriteLine("المجموع = " & s)' }
+            // هياكل فاضية بس — الطالب اللي يكتب جواها
+            { label: 'For',         before: 'Dim i As Integer\nFor i = 1 To 5\n    ',   after: '\nNext' },
+            { label: 'If',          before: 'If ',                                        after: ' Then\n    \nEnd If' },
+            { label: 'Select Case', before: 'Select Case ',                               after: '\n    Case\n        \nEnd Select' },
+            { label: 'While',       before: 'Dim i As Integer\nDo While ',               after: '\n    \nLoop' },
+            { label: 'Array',       before: 'Dim a(4) As Integer\nDim i As Integer',     after: '' }
         ];
         function _codeCaretAfter(startLine, startCh, text) {
             const parts = String(text).split('\n');
