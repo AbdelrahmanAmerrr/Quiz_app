@@ -393,6 +393,7 @@ html, body {
         }
         .code-sym-action { min-width: 82px; font-family: inherit; font-size: 12px; }
         .code-sym {
+            position: relative;
             min-width: 40px; height: 38px; padding: 0 10px; border-radius: 9px; cursor: pointer;
             border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text-main);
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 700;
@@ -416,6 +417,92 @@ html, body {
             font-family: inherit; font-size: 13.5px; font-weight: 700;
         }
         .code-skip:active { background: var(--primary-light); }
+        /* [مشغّل] زرار التشغيل + بانل الناتج + حكم المقارنة */
+        .code-actions { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; }
+        .code-actions .code-submit { flex: 1 1 auto; margin-top: 0; }
+        .code-run-btn {
+            flex: 0 0 auto; padding: 13px 16px; border-radius: 10px; cursor: pointer;
+            border: 1.5px solid var(--primary); background: var(--primary-light); color: var(--primary);
+            font-family: inherit; font-weight: 800; font-size: 14px;
+        }
+        .code-run-btn:active { transform: scale(.97); }
+        .code-run-out { margin-top: 10px; }
+        .code-run-pre {
+            direction: ltr; unicode-bidi: plaintext; text-align: left; white-space: pre-wrap; word-break: break-word;
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.7;
+            background: #0F1A2C; color: #E2E8F0; border-radius: 10px; padding: 10px 12px; margin: 4px 0 0;
+            max-height: 220px; overflow: auto;
+        }
+        .code-run-err {
+            font-size: 12.5px; font-weight: 700; color: #B91C1C; background: #FEF2F2;
+            border: 1px solid #FECACA; border-radius: 10px; padding: 10px 12px; line-height: 1.8;
+        }
+        .code-run-empty { font-size: 12px; color: var(--text-muted); padding: 8px 2px; }
+        .code-verdict { margin-top: 10px; font-size: 13px; font-weight: 800; border-radius: 10px; padding: 9px 12px; line-height: 1.7; }
+        .code-verdict.ok { color: #065F46; background: #ECFDF5; border: 1px solid #A7F3D0; }
+        .code-verdict.bad { color: #991B1B; background: #FEF2F2; border: 1px solid #FECACA; }
+        .code-verdict.neutral { color: var(--text-muted); background: var(--primary-light); border: 1px solid var(--border); }
+        .code-reveal { margin-top: 12px; }
+        .code-reveal summary { cursor: pointer; font-size: 12.5px; font-weight: 800; color: var(--primary); padding: 8px 0; }
+        .code-expl {
+            font-size: 13px; line-height: 1.9; color: var(--text-main);
+            background: var(--primary-light); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+        }
+        .code-sym-icon { min-width: 42px; font-size: 15px; }
+        .code-tip {
+            position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+            background: #0F1A2C; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 8px;
+            border-radius: 6px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s;
+        }
+        .code-tip.show { opacity: 1; }
+        .code-self .cs-active { outline: 2px solid var(--primary); outline-offset: 1px; }
+        /* ═══ [IDE] شكل نافذة VB.NET ═══ */
+        .vb-titlebar {
+            display: flex; align-items: center; gap: 8px; background: #F3F4F6;
+            border: 1px solid var(--border); border-bottom: none; border-radius: 10px 10px 0 0; padding: 6px 10px;
+        }
+        .vb-tab {
+            background: #fff; border: 1px solid var(--border); border-bottom: none; border-radius: 7px 7px 0 0;
+            font-size: 11.5px; font-weight: 700; padding: 4px 10px; direction: ltr;
+            font-family: ui-monospace, Menlo, Consolas, monospace; color: #111;
+        }
+        .vb-titlebar .vb-dot { width: 8px; height: 8px; border-radius: 99px; background: #E5E7EB; margin-left: auto; }
+        .vb-ide .CodeMirror {
+            background: #fff !important; color: #111 !important; border-radius: 0 !important;
+            border: 1px solid var(--border) !important; border-bottom: none !important;
+        }
+        .vb-ide .CodeMirror-gutters { background: #F3F4F6 !important; border-right: 1px solid #E5E7EB !important; }
+        .vb-ide .CodeMirror-linenumber { color: #6B7280 !important; }
+        .vb-ide .cm-keyword { color: #0000FF !important; font-weight: 600; }
+        .vb-ide .cm-comment { color: #008000 !important; font-style: italic; }
+        .vb-ide .cm-string { color: #A31515 !important; }
+        .vb-ide .cm-number { color: #111 !important; }
+        .vb-ide .cm-variable, .vb-ide .cm-variable-2, .vb-ide .cm-def, .vb-ide .cm-operator,
+        .vb-ide .cm-builtin, .vb-ide .cm-atom, .vb-ide .cm-property, .vb-ide .cm-bracket { color: #111 !important; }
+        .vb-ide .code-area { background: #fff; border-radius: 0; border-bottom: none; }
+        .vb-status {
+            display: flex; justify-content: space-between; gap: 10px; background: #F3F4F6;
+            border: 1px solid var(--border); border-top: none; border-radius: 0 0 10px 10px;
+            padding: 4px 10px; font-size: 11px; font-weight: 700; color: #4B5563;
+            direction: ltr; font-family: ui-monospace, Menlo, Consolas, monospace;
+        }
+        .vb-start { background: #16A34A !important; color: #fff !important; border-color: #15803D !important; }
+        .vb-start:active { transform: scale(.97); }
+        .vb-output { margin-top: 10px; border-radius: 10px; overflow: hidden; border: 1px solid #1F2937; }
+        .vb-output-title {
+            background: #111827; color: #9CA3AF; font-size: 11px; font-weight: 700;
+            padding: 6px 10px; direction: ltr; letter-spacing: .3px;
+        }
+        .vb-output-body {
+            background: #0B1220; color: #E5E7EB; font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-size: 12.5px; line-height: 1.7; padding: 10px 12px; min-height: 44px; max-height: 220px;
+            overflow: auto; white-space: pre-wrap; word-break: break-word; direction: ltr; unicode-bidi: plaintext;
+        }
+        .vb-error-row {
+            display: flex; gap: 8px; align-items: flex-start; background: #FEF2F2; border: 1px solid #FECACA;
+            color: #991B1B; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; font-weight: 700; line-height: 1.7;
+        }
+        .vb-error-row .vb-err-line { white-space: nowrap; font-weight: 800; }
         .circular-timer.timer-off { opacity: .38; }
         .circular-timer.timer-off .progress-circle { display: none; }
         /* الحارس العام * { max-width:100vw !important } بيلغي أي سقف — بنستثني المحرر صراحةً */
@@ -2858,6 +2945,11 @@ html, body {
                         <div class="admin-form-group" id="form-q-code-wrap" style="display:none;">
                             <label style="font-size:12px; font-weight:800; display:block; margin-bottom:6px;">الكود النموذجي (VB) — بيتعرض للطالب بعد ما يبعت كوده</label>
                             <textarea id="form-q-code" dir="ltr" rows="8" spellcheck="false" style="width:100%; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;" placeholder="Dim x As Integer"></textarea>
+                        </div>
+                        <div class="admin-form-group" id="form-q-expected-wrap" style="display:none;">
+                            <label style="font-size:12px; font-weight:800; display:block; margin-bottom:6px;">الناتج المتوقع (اختياري)</label>
+                            <textarea id="form-q-expected" dir="ltr" rows="3" spellcheck="false" style="width:100%; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;" placeholder="1&#10;2&#10;3&#10;4&#10;5"></textarea>
+                            <small style="font-size:11.5px; color:var(--text-muted);">لو كتبته، المنصة هتشغّل كود الطالب وتقارن ناتجه بيه وتقول مطابق ولا مختلف. سيبها فاضية لو عايز التقييم الذاتي بس.</small>
                         </div>
                         <div class="admin-form-group"><input type="text" id="form-q-opt1" placeholder="الخيار الأول..."></div>
                         <div class="admin-form-group"><input type="text" id="form-q-opt2" placeholder="الخيار الثاني..."></div>
@@ -5537,6 +5629,8 @@ html, body {
                         ...(d.visual ? { visual: d.visual } : {}),
                         ...(d.figure ? { figure: d.figure } : {}),
                         ...(d.seconds ? { seconds: d.seconds } : {}),
+                        ...(d.expectedOutput ? { expectedOutput: d.expectedOutput } : {}),
+                        ...(d.answerType ? { answerType: d.answerType } : {}),
                         chapter: d.chapter || null, // ✅ [جديد] null = بدون فصل، بيظهر في "كل الفصول" فقط
                         // ✅ [تحسين] عشان نقدر نديله سياق اجتماعي في شات المراجعة ("أغلب زمايلك غلطوا فيه")
                         correctCount: d.correctCount || 0,
@@ -6579,6 +6673,7 @@ html, body {
                            <pre class="code-block">${_vbHighlight(log.correctAnswer)}</pre>
                          </div>
                        </div>
+                       ${String(log.output || '').trim() ? `<div class="code-block-label">الناتج</div><pre class="code-run-pre">${esc(log.output)}</pre>` : ''}
                        <small dir="${_wtDir(log.explanation)}" style="color:var(--text-muted);display:block;margin-top:8px;">
                            💡 ${_wtExpHtml(log.explanation) || 'لا يوجد شرح متوفر.'}
                        </small>`
@@ -7076,6 +7171,530 @@ html, body {
             return out;
         }
 
+        // ═══ [مشغّل VB] مفسّر صغير في المتصفح — مفيش eval ولا تنفيذ على السيرفر ═══
+        const VB_RUN_MAX_STEPS = 200000;
+        const VB_RUN_MAX_MS = 2000;
+        function _vbLex(line) {
+            const out = []; let i = 0;
+            while (i < line.length) {
+                const ch = line[i];
+                if (ch === "'") break;
+                if (/\s/.test(ch)) { i++; continue; }
+                if (ch === '"') {
+                    let j = i + 1, s = '';
+                    while (j < line.length) {
+                        if (line[j] === '"') { if (line[j + 1] === '"') { s += '"'; j += 2; continue; } break; }
+                        s += line[j]; j++;
+                    }
+                    out.push({ t: 'str', v: s }); i = j + 1; continue;
+                }
+                if (/[0-9]/.test(ch)) {
+                    let j = i; while (j < line.length && /[0-9.]/.test(line[j])) j++;
+                    out.push({ t: 'num', v: parseFloat(line.slice(i, j)) }); i = j; continue;
+                }
+                if (/[A-Za-z_]/.test(ch)) {
+                    let j = i; while (j < line.length && /[A-Za-z0-9_]/.test(line[j])) j++;
+                    out.push({ t: 'id', v: line.slice(i, j) }); i = j; continue;
+                }
+                const two = line.substr(i, 2);
+                if (['<=', '>=', '<>'].indexOf(two) >= 0) { out.push({ t: 'op', v: two }); i += 2; continue; }
+                if ('=<>+-*/\\&(),.'.indexOf(ch) >= 0) { out.push({ t: 'op', v: ch }); i++; continue; }
+                throw { msg: 'حرف مش مفهوم: ' + ch };
+            }
+            return out;
+        }
+        function _vbParse(src) {
+            const lines = [];
+            String(src || '').split(/\r?\n/).forEach((raw, idx) => {
+                let toks;
+                try { toks = _vbLex(raw); } catch (e) { throw { line: idx + 1, msg: e.msg || 'السطر مش مفهوم' }; }
+                if (toks.length) lines.push({ no: idx + 1, toks });
+            });
+            let p = 0;
+            const headWord = (ln) => (ln && ln.toks[0] && ln.toks[0].t === 'id') ? ln.toks[0].v.toLowerCase() : '';
+            const secondWord = (ln) => (ln && ln.toks[1] && ln.toks[1].t === 'id') ? ln.toks[1].v.toLowerCase() : '';
+            const isEnd = (ln, w) => headWord(ln) === 'end' && secondWord(ln) === w;
+            const isElseIf = (ln) => headWord(ln) === 'elseif';
+            const isElse = (ln) => headWord(ln) === 'else' && ln.toks.length === 1;
+            const err = (no, msg) => { throw { line: no, msg: msg }; };
+
+            function exprFrom(toks, start, no) {
+                let i = start;
+                const peek = () => toks[i];
+                const eat = (v) => { if (toks[i] && toks[i].t === 'op' && toks[i].v === v) { i++; return true; } return false; };
+                function parseOr() {
+                    let l = parseAnd();
+                    while (peek() && peek().t === 'id' && /^(or|orelse)$/i.test(peek().v)) { const op = peek().v.toLowerCase(); i++; l = { k: 'bin', op: op, a: l, b: parseAnd() }; }
+                    return l;
+                }
+                function parseAnd() {
+                    let l = parseNot();
+                    while (peek() && peek().t === 'id' && /^(and|andalso)$/i.test(peek().v)) { const op = peek().v.toLowerCase(); i++; l = { k: 'bin', op: op, a: l, b: parseNot() }; }
+                    return l;
+                }
+                function parseNot() {
+                    if (peek() && peek().t === 'id' && peek().v.toLowerCase() === 'not') { i++; return { k: 'un', op: 'not', a: parseNot() }; }
+                    return parseCmp();
+                }
+                function parseCmp() {
+                    let l = parseAdd();
+                    const t = peek();
+                    if (t && t.t === 'op' && ['=', '<>', '<', '>', '<=', '>='].indexOf(t.v) >= 0) { const op = t.v; i++; l = { k: 'bin', op: op, a: l, b: parseAdd() }; }
+                    return l;
+                }
+                function parseAdd() {
+                    let l = parseMul();
+                    while (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-' || peek().v === '&')) { const op = peek().v; i++; l = { k: 'bin', op: op, a: l, b: parseMul() }; }
+                    return l;
+                }
+                function parseMul() {
+                    let l = parseUnary();
+                    while (peek() && ((peek().t === 'op' && (peek().v === '*' || peek().v === '/' || peek().v === '\\')) || (peek().t === 'id' && peek().v.toLowerCase() === 'mod'))) {
+                        const op = (peek().t === 'id') ? 'mod' : peek().v; i++; l = { k: 'bin', op: op, a: l, b: parseUnary() };
+                    }
+                    return l;
+                }
+                function parseUnary() {
+                    if (peek() && peek().t === 'op' && peek().v === '-') { i++; return { k: 'un', op: 'neg', a: parseUnary() }; }
+                    if (peek() && peek().t === 'op' && peek().v === '+') { i++; return parseUnary(); }
+                    return parsePrimary();
+                }
+                function parsePrimary() {
+                    const t = peek();
+                    if (!t) err(no, 'تعبير ناقص');
+                    if (t.t === 'num') { i++; return { k: 'num', v: t.v }; }
+                    if (t.t === 'str') { i++; return { k: 'str', v: t.v }; }
+                    if (t.t === 'op' && t.v === '(') { i++; const e = parseOr(); if (!eat(')')) err(no, 'قوس مش مقفول'); return e; }
+                    if (t.t === 'id') {
+                        let name = t.v; i++;
+                        while (peek() && peek().v === '.') { i++; name += '.' + (((peek() || {}).v) || ''); i++; }
+                        if (peek() && peek().v === '(') {
+                            i++; const args = [];
+                            if (peek() && peek().v !== ')') { args.push(parseOr()); while (eat(',')) args.push(parseOr()); }
+                            if (!eat(')')) err(no, 'قوس مش مقفول');
+                            return { k: 'call', name: name, args: args };
+                        }
+                        return { k: 'var', name: name };
+                    }
+                    err(no, 'تعبير مش مفهوم');
+                }
+                return parseOr();
+            }
+
+            function stmtFromToks(toks, no) {
+                if (!toks.length) return { type: 'nop', line: no };
+                const w0 = (toks[0].t === 'id') ? toks[0].v.toLowerCase() : '';
+                if (w0 === 'exit' || w0 === 'continue') {
+                    return { type: 'jump', mode: w0, what: ((toks[1] || {}).v || '').toLowerCase(), line: no };
+                }
+                if (toks[0].t === 'id' && toks[1] && toks[1].v === '.') return { type: 'call', expr: exprFrom(toks, 0, no), line: no };
+                if (toks[0].t === 'id' && toks[1] && toks[1].v === '=') return { type: 'set', target: { k: 'var', name: toks[0].v }, value: exprFrom(toks, 2, no), line: no };
+                err(no, 'السطر ده مش مدعوم في المشغّل');
+            }
+
+            function parseDim(ln) {
+                p++;
+                const t = ln.toks;
+                let i = 1;
+                const names = [];
+                while (i < t.length && !(t[i].t === 'id' && t[i].v.toLowerCase() === 'as')) {
+                    if (t[i].t === 'id') {
+                        const nm = t[i].v; i++;
+                        let size = null;
+                        if (t[i] && t[i].v === '(') {
+                            i++;
+                            if (t[i] && t[i].t === 'num') { size = t[i].v; i++; }
+                            if (t[i] && t[i].v === ')') i++;
+                        }
+                        names.push({ name: nm, size: size });
+                    } else if (t[i].v === ',') i++;
+                    else err(ln.no, 'صيغة Dim مش مفهومة');
+                }
+                if (!t[i] || t[i].v.toLowerCase() !== 'as') err(ln.no, 'Dim لازم يكون فيها As والنوع');
+                const vtype = (t[i + 1] || {}).v;
+                if (!vtype) err(ln.no, 'محتاج نوع بعد As');
+                const rest = t.slice(i + 2);
+                let init = null;
+                if (rest.length && rest[0].v === '=') init = exprFrom(rest, 1, ln.no);
+                return { type: 'dim', names: names, vtype: vtype, init: init, line: ln.no };
+            }
+
+            function parseIf(ln) {
+                p++;
+                const t = ln.toks;
+                let thenIdx = -1;
+                for (let j = 1; j < t.length; j++) { if (t[j].t === 'id' && t[j].v.toLowerCase() === 'then') { thenIdx = j; break; } }
+                if (thenIdx < 0) err(ln.no, 'If لازم يكون فيه Then');
+                const cond = exprFrom(t.slice(1, thenIdx), 0, ln.no);
+                const rest = t.slice(thenIdx + 1);
+                if (rest.length) {
+                    return { type: 'if', branches: [{ cond: cond, body: [stmtFromToks(rest, ln.no)] }], elseBody: [], line: ln.no };
+                }
+                const branches = [{ cond: cond, body: block((l) => isElseIf(l) || isElse(l) || isEnd(l, 'if')) }];
+                while (p < lines.length && isElseIf(lines[p])) {
+                    const l2 = lines[p]; p++;
+                    const t2 = l2.toks;
+                    let ti = -1;
+                    for (let j = 1; j < t2.length; j++) { if (t2[j].t === 'id' && t2[j].v.toLowerCase() === 'then') { ti = j; break; } }
+                    if (ti < 0) err(l2.no, 'ElseIf لازم يكون فيه Then');
+                    branches.push({ cond: exprFrom(t2.slice(1, ti), 0, l2.no), body: block((l) => isElseIf(l) || isElse(l) || isEnd(l, 'if')) });
+                }
+                let elseBody = [];
+                if (p < lines.length && isElse(lines[p])) { p++; elseBody = block((l) => isEnd(l, 'if')); }
+                if (p < lines.length && isEnd(lines[p], 'if')) p++; else err(ln.no, 'If من غير End If');
+                return { type: 'if', branches: branches, elseBody: elseBody, line: ln.no };
+            }
+
+            function parseFor(ln) {
+                p++;
+                const t = ln.toks;
+                if (!(t[1] && t[1].t === 'id' && t[2] && t[2].v === '=')) err(ln.no, 'صيغة For مش مفهومة');
+                const name = t[1].v;
+                let toIdx = -1, stepIdx = -1;
+                for (let j = 3; j < t.length; j++) {
+                    if (t[j].t === 'id' && t[j].v.toLowerCase() === 'to' && toIdx < 0) toIdx = j;
+                    if (t[j].t === 'id' && t[j].v.toLowerCase() === 'step') stepIdx = j;
+                }
+                if (toIdx < 0) err(ln.no, 'For لازم يكون فيه To');
+                const from = exprFrom(t.slice(3, toIdx), 0, ln.no);
+                const to = exprFrom(t.slice(toIdx + 1, stepIdx < 0 ? t.length : stepIdx), 0, ln.no);
+                const step = stepIdx >= 0 ? exprFrom(t.slice(stepIdx + 1), 0, ln.no) : null;
+                const body = block((l) => headWord(l) === 'next');
+                if (p < lines.length && headWord(lines[p]) === 'next') p++; else err(ln.no, 'For من غير Next');
+                return { type: 'for', name: name, from: from, to: to, step: step, body: body, line: ln.no };
+            }
+
+            function parseWhile(ln) {
+                p++;
+                const cond = exprFrom(ln.toks.slice(1), 0, ln.no);
+                const body = block((l) => isEnd(l, 'while'));
+                if (p < lines.length && isEnd(lines[p], 'while')) p++; else err(ln.no, 'While من غير End While');
+                return { type: 'while', cond: cond, body: body, line: ln.no };
+            }
+
+            function parseDo(ln) {
+                p++;
+                let pre = null, post = null, untilPre = false, untilPost = false;
+                const t = ln.toks;
+                if (t.length > 1) {
+                    const w = (t[1].v || '').toLowerCase();
+                    if (w === 'while') pre = exprFrom(t.slice(2), 0, ln.no);
+                    else if (w === 'until') { pre = exprFrom(t.slice(2), 0, ln.no); untilPre = true; }
+                    else err(ln.no, 'صيغة Do مش مفهومة');
+                }
+                const body = block((l) => headWord(l) === 'loop');
+                if (p < lines.length && headWord(lines[p]) === 'loop') {
+                    const lt = lines[p].toks;
+                    if (lt.length > 1) {
+                        const w = (lt[1].v || '').toLowerCase();
+                        if (w === 'while') post = exprFrom(lt.slice(2), 0, ln.no);
+                        else if (w === 'until') { post = exprFrom(lt.slice(2), 0, ln.no); untilPost = true; }
+                    }
+                    p++;
+                } else err(ln.no, 'Do من غير Loop');
+                return { type: 'do', pre: pre, untilPre: untilPre, post: post, untilPost: untilPost, body: body, line: ln.no };
+            }
+
+            function parseSelect(ln) {
+                p++;
+                const t = ln.toks;
+                const subj = exprFrom(t.slice(2), 0, ln.no);
+                const cases = [];
+                let elseBody = null;
+                while (p < lines.length && !isEnd(lines[p], 'select')) {
+                    const l2 = lines[p];
+                    if (headWord(l2) !== 'case') err(l2.no, 'Select Case محتاج Case أو End Select');
+                    p++;
+                    const ct = l2.toks.slice(1);
+                    if (ct.length && ct[0].t === 'id' && ct[0].v.toLowerCase() === 'else') {
+                        elseBody = block((l) => headWord(l) === 'case' || isEnd(l, 'select'));
+                    } else {
+                        if (ct.length && ct[0].t === 'id' && ct[0].v.toLowerCase() === 'is') err(l2.no, 'صيغة Case Is مش مدعومة في المشغّل');
+                        const chunks = [[]];
+                        let depth = 0;
+                        ct.forEach((tk) => {
+                            if (tk.v === '(') depth++;
+                            if (tk.v === ')') depth--;
+                            if (tk.v === ',' && depth === 0) { chunks.push([]); return; }
+                            chunks[chunks.length - 1].push(tk);
+                        });
+                        const vals = chunks.filter((c) => c.length).map((c) => {
+                            let ti = -1;
+                            for (let q = 0; q < c.length; q++) { if (c[q].t === 'id' && c[q].v.toLowerCase() === 'to') { ti = q; break; } }
+                            if (ti > 0) return { k: 'range', lo: exprFrom(c.slice(0, ti), 0, l2.no), hi: exprFrom(c.slice(ti + 1), 0, l2.no) };
+                            return exprFrom(c, 0, l2.no);
+                        });
+                        cases.push({ vals: vals, body: block((l) => headWord(l) === 'case' || isEnd(l, 'select')) });
+                    }
+                }
+                if (p < lines.length && isEnd(lines[p], 'select')) p++; else err(ln.no, 'Select من غير End Select');
+                return { type: 'select', subj: subj, cases: cases, elseBody: elseBody, line: ln.no };
+            }
+
+            function statement() {
+                const ln = lines[p];
+                const k = headWord(ln);
+                if (k === 'dim') return parseDim(ln);
+                if (k === 'if') return parseIf(ln);
+                if (k === 'for') return parseFor(ln);
+                if (k === 'while') return parseWhile(ln);
+                if (k === 'do') return parseDo(ln);
+                if (k === 'select') return parseSelect(ln);
+                if (k === 'exit' || k === 'continue') {
+                    p++;
+                    return { type: 'jump', mode: k, what: ((ln.toks[1] || {}).v || '').toLowerCase(), line: ln.no };
+                }
+                if (k === 'elseif' || k === 'else' || k === 'next' || k === 'loop' || k === 'case') err(ln.no, 'السطر ده مش مدعوم في المشغّل');
+                if (k === 'end') err(ln.no, 'السطر ده مش مدعوم في المشغّل');
+                return parseAssignOrCall(ln);
+            }
+
+            function parseAssignOrCall(ln) {
+                p++;
+                const t = ln.toks;
+                if (!t[0] || t[0].t !== 'id') err(ln.no, 'السطر ده مش دعوم في المشغّل');
+                if (t[1] && t[1].v === '.') return { type: 'call', expr: exprFrom(t, 0, ln.no), line: ln.no };
+                if (t[1] && t[1].v === '(') {
+                    let depth = 0, eq = -1;
+                    for (let j = 1; j < t.length; j++) {
+                        if (t[j].v === '(') depth++;
+                        else if (t[j].v === ')') depth--;
+                        else if (depth === 0 && t[j].v === '=') { eq = j; break; }
+                    }
+                    if (eq < 0) return { type: 'call', expr: exprFrom(t, 0, ln.no), line: ln.no };
+                    return { type: 'set', target: exprFrom(t.slice(0, eq), 0, ln.no), value: exprFrom(t.slice(eq + 1), 0, ln.no), line: ln.no };
+                }
+                if (t[1] && t[1].v === '=') return { type: 'set', target: { k: 'var', name: t[0].v }, value: exprFrom(t, 2, ln.no), line: ln.no };
+                err(ln.no, 'السطر ده مش مدعوم في المشغّل');
+            }
+
+            function block(isStop) {
+                const body = [];
+                while (p < lines.length && !isStop(lines[p])) body.push(statement());
+                return body;
+            }
+
+            return block(() => false);
+        }
+
+        // مقارنة الناتج بالناتج المتوقع: تجاهل المسافات الزايدة في آخر كل سطر والسطور الفاضية في الآخر
+        function _vbNormalizeOut(t) {
+            return String(t == null ? '' : t).replace(/\r\n/g, '\n').split('\n')
+                .map((l) => l.replace(/[ \t]+$/g, ''))
+                .join('\n').replace(/\n+$/g, '').trim();
+        }
+        function _vbOutMatch(actual, expected) { return _vbNormalizeOut(actual) === _vbNormalizeOut(expected); }
+
+        function _vbRun(src) {
+            const t0 = Date.now();
+            let steps = 0, curLine = 1;
+            const out = [];
+            let lineBuf = '';
+            const vars = Object.create(null);
+            const toStr = (v) => (v === true ? 'True' : v === false ? 'False' : (v === null || v === undefined ? '' : String(v)));
+            const toNum = (v) => (typeof v === 'number' ? v : (v === true ? -1 : (v === false ? 0 : (parseFloat(toStr(v)) || 0))));
+            const rerr = (msg) => { throw { line: curLine, msg: msg }; };
+            const tick = () => {
+                steps++;
+                if (steps > VB_RUN_MAX_STEPS) rerr('الكود لف أكتر من ' + VB_RUN_MAX_STEPS + ' خطوة — وقفناه عشان ما يعلّقش الصفحة');
+                if ((steps & 255) === 0 && Date.now() - t0 > VB_RUN_MAX_MS) rerr('الكود أخد أكتر من ثانيتين — وقفناه عشان ما يعلّقش الصفحة');
+            };
+            const FN = {
+                'console.writeline': (a) => { out.push(lineBuf + (a.length ? toStr(a[0]) : '')); lineBuf = ''; },
+                'console.write': (a) => { lineBuf += (a.length ? toStr(a[0]) : ''); },
+                'len': (a) => toStr(a[0]).length,
+                'trim': (a) => toStr(a[0]).trim(),
+                'ltrim': (a) => toStr(a[0]).replace(/^\s+/, ''),
+                'rtrim': (a) => toStr(a[0]).replace(/\s+$/, ''),
+                'ucase': (a) => toStr(a[0]).toUpperCase(),
+                'lcase': (a) => toStr(a[0]).toLowerCase(),
+                'toupper': (a) => toStr(a[0]).toUpperCase(),
+                'tolower': (a) => toStr(a[0]).toLowerCase(),
+                'cint': (a) => Math.trunc(toNum(a[0])),
+                'clng': (a) => Math.trunc(toNum(a[0])),
+                'cdbl': (a) => toNum(a[0]),
+                'cstr': (a) => toStr(a[0]),
+                'isnumeric': (a) => !isNaN(parseFloat(toStr(a[0]))),
+                'math.sqrt': (a) => Math.sqrt(toNum(a[0])),
+                'math.abs': (a) => Math.abs(toNum(a[0])),
+                'math.round': (a) => Math.round(toNum(a[0])),
+                'math.max': (a) => Math.max(toNum(a[0]), toNum(a[1])),
+                'math.min': (a) => Math.min(toNum(a[0]), toNum(a[1]))
+            };
+            function getVar(name) {
+                if (Object.prototype.hasOwnProperty.call(vars, name)) {
+                    const rec = vars[name];
+                    return rec && Object.prototype.hasOwnProperty.call(rec, 'arr') ? rec.arr : rec.v;
+                }
+                const low = name.toLowerCase();
+                if (low === 'true') return true;
+                if (low === 'false') return false;
+                rerr('المتغير «' + name + '» مش معرّف — لازم Dim قبله');
+            }
+            function setVar(name, val, vtype) {
+                if (!Object.prototype.hasOwnProperty.call(vars, name)) vars[name] = { vtype: vtype || 'Integer', v: 0 };
+                vars[name].v = val;
+            }
+            function evalExpr(n) {
+                if (!n) return 0;
+                if (n.k === 'num') return n.v;
+                if (n.k === 'str') return n.v;
+                if (n.k === 'var') return getVar(n.name);
+                if (n.k === 'un') {
+                    if (n.op === 'neg') return -toNum(evalExpr(n.a));
+                    if (n.op === 'not') return !truthy(evalExpr(n.a));
+                }
+                if (n.k === 'bin') {
+                    const op = n.op;
+                    if (op === 'and' || op === 'andalso') { const a = truthy(evalExpr(n.a)); return a && truthy(evalExpr(n.b)); }
+                    if (op === 'or' || op === 'orelse') { const a = truthy(evalExpr(n.a)); return a || truthy(evalExpr(n.b)); }
+                    const a = evalExpr(n.a), b = evalExpr(n.b);
+                    if (op === '&') return toStr(a) + toStr(b);
+                    if (op === '+') {
+                        if (typeof a === 'string' || typeof b === 'string') return toStr(a) + toStr(b);
+                        return toNum(a) + toNum(b);
+                    }
+                    if (op === '-') return toNum(a) - toNum(b);
+                    if (op === '*') return toNum(a) * toNum(b);
+                    if (op === '/') { const d = toNum(b); if (d === 0) rerr('قسمة على صفر'); return toNum(a) / d; }
+                    if (op === '\\') { const d = Math.trunc(toNum(b)); if (d === 0) rerr('قسمة على صفر'); return Math.trunc(toNum(a) / d); }
+                    if (op === 'mod') { const d = toNum(b); if (d === 0) rerr('باقي القسمة على صفر'); return toNum(a) % d; }
+                    if (op === '=') return toStr(a) === toStr(b) || toNum(a) === toNum(b);
+                    if (op === '<>') return !(toStr(a) === toStr(b) || toNum(a) === toNum(b));
+                    if (op === '<') return toNum(a) < toNum(b);
+                    if (op === '>') return toNum(a) > toNum(b);
+                    if (op === '<=') return toNum(a) <= toNum(b);
+                    if (op === '>=') return toNum(a) >= toNum(b);
+                }
+                if (n.k === 'call') {
+                    const low = String(n.name).toLowerCase();
+                    const rec = vars[n.name];
+                    if (rec && rec.arr) {
+                        const idx = Math.trunc(toNum(evalExpr(n.args[0])));
+                        if (idx < 0 || idx >= rec.arr.length) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + n.name + ')');
+                        return rec.arr[idx];
+                    }
+                    if (FN[low]) return FN[low](n.args.map(evalExpr));
+                    rerr('الدالة «' + n.name + '» مش مدعومة في المشغّل');
+                }
+                rerr('تعبير مش مدعوم');
+            }
+            function truthy(v) { return (typeof v === 'string') ? v.length > 0 : (typeof v === 'number' ? v !== 0 : !!v); }
+
+            function execList(list) { for (let i = 0; i < list.length; i++) exec(list[i]); }
+            function exec(s) {
+                curLine = s.line;
+                tick();
+                if (s.type === 'nop') return;
+                if (s.type === 'dim') {
+                    const t = String(s.vtype || 'Integer').toLowerCase();
+                    const def = t === 'string' ? '' : (t === 'boolean' ? false : 0);
+                    s.names.forEach((nm) => {
+                        if (nm.size != null) {
+                            const n = Math.trunc(nm.size);
+                            vars[nm.name] = { vtype: s.vtype, arr: new Array(n + 1).fill(def) };
+                        } else {
+                            vars[nm.name] = { vtype: s.vtype, v: s.init ? evalExpr(s.init) : def };
+                        }
+                    });
+                    return;
+                }
+                if (s.type === 'set') {
+                    const val = evalExpr(s.value);
+                    if (s.target && s.target.k === 'call') {
+                        const nm = s.target.name;
+                        const rec = vars[nm];
+                        if (!rec || !rec.arr) rerr('«' + nm + '» مش مصفوفة معرّفة');
+                        const idx = Math.trunc(toNum(evalExpr(s.target.args[0])));
+                        if (idx < 0 || idx >= rec.arr.length) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + nm + ')');
+                        rec.arr[idx] = val;
+                        return;
+                    }
+                    setVar(s.target.name, val, null);
+                    return;
+                }
+                if (s.type === 'call') { evalExpr(s.expr); return; }
+                if (s.type === 'if') {
+                    for (let i = 0; i < s.branches.length; i++) {
+                        if (truthy(evalExpr(s.branches[i].cond))) { execList(s.branches[i].body); return; }
+                    }
+                    if (s.elseBody && s.elseBody.length) execList(s.elseBody);
+                    return;
+                }
+                if (s.type === 'for') {
+                    const from = toNum(evalExpr(s.from)), to = toNum(evalExpr(s.to));
+                    const step = s.step ? toNum(evalExpr(s.step)) : 1;
+                    if (step === 0) rerr('Step ما ينفعش يكون صفر');
+                    setVar(s.name, from, 'Integer');
+                    for (let v = from; (step > 0 ? v <= to : v >= to); v += step) {
+                        vars[s.name].v = v;
+                        try { execList(s.body); }
+                        catch (e) {
+                            if (e && e.ctrl === 'for:continue') continue;
+                            if (e && e.ctrl === 'for:exit') break;
+                            throw e;
+                        }
+                    }
+                    return;
+                }
+                if (s.type === 'while') {
+                    while (truthy(evalExpr(s.cond))) {
+                        try { execList(s.body); }
+                        catch (e) { if (e && e.ctrl === 'while:exit') break; throw e; }
+                    }
+                    return;
+                }
+                if (s.type === 'do') {
+                    let first = true;
+                    while (true) {
+                        if (!(first && s.post && !s.pre) && s.pre) {
+                            const c = truthy(evalExpr(s.pre));
+                            if (s.untilPre ? c : !c) break;
+                        }
+                        first = false;
+                        try { execList(s.body); }
+                        catch (e) { if (e && e.ctrl === 'do:exit') break; throw e; }
+                        if (s.post) {
+                            const c2 = truthy(evalExpr(s.post));
+                            if (s.untilPost ? c2 : !c2) break;
+                        }
+                        tick();
+                    }
+                    return;
+                }
+                if (s.type === 'select') {
+                    const v = evalExpr(s.subj);
+                    for (let i = 0; i < s.cases.length; i++) {
+                        const hit = s.cases[i].vals.some((x) => {
+                            if (x && x.k === 'range') {
+                                const lo = toNum(evalExpr(x.lo)), hi = toNum(evalExpr(x.hi)), vv = toNum(v);
+                                return vv >= lo && vv <= hi;
+                            }
+                            const cv = evalExpr(x);
+                            return toStr(cv) === toStr(v) || toNum(cv) === toNum(v);
+                        });
+                        if (hit) { execList(s.cases[i].body); return; }
+                    }
+                    if (s.elseBody) execList(s.elseBody);
+                    return;
+                }
+                if (s.type === 'jump') throw { ctrl: (s.what || '') + ':' + s.mode };
+                rerr('السطر ده مش مدعوم في المشغّل');
+            }
+
+            try {
+                const ast = _vbParse(src);
+                execList(ast);
+                if (lineBuf) { out.push(lineBuf); lineBuf = ''; }
+                return { output: out.join('\n'), error: null, line: null, steps: steps };
+            } catch (e) {
+                if (e && e.ctrl) return { output: out.join('\n'), error: 'السطر ' + curLine + ': ' + (e.ctrl.indexOf(':exit') > 0 ? 'Exit برّه أي حلقة' : 'Continue برّه أي حلقة'), line: curLine, steps: steps };
+                const ln = (e && e.line) || curLine;
+                const msg = (e && e.msg) || 'مش قادر أشغّل الكود';
+                return { output: out.join('\n'), error: 'السطر ' + ln + ': ' + msg, line: ln, steps: steps };
+            }
+        }
+
         // تحميل CodeMirror 5 + مود VB بشكل كسول من CDN، بمهلة ٢.٥ ثانية.
         // لو الشبكة قطعت أو المكتبة ماحمّلتش، بنكمّل بـ textarea عادي — الامتحان مايتعلقش بيها
         const CM_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
@@ -7336,9 +7955,18 @@ html, body {
             ta.dispatchEvent(new Event('input', { bubbles: true }));
             ta.focus();
         }
+        function _codeShowTip() {
+            const btn = document.getElementById('code-copy');
+            if (!btn) return;
+            const tip = btn.querySelector('.code-tip');
+            if (!tip) return;
+            tip.classList.add('show');
+            clearTimeout(btn._tipTimer);
+            btn._tipTimer = setTimeout(() => tip.classList.remove('show'), 1500);
+        }
         function _codeCopy() {
             const txt = String(_codeCurrentValue() || '');
-            const ok = () => { try { showToast('✅ اتنسخ الكود'); } catch (e) {} };
+            const ok = () => { try { _codeShowTip(); } catch (e) {} };
             const fallback = () => {
                 try {
                     const tmp = document.createElement('textarea');
@@ -7378,6 +8006,23 @@ html, body {
             sync();
             return sync;
         }
+        function _codeUpdateStatus() {
+            const el = document.getElementById('code-status-pos');
+            if (!el) return;
+            let line = 1, col = 1;
+            try {
+                if (_codeEditor) { const c = _codeEditor.getCursor(); line = c.line + 1; col = c.ch + 1; }
+                else {
+                    const ta = document.getElementById('code-answer-input');
+                    if (ta) {
+                        const upto = ta.value.slice(0, ta.selectionStart == null ? 0 : ta.selectionStart);
+                        const parts = upto.split('\n');
+                        line = parts.length; col = parts[parts.length - 1].length + 1;
+                    }
+                }
+            } catch (e) {}
+            el.textContent = 'Ln ' + line + ', Col ' + col;
+        }
         function _codeUpdateCounter() {
             const el = document.getElementById('code-remaining');
             if (!el) return;
@@ -7389,8 +8034,17 @@ html, body {
         function _mountCodeAnswer(q, box) {
             box.innerHTML = '';
             const wrap = document.createElement('div');
-            wrap.className = 'code-wrap';
+            wrap.className = 'code-wrap vb-ide';
             wrap.style.setProperty('--code-fs', _codeFontSize() + 'px');
+
+            // شريط عنوان زي نافذة VB
+            const titlebar = document.createElement('div');
+            titlebar.className = 'vb-titlebar';
+            const tab = document.createElement('span');
+            tab.className = 'vb-tab'; tab.textContent = 'Program.vb';
+            const dot = document.createElement('span');
+            dot.className = 'vb-dot';
+            titlebar.appendChild(tab); titlebar.appendChild(dot);
 
             const hint = document.createElement('div');
             hint.className = 'code-hint';
@@ -7420,11 +8074,22 @@ html, body {
                 tools.appendChild(backBtn);
             }
             const copyBtn = document.createElement('button');
-            copyBtn.type = 'button'; copyBtn.id = 'code-copy'; copyBtn.className = 'code-sym code-sym-action';
-            copyBtn.textContent = '⧉ نسخ الكود';
+            copyBtn.type = 'button'; copyBtn.id = 'code-copy'; copyBtn.className = 'code-sym code-sym-icon';
+            copyBtn.textContent = '⧉';
             copyBtn.setAttribute('aria-label', 'نسخ الكود');
+            copyBtn.setAttribute('title', 'نسخ الكود');
+            const copyTip = document.createElement('span');
+            copyTip.className = 'code-tip'; copyTip.textContent = 'اتنسخ';
+            copyBtn.appendChild(copyTip);
             copyBtn.onclick = () => _codeCopy();
             tools.appendChild(copyBtn);
+            const runBtn = document.createElement('button');
+            runBtn.type = 'button'; runBtn.id = 'code-run';
+            runBtn.className = 'code-sym code-sym-wide vb-start';
+            runBtn.textContent = '▶ Start';
+            runBtn.setAttribute('aria-label', 'تشغيل الكود');
+            runBtn.onclick = () => _codeRunNow();
+            tools.appendChild(runBtn);
 
             // المحرر — textarea بتتحول CodeMirror لو المكتبة حمّلت
             const ta = document.createElement('textarea');
@@ -7461,17 +8126,40 @@ html, body {
             fontBox.appendChild(dec); fontBox.appendChild(inc);
             foot.appendChild(counter); foot.appendChild(fontBox);
 
+            const outPanel = document.createElement('div');
+            outPanel.id = 'code-run-out'; outPanel.className = 'vb-output'; outPanel.style.display = 'none';
+            const outTitle = document.createElement('div');
+            outTitle.className = 'vb-output-title'; outTitle.textContent = 'Output';
+            const outBody = document.createElement('div');
+            outBody.id = 'code-run-body'; outBody.className = 'vb-output-body';
+            outPanel.appendChild(outTitle); outPanel.appendChild(outBody);
+
+            const statusBar = document.createElement('div');
+            statusBar.className = 'vb-status';
+            const statusPos = document.createElement('span');
+            statusPos.id = 'code-status-pos'; statusPos.textContent = 'Ln 1, Col 1';
+            const statusHint = document.createElement('span');
+            statusHint.textContent = 'VB.NET';
+            statusBar.appendChild(statusPos); statusBar.appendChild(statusHint);
+
             const btn = document.createElement('button');
             btn.type = 'button'; btn.id = 'code-submit'; btn.className = 'code-submit'; btn.textContent = 'تأكيد الكود';
+
+            const actions = document.createElement('div');
+            actions.className = 'code-actions';
+            actions.appendChild(btn);
 
             const skip = document.createElement('button');
             skip.type = 'button'; skip.id = 'code-skip'; skip.className = 'code-skip'; skip.textContent = 'تخطي السؤال';
 
+            wrap.appendChild(titlebar);
             wrap.appendChild(hint);
             wrap.appendChild(tools);
             wrap.appendChild(ta);
+            wrap.appendChild(statusBar);
             wrap.appendChild(foot);
-            wrap.appendChild(btn);
+            wrap.appendChild(outPanel);
+            wrap.appendChild(actions);
             wrap.appendChild(skip);
             box.appendChild(wrap);
 
@@ -7520,6 +8208,8 @@ html, body {
                     _codeEditor = cm;
                     _codeApplyFont(wrap, _codeFontSize(), cm);
                     _codeUpdateCounter();
+                    _codeUpdateStatus();
+                    cm.on('cursorActivity', () => { _codeUpdateStatus(); });
                     try { const g = document.querySelector('.code-gutter'); if (g) g.style.display = 'none'; } catch (e) {}
                     cm.on('focus', () => { try { wrap.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} });
                 } catch (e) { _codeEditor = null; }   // fallback: textarea زي ما هي
@@ -7530,6 +8220,8 @@ html, body {
             if (!_codeEditor && !window.CodeMirror) _gutterSync = _codeAddGutter(ta);
 
             ta.addEventListener('input', onVal);
+            ['keyup', 'click', 'select'].forEach(evName => ta.addEventListener(evName, _codeUpdateStatus));
+            _codeUpdateStatus();
             btn.onclick = () => _submitCodeAnswer(q);
             skip.onclick = () => _skipCodeQuestion(q);
             ta.addEventListener('keydown', e => {
@@ -7597,11 +8289,103 @@ html, body {
             autoSaveQuizProgress();
         }
 
+        // سطر خطأ بشكل قايمة الأخطاء: أيقونة + رقم السطر + الرسالة
+        function _vbErrorHtml(errText) {
+            const txt = String(errText || '');
+            const m = txt.match(/^السطر\s+(\d+)\s*:\s*([\s\S]*)$/);
+            const lineNo = m ? m[1] : '';
+            const msg = m ? m[2] : txt;
+            return '<div class="vb-error-row"><span>⛔</span>' +
+                (lineNo ? '<span class="vb-err-line">السطر ' + esc(lineNo) + '</span>' : '') +
+                '<span>' + esc(msg) + '</span></div>';
+        }
+        function _codeRunNow() {
+            const code = String(_codeCurrentValue() || '');
+            if (!code.trim()) { showToast("اكتب كود الأول.", "error"); return null; }
+            const run = _vbRun(code);
+            const panel = document.getElementById('code-run-out');
+            const body = document.getElementById('code-run-body');
+            if (panel) panel.style.display = 'block';
+            if (body) {
+                body.innerHTML = run.error
+                    ? _vbErrorHtml(run.error)
+                    : (String(run.output || '').length
+                        ? esc(run.output)
+                        : '<span style="color:#6B7280">مفيش ناتج مطبوع — استخدم Console.WriteLine عشان تطبع حاجة.</span>');
+            }
+            return run;
+        }
+
         function _submitCodeAnswer(q) {
             if (hasAnsweredCurrent) return;
-            const raw = _codeTruncate(_codeEditor ? _codeEditor.getValue() : ((document.getElementById('code-answer-input') || {}).value || '')).trim();
+            const raw = _codeTruncate(_codeCurrentValue()).trim();
             if (!raw) { showToast("اكتب الكود الأول.", "error"); return; }
-            _showCodeSelfGrade(q, raw);
+            _showCodeResult(q, raw);
+        }
+
+        // نتيجة الكود: تشغيل + مقارنة بالناتج المتوقع (لو موجود) + الإجابة النموذجية والتقييم
+        function _showCodeResult(q, code) {
+            _codeClearDraft(q);
+            const run = _vbRun(code);
+            const expected = String((q && q.expectedOutput) || '').trim();
+            const hasExpected = !!expected;
+            const match = hasExpected ? _vbOutMatch(run.output, expected) : false;
+            handleSelection(null, code, q, hasExpected ? match : false);
+            const log = userQuizAnswersLog[qIndex];
+            if (log) {
+                log.output = run.output || '';
+                log.runError = run.error || null;
+                log.expected = hasExpected ? expected : null;
+                log.autoGraded = hasExpected;
+                if (hasExpected) log.isCorrect = match;
+            }
+            _renderCodeResultPanel(q, code, run, expected, hasExpected, match);
+            try { autoSaveQuizProgress(); } catch (e) {}
+        }
+
+        function _renderCodeResultPanel(q, code, run, expected, hasExpected, match) {
+            const box = document.getElementById('arena-options-box');
+            if (!box) return;
+            const outHtml = run.error
+                ? _vbErrorHtml(run.error)
+                : (String(run.output || '').trim()
+                    ? '<pre class="code-run-pre">' + esc(run.output) + '</pre>'
+                    : '<div class="code-run-empty">مفيش ناتج مطبوع من الكود.</div>');
+            const verdict = hasExpected
+                ? (match ? '<div class="code-verdict ok">✅ الناتج مطابق للناتج المتوقع</div>'
+                         : '<div class="code-verdict bad">❌ الناتج مختلف عن المتوقع</div>')
+                : '<div class="code-verdict neutral">التقييم هنا بيدك — قارن ناتجك بالإجابة النموذجية.</div>';
+            const expectedBlock = hasExpected
+                ? '<div class="code-block-label">الناتج المتوقع</div><pre class="code-run-pre">' + esc(expected) + '</pre>'
+                : '';
+            const selfButtons = '<div class="code-self">' +
+                    '<button type="button" class="cs-ok" id="code-self-ok">حليتها صح</button>' +
+                    '<button type="button" class="cs-bad" id="code-self-bad">حليتها غلط</button>' +
+                '</div><div class="code-hint" style="margin-top:8px;">تقييمك لنفسك — السؤال مش داخل في النقاط.</div>';
+            const modelBlock = '<div class="code-pair">' +
+                    '<div><div class="code-block-label">كودك</div><pre class="code-block">' + _vbHighlight(code) + '</pre></div>' +
+                    '<div><div class="code-block-label">الإجابة النموذجية</div><pre class="code-block">' + _vbHighlight(q.answer) + '</pre></div>' +
+                '</div>';
+            const expl = q.explanation ? '<div class="code-block-label">الشرح</div><div class="code-expl">' + esc(q.explanation) + '</div>' : '';
+            box.innerHTML = '<div class="code-block-label">ناتج كودك</div>' + outHtml + expectedBlock + verdict +
+                (hasExpected
+                    ? '<details class="code-reveal"><summary>إظهار الإجابة النموذجية</summary>' + modelBlock + expl + selfButtons + '</details>'
+                    : modelBlock + expl + selfButtons);
+            const okBtn = document.getElementById('code-self-ok');
+            const badBtn = document.getElementById('code-self-bad');
+            if (okBtn) okBtn.onclick = () => _codeSelfGrade(true);
+            if (badBtn) badBtn.onclick = () => _codeSelfGrade(false);
+        }
+
+        function _codeSelfGrade(ok) {
+            const log = userQuizAnswersLog[qIndex];
+            if (log) { log.isCorrect = !!ok; log.selfGraded = true; }
+            try { autoSaveQuizProgress(); } catch (e) {}
+            const okBtn = document.getElementById('code-self-ok');
+            const badBtn = document.getElementById('code-self-bad');
+            if (okBtn) okBtn.classList.toggle('cs-active', !!ok);
+            if (badBtn) badBtn.classList.toggle('cs-active', !ok);
+            showToast(ok ? '✅ تمام، اتسجلت صح' : '📝 تمام، اتسجلت غلط');
         }
 
         // بعد التأكيد: الإجابة النموذجية + تقييم الطالب لنفسه
@@ -7650,7 +8434,8 @@ html, body {
                         <div class="code-block-label">الإجابة النموذجية</div>
                         <pre class="code-block">${_vbHighlight(q.answer)}</pre>
                     </div>
-                </div>`;
+                </div>
+                ${(logData && String(logData.output || '').trim()) ? `<div class="code-block-label">الناتج</div><pre class="code-run-pre">${esc(logData.output)}</pre>` : ''}`;
             return div;
         }
 
@@ -12534,6 +13319,8 @@ html, body {
             });
             const cw = document.getElementById('form-q-code-wrap');
             if (cw) cw.style.display = isCode ? '' : 'none';
+            const ew = document.getElementById('form-q-expected-wrap');
+            if (ew) ew.style.display = isCode ? '' : 'none';
         }
 
         function saveQuestionData() {
@@ -12572,7 +13359,11 @@ html, body {
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             };
             // [كود] النوع على المستند — الأسئلة القديمة مفيهاش الحقل ده فبتفضل اختيار من متعدد
-            if (isCodeQ) payload.answerType = 'code';
+            if (isCodeQ) {
+                payload.answerType = 'code';
+                const _expOut = ((document.getElementById('form-q-expected') || {}).value || '').trim();
+                payload.expectedOutput = _expOut ? _expOut : firebase.firestore.FieldValue.delete();
+            }
             else if (qId) payload.answerType = firebase.firestore.FieldValue.delete();
             // [شرح تفصيلي] مانمسحش الشرح لمجرد إن الخانة طلعت فاضية — المسح بقى بزر مقصود
             if (_vsr.v) { payload.visual = _vsToStore(_vsr.v); _formVisualCleared = false; }
@@ -12669,6 +13460,8 @@ html, body {
             if (_typeSel) _typeSel.value = _isCodeQ ? 'code' : 'mcq';
             const _codeTa = document.getElementById('form-q-code');
             if (_codeTa) _codeTa.value = _isCodeQ ? (q.answer || '') : '';
+            const _expTa = document.getElementById('form-q-expected');
+            if (_expTa) _expTa.value = _isCodeQ ? (q.expectedOutput || '') : '';
             toggleQuestionTypeFields();
             document.getElementById('form-q-exp').value = q.explanation || "";
             _formVisualCleared = false;
