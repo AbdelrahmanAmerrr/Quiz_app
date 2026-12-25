@@ -394,14 +394,20 @@ html, body {
         .CodeMirror-scroll { max-height: 46vh !important; min-height: 190px; }
         /* قايمة الإكمال التلقائي — نفس الحارس العام بيقتل أي سقف، فبنسقفها إحنا */
         .CodeMirror-hints {
-            z-index: 4000; max-height: 210px !important; max-width: 92vw !important; min-width: 150px !important;
+            z-index: 4000; max-height: 200px !important; max-width: 92vw !important; min-width: 230px !important;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px;
             direction: ltr; text-align: left; border: 1.5px solid var(--border); border-radius: 10px;
             background: var(--card-bg) !important; color: var(--text-main) !important;
             box-shadow: 0 10px 26px rgba(15, 26, 44, .18);
         }
-        .CodeMirror-hint { padding: 8px 11px !important; border-radius: 6px; }
+        .CodeMirror-hint {
+            padding: 8px 11px !important; border-radius: 6px;
+            display: flex !important; align-items: baseline; gap: 10px; justify-content: space-between;
+        }
+        .CodeMirror-hint .hint-w { font-weight: 700; white-space: nowrap; }
+        .CodeMirror-hint .hint-d { font-size: 11px; opacity: .72; direction: rtl; text-align: right; white-space: nowrap; font-family: inherit; }
         .CodeMirror-hint-active { background: var(--primary) !important; color: var(--on-primary) !important; }
+        .CodeMirror-hint-active .hint-d { opacity: .9; }
         .CodeMirror-gutters { background: var(--bg-gradient); border-left: 1px solid var(--border); }
         body.dark-mode .CodeMirror { background: var(--card-bg); color: var(--text-main); }
         .code-block {
@@ -7030,27 +7036,96 @@ html, body {
                 document.head.appendChild(s);
             } catch (e) {}
         }
-        const VB_HINTS = [
-            'Dim', 'As', 'If', 'Then', 'ElseIf', 'Else', 'End', 'For', 'To', 'Next', 'Step',
-            'While', 'Do', 'Sub', 'Function', 'Return',
-            'Integer', 'String', 'Double', 'Boolean', 'Long',
-            'MsgBox', 'Console.WriteLine', 'InputBox',
-            'Trim', 'UCase', 'LCase', 'Len', 'IsNumeric', 'CInt', 'CLng', 'CDbl', 'CStr',
-            'Array.IndexOf', 'Array.Sort', 'Array.Reverse',
-            'ListBox', 'ComboBox', 'TextBox', 'Button', 'Label',
-            'SelectedItem', 'SelectedIndex', 'Text'
+        // قاموس الاقتراحات: كلمة + وصف عربي قصير (المنهج الأول، وبعدين الأساسيات)
+        const VB_DICT = [
+            ['Dim','تعريف متغير'], ['As','نوع المتغير'], ['Const','ثابت ما يتغيرش'],
+            ['Integer','عدد صحيح'], ['Long','عدد صحيح كبير'], ['Double','عدد عشري'], ['String','نص'],
+            ['Boolean','صح أو خطأ'], ['Char','حرف واحد'], ['Date','تاريخ ووقت'], ['Object','كائن'],
+            ['If','لو الشرط اتحقق'], ['Then','بعد الشرط'], ['ElseIf','شرط تاني'], ['Else','غير كده'],
+            ['End If','نهاية الشرط'], ['Select Case','اختيار متعدد'], ['Case','حالة'], ['Case Else','الحالة الافتراضية'],
+            ['For','حلقة بعدد مرات'], ['To','لحد'], ['Step','مقدار الزيادة'], ['Next','نهاية الحلقة'],
+            ['While','طالما الشرط'], ['Do','حلقة'], ['Loop','نهاية الحلقة'],
+            ['Exit For','خروج من الحلقة'], ['Exit Do','خروج من الحلقة'], ['Exit Sub','خروج من الإجراء'],
+            ['Continue For','تخطي الدورة'], ['Continue Do','تخطي الدورة'],
+            ['Sub','إجراء'], ['Function','دالة'], ['Return','رجوع بالقيمة'],
+            ['End Sub','نهاية الإجراء'], ['End Function','نهاية الدالة'],
+            ['MsgBox','رسالة للمستخدم'], ['InputBox','إدخال من المستخدم'],
+            ['Console.WriteLine','طباعة في سطر'], ['Console.ReadLine','قراءة سطر'],
+            ['Array','مصفوفة'], ['ReDim','تغيير حجم المصفوفة'], ['Preserve','حفظ القيم'],
+            ['UBound','أكبر فهرس'], ['LBound','أصغر فهرس'], ['GetUpperBound','أكبر فهرس'],
+            ['ListBox','قائمة اختيار'], ['ComboBox','قائمة منسدلة'], ['TextBox','مربع نص'],
+            ['Button','زر'], ['Label','نص ثابت'], ['CheckBox','مربع اختيار'], ['RadioButton','زر اختيار'],
+            ['PictureBox','صورة'], ['Timer','مؤقت'], ['Form','نافذة'],
+            ['Click','حدث الضغط'], ['Load','حدث التحميل'], ['TextChanged','حدث تغيير النص'], ['SelectedIndexChanged','حدث تغيير الاختيار'],
+            ['SelectedIndex','رقم العنصر المختار'], ['SelectedItem','العنصر المختار'], ['SelectedIndices','أرقام العناصر المختارة'],
+            ['Items','عناصر القائمة'], ['Add','إضافة عنصر'], ['Remove','حذف عنصر'], ['RemoveAt','حذف بالرقم'],
+            ['Clear','تفريغ المحتوى'], ['Count','عدد العناصر'], ['Text','النص'], ['Lines','سطور النص'],
+            ['Name','اسم الأداة'], ['Visible','ظاهر أو مخفي'], ['Enabled','مفعّل أو لا'], ['Checked','محدد أو لا'],
+            ['MaxLength','أقصى عدد حروف'], ['PasswordChar','حجب كلمة السر'], ['Multiline','أكثر من سطر'],
+            ['ScrollBars','أشرطة التمرير'], ['ReadOnly','قراءة فقط'],
+            ['BackColor','لون الخلفية'], ['ForeColor','لون الخط'], ['Font','نوع الخط'],
+            ['Size','الحجم'], ['Location','الموضع'], ['Image','صورة الأداة'], ['Value','القيمة'],
+            ['Focus','تركيز المؤشر'], ['Show','إظهار'], ['Close','إغلاق'], ['ShowDialog','فتح كنافذة'],
+            ['Len','عدد الحروف'], ['Trim','قص المسافات'], ['LTrim','قص من الشمال'], ['RTrim','قص من اليمين'],
+            ['UCase','تحويل لحروف كبيرة'], ['LCase','تحويل لحروف صغيرة'],
+            ['Substring','جزء من النص'], ['IndexOf','مكان أول تطابق'], ['Replace','استبدال نص'],
+            ['Split','تقسيم النص'], ['Join','ضم العناصر'],
+            ['ToString','تحويل لنص'], ['ToUpper','تحويل لحروف كبيرة'], ['ToLower','تحويل لحروف صغيرة'],
+            ['Length','عدد الحروف'],
+            ['IsNumeric','رقم ولا لأ'], ['IsDate','تاريخ ولا لأ'], ['IsArray','مصفوفة ولا لأ'],
+            ['CInt','تحويل لعدد صحيح'], ['CLng','تحويل لعدد كبير'], ['CDbl','تحويل لعدد عشري'],
+            ['CStr','تحويل لنص'], ['CDate','تحويل لتاريخ'], ['CByte','تحويل لبايت'], ['CBool','تحويل لصح أو خطأ'],
+            ['Val','استخراج الرقم'], ['Format','تنسيق القيمة'],
+            ['Math.Sqrt','الجذر التربيعي'], ['Math.Abs','القيمة المطلقة'], ['Math.Round','تقريب الرقم'],
+            ['Math.Max','الأكبر'], ['Math.Min','الأصغر'],
+            ['Array.IndexOf','مكان العنصر'], ['Array.Sort','ترتيب تصاعدي'], ['Array.Reverse','عكس الترتيب'], ['Array.Copy','نسخ عناصر'],
+            ['Module','وحدة كود'], ['Class','كلاس'], ['Public','متاح للكل'], ['Private','خاص بالوحدة'], ['Shared','مشترك'],
+            ['ByVal','تمرير بالقيمة'], ['ByRef','تمرير بالمرجع'], ['Handles','معالجة الحدث'],
+            ['Try','محاولة'], ['Catch','معالجة الخطأ'], ['Finally','تنفيذ نهائي'], ['Throw','إطلاق خطأ'],
+            ['Nothing','لا شيء'], ['True','صح'], ['False','خطأ'],
+            ['And','و منطقي'], ['Or','أو منطقي'], ['Not','نفي'], ['AndAlso','و بشرط'], ['OrElse','أو بشرط']
         ];
+        function _escHint(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+        const VB_ITEMS = (() => {
+            const seen = {}, out = [];
+            VB_DICT.forEach(pair => { if (!seen[pair[0]]) { seen[pair[0]] = 1; out.push({ t: pair[0], d: pair[1] }); } });
+            return out;
+        })();
+        const VB_HINTS = VB_ITEMS.map(x => x.t);
+        const VB_CANON = (() => { const m = {}; VB_HINTS.forEach(h => { if (h.indexOf(' ') < 0 && h.indexOf('.') < 0) m[h.toLowerCase()] = h; }); return m; })();
+        const VB_ITEM_OBJ = (() => {
+            const m = {};
+            VB_ITEMS.forEach(x => {
+                m[x.t] = {
+                    text: x.t, displayText: x.t, desc: x.d,
+                    render: function (el) { el.innerHTML = '<span class="hint-w">' + _escHint(x.t) + '</span><span class="hint-d">' + _escHint(x.d) + '</span>'; }
+                };
+            });
+            return m;
+        })();
         // أعضاء بعد النقطة
         const VB_MEMBERS = {
             'console':  ['WriteLine', 'ReadLine'],
             'array':    ['IndexOf', 'Sort', 'Reverse'],
             'textbox':  ['Text', 'Lines', 'Clear'],
-            'listbox':  ['Items', 'SelectedItem', 'SelectedIndex'],
-            'combobox': ['Items', 'SelectedItem', 'SelectedIndex'],
+            'listbox':  ['Items', 'SelectedItem', 'SelectedIndex', 'Clear'],
+            'combobox': ['Items', 'SelectedItem', 'SelectedIndex', 'Clear'],
             'string':   ['Length', 'Trim', 'ToUpper']
         };
-        const VB_CANON = (() => { const m = {}; VB_HINTS.forEach(h => { if (h.indexOf('.') < 0) m[h.toLowerCase()] = h; }); return m; })();
-        // المتغيرات اللي الطالب عرّفها في نفس الإجابة
+        const VB_MAX_HINTS = 12;
+        function _vbItemFor(name, isVar) {
+            if (VB_ITEM_OBJ[name]) return VB_ITEM_OBJ[name];
+            return {
+                text: name, displayText: name, desc: isVar ? 'متغير عرّفته' : '',
+                render: function (el) {
+                    el.innerHTML = '<span class="hint-w">' + _escHint(name) + '</span>' +
+                        (isVar ? '<span class="hint-d">متغير عرّفته</span>' : '');
+                }
+            };
+        }
+        function _vbItems(names, varSet) {
+            return names.map(n => _vbItemFor(n, !!(varSet && varSet[n]))).slice(0, VB_MAX_HINTS);
+        }
         function _vbVars(cm) {
             const out = [];
             let src = '';
@@ -7082,7 +7157,7 @@ html, body {
                 const list = members.filter(x => x.toLowerCase().indexOf(pre.toLowerCase()) === 0);
                 if (!list.length) return null;
                 if (list.length === 1 && list[0].toLowerCase() === pre.toLowerCase()) return null;
-                return { list: list, from: CodeMirror.Pos(cur.line, cur.ch - pre.length), to: cur };
+                return { list: _vbItems(list), from: CodeMirror.Pos(cur.line, cur.ch - pre.length), to: cur };
             }
             // كلمة عادية
             const w = line.match(/[A-Za-z_][A-Za-z0-9_]*$/);
@@ -7093,7 +7168,8 @@ html, body {
             const list = vars.concat(keys);
             if (!list.length) return null;
             if (list.length === 1 && list[0].toLowerCase() === lower) return null;   // اتكتبت بالكامل
-            return { list: list, from: CodeMirror.Pos(cur.line, cur.ch - word.length), to: cur };
+            const varSet = {}; vars.forEach(n => { varSet[n] = 1; });
+            return { list: _vbItems(list, varSet), from: CodeMirror.Pos(cur.line, cur.ch - word.length), to: cur };
         }
         function _codeShowHints(cm) {
             if (!window.CodeMirror || !CodeMirror.showHint) return;   // المكتبة ما حمّلتش — مفيش اقتراحات
@@ -7109,6 +7185,8 @@ html, body {
             const word  = m[1];
             const canon = VB_CANON[word.toLowerCase()];
             if (!canon || canon === word) return;
+            // لو الكلمة دي متغير عرّفه الطالب بنفسه، مانلمسهاش
+            if (_vbVars(cm).some(v => v.name.toLowerCase() === word.toLowerCase())) return;
             try {
                 const tok  = cm.getTokenAt(CodeMirror.Pos(cur.line, Math.max(0, cur.ch - 1 - word.length)));
                 const type = (tok && tok.type) || '';
