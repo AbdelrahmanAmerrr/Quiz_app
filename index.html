@@ -561,6 +561,12 @@ html, body {
         .code-analysis ul { margin: 0; padding-inline-start: 18px; }
         .code-analysis li { font-size: 13px; line-height: 1.9; color: var(--text-main); margin-bottom: 4px; }
         .code-analysis-line { color: var(--text-muted); font-weight: 700; font-size: 12px; }
+        .code-ctl-box { margin-top: 10px; border: 1px solid var(--border); border-inline-start: 4px solid var(--primary); border-radius: 10px; background: var(--card-bg); padding: 10px 12px; }
+        .code-ctl-title { font-size: 12.5px; font-weight: 800; color: var(--primary-dark); margin-bottom: 6px; }
+        .code-ctl-row { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; border-bottom: 1px dashed var(--border); }
+        .code-ctl-row:last-child { border-bottom: 0; }
+        .code-ctl-name { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap; direction: ltr; }
+        .code-ctl-val { font-size: 13px; line-height: 1.9; color: var(--text-main); white-space: pre-wrap; word-break: break-word; text-align: start; flex: 1; }
         .vb-form { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #F9FAFB; }
         .vb-form-title { display: flex; align-items: center; justify-content: space-between; gap: 8px;
             background: #E5E7EB; color: #111; font-size: 11.5px; font-weight: 800; padding: 6px 10px; }
@@ -896,10 +902,11 @@ html, body {
         }
         .picker-btn:hover  { background: var(--primary); color: white; border-color: var(--primary); }
         .picker-btn:active { transform: scale(0.88); }
-        html, body { overscroll-behavior: none; }
-        /* منع تمدد الصفحة عند رفع الإصبع (iOS bounce) */
+        /* سحب-للريفريش في سفاري لازم يشتغل: مفيش overscroll-behavior على html/body */
+        html, body { overscroll-behavior: auto; }
+        /* منع تمدد الصفحة عند رفع الإصبع (iOS bounce) — على الحاويات الداخلية بس */
         #view-count-picker, #view-arena {
-            overscroll-behavior: none;
+            overscroll-behavior: contain;
             -webkit-overflow-scrolling: auto;
         }
         .picker-slider-wrap {
@@ -9406,9 +9413,10 @@ html, body {
             if (!s) return false;
             if (!/[\u0600-\u06FF]/.test(s)) return false;   // مش عربي = ناتج حرفي
             const lines = s.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-            if (lines.length > 1) return false;               // أكتر من سطر = ناتج حرفي
             if (/[«»…]/.test(s)) return true;
-            if (/[.؟]\s*$/.test(s)) return true;
+            // أي سطر بينتهي بنقطة أو علامة سؤال = جملة وصف، مش ناتج
+            if (lines.some(l => /[.؟]\s*$/.test(l))) return true;
+            if (lines.length > 1) return false;               // أكتر من سطر من غير جمل = ناتج حرفي
             if (s.split(/\s+/).length > 6) return true;
             return false;
         }
@@ -9849,18 +9857,57 @@ html, body {
                 log.analysis = analysis;
                 log.isCode = true;
             }
-            _renderCodeResultPanel(q, code, run, expected, hasExpected, analysis);
+            // أدوات النموذج بعد كود الطالب، وبعد الإجابة النموذجية (في لوحة نظيفة)
+            const _stuCtl = _vbChangedControls(_vbForm);
+            let _modelCtl = [];
+            try {
+                const _mf = _vbDefaultControls();
+                const _miq = _vbInputQueues();
+                _vbRun(String(q.answer || ''), { form: _mf, inputs: _miq.flat, inputQueues: _miq.queues, entry: null });
+                _modelCtl = _vbChangedControls(_mf);
+            } catch (e) { _modelCtl = []; }
+            _renderCodeResultPanel(q, code, run, expected, hasExpected, analysis, _stuCtl, _modelCtl);
             try { autoSaveQuizProgress(); } catch (e) {}
         }
 
-        function _renderCodeResultPanel(q, code, run, expected, hasExpected, analysis) {
+        // آخر قيمة لكل أداة اتغيرت بعد التشغيل — عشان الطالب يشوف النتيجة حتى لو الكود مطبعش
+        function _vbChangedControls(form) {
+            const out = [];
+            if (!form) return out;
+            const order = { label: 1, textbox: 2, combobox: 3, listbox: 4, checkbox: 5, radiobutton: 6, button: 7, form: 9 };
+            Object.keys(form).forEach((nm) => {
+                if (nm.indexOf('__') === 0) return;
+                const c = form[nm];
+                if (!c || !c.kind) return;
+                let val = '';
+                if (c.kind === 'checkbox' || c.kind === 'radiobutton') val = c.Checked ? '✔' : '';
+                else if (c.kind === 'combobox' || c.kind === 'listbox') val = (c.SelectedItem == null ? '' : String(c.SelectedItem));
+                else val = (c.Text == null ? '' : String(c.Text));
+                if (!val) return;
+                out.push({ name: nm, value: val, order: order[c.kind] || 9 });
+            });
+            out.sort((a, b) => (a.order - b.order) || a.name.localeCompare(b.name));
+            return out;
+        }
+        function _vbControlsHtml(list, title) {
+            if (!list || !list.length) return '';
+            const rows = list.map(c => {
+                const v = String(c.value).split(/\r?\n/).join(' / ');
+                return '<div class="code-ctl-row"><span class="code-ctl-name">' + esc(c.name) + '</span>' +
+                       '<span class="code-ctl-val" dir="auto">' + esc(v) + '</span></div>';
+            }).join('');
+            return '<div class="code-ctl-box"><div class="code-ctl-title">' + esc(title || 'آخر قيمة في أدوات النموذج') + '</div>' + rows + '</div>';
+        }
+
+        function _renderCodeResultPanel(q, code, run, expected, hasExpected, analysis, stuCtl, modelCtl) {
             const box = document.getElementById('arena-options-box');
             if (!box) return;
+            const _printed = !run.error && String(run.output || '').trim();
+            const _stuHtml = _vbControlsHtml(stuCtl, 'آخر قيمة في أدوات النموذج');
             const outHtml = run.error
                 ? _vbErrorHtml(run.error)
-                : (String(run.output || '').trim()
-                    ? '<pre class="code-run-pre">' + esc(run.output) + '</pre>'
-                    : '<div class="code-run-empty">مفيش ناتج مطبوع من الكود.</div>');
+                : ((_printed ? '<pre class="code-run-pre">' + esc(run.output) + '</pre>' : '') + _stuHtml +
+                   (!_printed && !(stuCtl && stuCtl.length) ? '<div class="code-run-empty">مفيش ناتج مطبوع من الكود ولا أدوات اتغيرت.</div>' : ''));
             const analysisHtml = (analysis && analysis.length)
                 ? '<div class="code-analysis"><div class="code-analysis-title">تحليل الناتج</div><ul>' +
                     analysis.map(a => '<li>' + esc(a.text) + (a.line ? ' <span class="code-analysis-line">(السطر ' + _vbArNum(a.line) + ')</span>' : '') + '</li>').join('') +
@@ -9869,9 +9916,10 @@ html, body {
             const expectedBlock = hasExpected
                 ? '<div class="code-block-label">الناتج المتوقع</div><pre class="code-run-pre">' + esc(expected) + '</pre>'
                 : '';
+            const _modelCtlHtml = _vbControlsHtml(modelCtl, 'آخر قيمة في أدوات النموذج — بعد تشغيل الإجابة النموذجية');
             const modelBlock = '<div class="code-pair">' +
                     '<div><div class="code-block-label">كودك</div><pre class="code-block">' + _vbHighlight(code) + '</pre></div>' +
-                    '<div><div class="code-block-label">الإجابة النموذجية</div><pre class="code-block">' + _vbHighlight(q.answer) + '</pre></div>' +
+                    '<div><div class="code-block-label">الإجابة النموذجية</div><pre class="code-block">' + _vbHighlight(q.answer) + '</pre>' + _modelCtlHtml + '</div>' +
                 '</div>';
             const expl = q.explanation ? '<div class="code-block-label">الشرح</div><div class="code-expl">' + esc(q.explanation) + '</div>' : '';
             box.innerHTML = '<div class="code-block-label">ناتج كودك</div>' + outHtml + expectedBlock + analysisHtml +
