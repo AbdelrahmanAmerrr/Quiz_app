@@ -5159,6 +5159,35 @@ html, body {
             const currentVer   = subjectVersions[activeCategory] || 0;
             const isFresh      = cachedRaw && (Date.now() - cachedTs < CACHE_TTL) && (cachedVer === currentVer);
 
+            // [CODE-DEMO] سؤال كود تجريبي — بيتحقن على نسخة الـpreview بس، ومش بيتكتب في Firestore خالص.
+            // ⚠️ لازم يتشال قبل أي دمج على main (بيشتغل بس لو الرابط فيه codeDemo=1 ومش على amerquiz.vercel.app)
+            const CODE_DEMO_QUESTION = {
+                id: 'code-demo-1',
+                question: 'اكتب برنامج بسيط يطبع الأرقام من 1 لـ 5، كل رقم في سطر لوحده، باستخدام حلقة For.',
+                options: [],
+                answer: 'Dim i As Integer\nFor i = 1 To 5\n    Console.WriteLine(i)\nNext',
+                explanation: 'حلقة For بتلف من 1 لـ 5، وConsole.WriteLine بتطبع قيمة المتغير i في سطر جديد كل مرة.',
+                chapter: 'تجربة كود',
+                answerType: 'code'
+            };
+            let _codeDemoActive = false;
+            function _injectCodeDemoQuestion() {
+                try {
+                    if (location.hostname === 'amerquiz.vercel.app') return;
+                    if (!/[?&]codeDemo=1/.test(location.search)) return;
+                    if (activeCategory !== 'structured_programming') return;
+                    if (pendingQuestionsAll.some(q => q && q.id === CODE_DEMO_QUESTION.id)) return;
+                    pendingQuestionsAll.unshift(Object.assign({}, CODE_DEMO_QUESTION));
+                    _codeDemoActive = true;
+                } catch (e) { console.warn('code demo inject failed:', e); }
+            }
+            function _withDemoChapter(list) {
+                if (!_codeDemoActive) return list;
+                const out = (list || []).slice();
+                if (out.indexOf(CODE_DEMO_QUESTION.chapter) < 0) out.push(CODE_DEMO_QUESTION.chapter);
+                return out;
+            }
+
             function _onQuestionsLoaded(questions) {
                 // [WT] نثبّت مادة كل سؤال من مادة الكاش نفسه — عشان بوابة الترجمة تبقى بالمادة مش بالتخمين
                 try { (questions || []).forEach(function (q) { if (q && !q.subject) q.subject = activeCategory; }); } catch(e) {}
@@ -5174,6 +5203,7 @@ html, body {
                 // حتى لو حل الطالب 100 سؤال سابقاً، سيحصل على 100 مختلفة في الجلسة الجديدة
                 // ✅ [تحسين] خوارزمية Fisher-Yates بدل sort(Math.random) — توزيع عشوائي متساوي فعلياً بدون انحياز
                 pendingQuestionsAll = [...questions]; // ✅ [جديد] النسخة الكاملة قبل أي فلترة بالفصل
+                _injectCodeDemoQuestion(); // [CODE-DEMO] سؤال الكود التجريبي على الـpreview بس
                 for (let k = pendingQuestionsAll.length - 1; k > 0; k--) {
                     const j = Math.floor(Math.random() * (k + 1));
                     [pendingQuestionsAll[k], pendingQuestionsAll[j]] = [pendingQuestionsAll[j], pendingQuestionsAll[k]];
@@ -5183,7 +5213,7 @@ html, body {
                 // لو مفيش فصول خالص، نكمل زي ما كان بالظبط (توافق كامل مع الوضع الحالي).
                 const chapters = _getChaptersForSubject(activeCategory);
                 if (chapters.length > 0) {
-                    showChapterPickerScreen(chapters);
+                    showChapterPickerScreen(_withDemoChapter(chapters));
                     return;
                 }
 
