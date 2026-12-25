@@ -5784,7 +5784,7 @@ html, body {
         function _enterArena() {
             showView('view-arena');
             // [كود] نبدأ تحميل المحرر بدري لو الجولة فيها سؤال كود — عشان يبقى جاهز وقت السؤال
-            try { if ((currentQuestions || []).some(_isCodeQuestion)) _loadCodeMirror(); } catch (e) {}
+            // [استقرار] مفيش CodeMirror — المحرر textarea عادي
             qIndex = 0;
             score = 0;
             timeRemaining = BANK_QUESTION_SECONDS;
@@ -8669,10 +8669,15 @@ html, body {
             if (!ta) return;
             const st = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
             const en = ta.selectionEnd == null ? st : ta.selectionEnd;
-            ta.value = ta.value.slice(0, st) + text + ta.value.slice(en);
-            ta.selectionStart = ta.selectionEnd = st + text.length;
-            ta.dispatchEvent(new Event('input', { bubbles: true }));
             ta.focus();
+            try {
+                ta.setRangeText(text, st, en, 'end');   // بتحافظ على المؤشر وعلى undo بتاع المتصفح
+            } catch (e) {
+                ta.value = ta.value.slice(0, st) + text + ta.value.slice(en);
+                ta.selectionStart = ta.selectionEnd = st + text.length;
+            }
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            _codeUpdateStatus();
         }
         function _codeUndo() {
             if (_codeEditor) { try { _codeEditor.undo(); _codeEditor.focus(); _codeUpdateStatus(); } catch (e) {} return; }
@@ -8922,6 +8927,7 @@ html, body {
             ta.setAttribute('spellcheck', 'false'); ta.setAttribute('autocomplete', 'off');
             ta.setAttribute('inputmode', 'text'); ta.setAttribute('enterkeyhint', 'enter');
             ta.maxLength = CODE_MAX_CHARS; ta.placeholder = 'Dim x As Integer';
+            ta.setAttribute('wrap', 'off');   // مفيش لف — سحب أفقي native
             let draft = '';
             try { draft = localStorage.getItem(_codeDraftKey(q)) || ''; } catch (e) {}
             if (draft) ta.value = _codeTruncate(draft);
@@ -9063,10 +9069,8 @@ html, body {
                     cm.on('focus', () => { try { wrap.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} });
                 } catch (e) { _codeEditor = null; }   // fallback: textarea زي ما هي
             };
-            let _gutterSync = null;
-            if (window.CodeMirror) mountEditor();
-            else _loadCodeMirror().then(ok => { if (ok) mountEditor(); if (!_codeEditor) _gutterSync = _codeAddGutter(ta); });
-            if (!_codeEditor && !window.CodeMirror) _gutterSync = _codeAddGutter(ta);
+            // [استقرار على iOS] مربع نص عادي: سحب أفقي native، مؤشر مظبوط، وundo بتاع المتصفح
+            const _gutterSync = _codeAddGutter(ta);
 
             ta.addEventListener('compositionstart', () => { _codeComposing = true; });
             ta.addEventListener('compositionend', () => {
@@ -9074,7 +9078,8 @@ html, body {
                 setTimeout(() => { try { _codeUpdateStatus(); _codeUpdateCounter(); } catch (e) {} }, 0);
             });
             ta.addEventListener('input', () => { if (_codeComposing) { try { _codeSaveDraft(q, ta.value); } catch (e) {} return; } onVal(); });
-            ['keyup', 'click', 'select'].forEach(evName => ta.addEventListener(evName, _codeUpdateStatus));
+            ['keyup', 'keydown', 'click', 'select', 'input', 'focus'].forEach(evName => ta.addEventListener(evName, _codeUpdateStatus));
+            ta.addEventListener('scroll', () => { try { if (_gutterSync) _gutterSync(); } catch (e) {} });
             _codeUpdateStatus();
             btn.onclick = () => _submitCodeAnswer(q);
             skip.onclick = () => _skipCodeQuestion(q);
