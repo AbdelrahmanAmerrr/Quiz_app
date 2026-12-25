@@ -386,6 +386,7 @@ html, body {
         .code-hlbox { position: relative; flex: 1 1 auto; min-width: 0; }
         .code-hl {
             position: absolute; inset: 0; margin: 0; padding: 12px; box-sizing: border-box;
+            will-change: transform; contain: paint;
             border: 0; background: transparent; color: #111; overflow: hidden; pointer-events: none;
             white-space: pre; tab-size: 4; direction: ltr; text-align: left;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--code-fs, 13.5px); line-height: 1.65;
@@ -399,6 +400,7 @@ html, body {
             position: relative; z-index: 2; flex: 1 1 auto; min-width: 0;
             color: transparent !important; -webkit-text-fill-color: transparent;
             caret-color: #111; background: transparent !important; border: 0 !important; border-radius: 0;
+            -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
             padding: 12px; margin: 0;
         }
         .code-area-wrap .code-area::selection { background: rgba(37,99,235,.25); }
@@ -8815,6 +8817,39 @@ html, body {
             return out;
         }
 
+        // [تنسيق] تصحيح حالة الكلمات المحجوزة بعد الكتابة (dim → Dim، console.writeline → Console.WriteLine)
+        const _VB_CASE_MAP = (() => {
+            const m = {};
+            ['Dim','As','Integer','String','Boolean','Double','Long','Char','Date','Object','For','To','Step','Next','If','Then','Else','ElseIf','End','Select','Case','While','Do','Loop','Sub','Function','Return','ByVal','ByRef','Handles','New','Nothing','True','False','And','Or','Not','Mod','Exit','Continue','Call','Private','Public','Shared','Console','WriteLine','Write','ReadLine','MessageBox','MsgBox','InputBox','Array','ReDim','Preserve','Len','Trim','LTrim','RTrim','LCase','UCase','Mid','Left','Right','CInt','CDbl','CStr','Val','IsNumeric','UBound','LBound','GetUpperBound','Math','Sqrt','Abs','Round','Max','Min','TextBox','ComboBox','ListBox','RadioButton','CheckBox','Label','Button','Form','Text','Checked','SelectedItem','SelectedIndex','Items','Add','Clear','Count','Visible','Enabled','Width','Height','Load','Click']
+                .forEach(w => { m[w.toLowerCase()] = w; });
+            return m;
+        })();
+        let _fixingCase = false;
+        function _vbFixCaseTA(ta, atDelimiter) {
+            if (!ta || _codeComposing || _fixingCase) return false;
+            const val = ta.value;
+            const pos = ta.selectionStart == null ? val.length : ta.selectionStart;
+            if (pos !== (ta.selectionEnd == null ? pos : ta.selectionEnd)) return false;   // فيه تحديد — ما نلمسش
+            let end = atDelimiter ? pos - 1 : pos;
+            if (end <= 0) return false;
+            let start = end;
+            while (start > 0 && /[A-Za-z0-9_.]/.test(val[start - 1])) start--;
+            if (start >= end) return false;
+            const word = val.slice(start, end);
+            const canon = word.split('.').map(seg => _VB_CASE_MAP[seg.toLowerCase()] || seg).join('.');
+            if (canon === word) return false;
+            const before = ta.selectionStart, after = ta.selectionEnd;
+            _fixingCase = true;
+            try {
+                ta.setRangeText(canon, start, end, 'preserve');
+                const delta = canon.length - word.length;
+                ta.setSelectionRange(before + delta, after + delta);
+                ta.dispatchEvent(new Event('input', { bubbles: true }));
+            } catch (e) { _fixingCase = false; return false; }
+            _fixingCase = false;
+            return true;
+        }
+
         function _codeShowTip() {
             const btn = document.getElementById('code-copy');
             if (!btn) return;
@@ -8869,15 +8904,23 @@ html, body {
                 gutter.textContent = out;
                 gutter.scrollTop = ta.scrollTop;
             };
-            const syncAll = () => {
-                gutter.scrollTop = ta.scrollTop;
-                hl.scrollTop = ta.scrollTop;
-                hl.scrollLeft = ta.scrollLeft;
+            // [أداء] المزامنة جوه rAF ومرة واحدة لكل فريم، وبس لما الموضع يتغيّر فعلاً
+            let _rafPending = false, _lastTop = -1, _lastLeft = -1;
+            const applySync = () => {
+                _rafPending = false;
+                const top = ta.scrollTop, left = ta.scrollLeft;
+                if (top !== _lastTop) { gutter.scrollTop = top; hl.scrollTop = top; _lastTop = top; }
+                if (left !== _lastLeft) { hl.scrollLeft = left; _lastLeft = left; }
             };
-            ta.addEventListener('input', () => { paint(); syncAll(); });
-            ta.addEventListener('scroll', syncAll);
+            const syncAll = () => { if (_rafPending) return; _rafPending = true; requestAnimationFrame(applySync); };
+            // [أداء] إعادة التلوين بس لما النص يتغيّر، ومرة واحدة في الفريم
+            let _paintPending = false, _lastVal = ta.value;
+            const paintNow = () => { _paintPending = false; if (ta.value === _lastVal) return; _lastVal = ta.value; hl.innerHTML = _vbHighlightLight(ta.value) + '\n'; applySync(); };
+            const paintSoon = () => { if (_paintPending) return; _paintPending = true; requestAnimationFrame(paintNow); };
+            ta.addEventListener('input', paintSoon);
+            ta.addEventListener('scroll', syncAll, { passive: true });
             sync();
-            syncAll();
+            applySync();
             return syncAll;
         }
         function _codeUpdateStatus() {
@@ -9074,7 +9117,12 @@ html, body {
             wrap.appendChild(skip);
             box.appendChild(wrap);
 
-            const onVal = () => { _codeSaveDraft(q, _codeCurrentValue()); _codeUpdateCounter(); };
+            let _draftTimer = null, _caseTimer = null;
+            const onVal = () => {
+                clearTimeout(_draftTimer);
+                _draftTimer = setTimeout(() => { try { _codeSaveDraft(q, _codeCurrentValue()); } catch (e) {} }, 500);
+                _codeUpdateCounter();
+            };
             const mountEditor = () => {
                 if (!window.CodeMirror || !ta.parentNode || _codeEditor) return;
                 try {
@@ -9154,9 +9202,24 @@ html, body {
                 _codeComposing = false;
                 setTimeout(() => { try { _codeUpdateStatus(); _codeUpdateCounter(); } catch (e) {} }, 0);
             });
-            ta.addEventListener('input', () => { if (_codeComposing) { try { _codeSaveDraft(q, ta.value); } catch (e) {} return; } onVal(); });
+            ta.addEventListener('input', () => {
+                if (_codeComposing) { try { _codeSaveDraft(q, ta.value); } catch (e) {} return; }
+                onVal();
+                if (_fixingCase) return;
+                // التصحيح فوري لما الكلمة تخلص بفاصل، وكمان مرة تانية بعد مهلة قصيرة كضمان
+                const tryFix = () => {
+                    if (_codeComposing || _fixingCase) return;
+                    const pos = ta.selectionStart || 0;
+                    const ch = ta.value[pos - 1] || '';
+                    _vbFixCaseTA(ta, ' \n\t,()"\'[]+&='.indexOf(ch) >= 0);
+                };
+                tryFix();
+                clearTimeout(_caseTimer);
+                _caseTimer = setTimeout(tryFix, 120);
+            });
+            ta.addEventListener('blur', () => { clearTimeout(_caseTimer); try { _vbFixCaseTA(ta, false); } catch (e) {} });
             ['keyup', 'keydown', 'click', 'select', 'input', 'focus'].forEach(evName => ta.addEventListener(evName, _codeUpdateStatus));
-            ta.addEventListener('scroll', () => { try { if (_gutterSync) _gutterSync(); } catch (e) {} });
+
             _codeUpdateStatus();
             btn.onclick = () => _submitCodeAnswer(q);
             skip.onclick = () => _skipCodeQuestion(q);
