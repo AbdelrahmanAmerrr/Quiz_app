@@ -423,27 +423,31 @@ html, body {
             background: var(--primary); color: var(--on-primary); font-weight: 800; font-size: 15px; font-family: inherit;
         }
         .code-submit:disabled { opacity: .6; cursor: default; }
-        /* [كود] شريط الأدوات: قوالب + رموز + تراجع/إعادة + أسهم + Tab
-           صف واحد بيتزحلق أفقيًا عشان يوفّر مساحة فوق الكيبورد، وزرار التشغيل والنسخ ثابتين على اليمين */
+        /* [كود] شريط الأدوات: شبكة ثابتة بدون سحب — كل الرموز باينة مرة واحدة */
         .code-tools {
-            display: flex; flex-direction: column; gap: 6px; align-items: stretch; direction: rtl;
-            margin: 0 0 8px; padding: 6px 0;
-            position: sticky; top: var(--vv-top, 0px); z-index: 6;
-            background: var(--card-bg); border-bottom: 1px solid var(--border);
-            touch-action: manipulation;
+            display: flex; flex-direction: column; gap: 4px; align-items: stretch;
+            position: sticky; bottom: 0; z-index: 6;
+            margin: 6px 0 0; padding: 6px 0 4px;
+            background: var(--card-bg); border-top: 1px solid var(--border);
+            direction: rtl; touch-action: manipulation;
         }
-        .code-tools-main { display: flex; align-items: center; gap: 6px; }
-        .code-tools-scroll {
-            display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0;
-            overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
-            scrollbar-width: none; padding: 2px 0; touch-action: pan-x;
+        .code-grid { display: grid; gap: 4px; direction: ltr; }   /* الرموز من الشمال لليمين زي الكود */
+        .code-grid-sym { grid-template-columns: repeat(6, 1fr); }
+        .code-grid-aux { grid-template-columns: repeat(8, 1fr); }
+        .code-tools .code-sym, .code-tools .code-snip {
+            width: 100%; min-width: 0; height: 44px; padding: 0 4px; border-radius: 9px;
+            border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text-main);
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+            touch-action: manipulation; position: relative;
         }
-        .code-tools-scroll::-webkit-scrollbar { display: none; }
-        .code-sep { flex: 0 0 auto; width: 1px; height: 26px; background: var(--border); margin: 0 2px; }
-        @media (min-width: 620px) {
-            .code-tools-main { flex-wrap: wrap; }
-            .code-tools-scroll { flex-wrap: wrap; overflow: visible; }
+        .code-tools .code-sym:active { transform: scale(.95); background: var(--primary-light); }
+        .code-tools .vb-start {
+            width: 100%; height: 44px; border-radius: 9px; border: none; cursor: pointer;
+            background: #16A34A; color: #fff; font-family: inherit; font-weight: 800; font-size: 14.5px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation;
         }
+        .code-tools .vb-start:active { transform: scale(.98); }
         .code-sym-action { min-width: 82px; font-family: inherit; font-size: 12px; }
         .code-sym {
             position: relative; flex: 0 0 auto;
@@ -8706,7 +8710,7 @@ html, body {
         }
 
         // [كود] أدوات المحرر: رموز + Tab + تكبير الخط + عدّاد الحروف + تخطي + حفظ مسودة
-        const CODE_SYMBOLS = ['"', '(', ')', '=', '<', '>', '+', '*', '&', ':'];
+        const CODE_SYMBOLS = ['"', '(', ')', '=', '<', '>', '+', '−', '*', '/', '&', ':'];
         const CODE_FONT_KEY = 'aq_code_font';
         const CODE_FONT_MIN = 12, CODE_FONT_MAX = 22, CODE_FONT_DEF = 13.5;
         function _codeFontSize() {
@@ -9093,75 +9097,56 @@ html, body {
             hint.className = 'code-hint';
             hint.textContent = 'اكتب الكود كامل (لحد ' + CODE_MAX_CHARS + ' حرف). السؤال ده مش داخل في النقاط — بعد ما تبعت هتشوف الإجابة النموذجية وتقيّم نفسك.';
 
-            // شريط الأدوات: صف ثابت فوق (Start / نسخ / undo / redo) + صف بيتزحلق تحت (أسهم، قوالب، رموز، Tab)
+            // شريط الأدوات: شبكة رموز (٦ أعمدة) + صف أدوات (٨ أعمدة) + Start — كله باين بدون سحب
             const tools = document.createElement('div');
             tools.className = 'code-tools';
-            const toolsMain = document.createElement('div');
-            toolsMain.className = 'code-tools-main';
-            const toolsScroll = document.createElement('div');
-            toolsScroll.className = 'code-tools-scroll';
-            toolsScroll.dir = 'ltr';
 
-            const mkBtn = (host, id, cls, label, aria, fn) => {
-                const b = document.createElement('button');
-                b.type = 'button'; b.className = cls;
-                if (id) b.id = id;
-                b.textContent = label;
-                if (aria) b.setAttribute('aria-label', aria);
-                b.onclick = fn;
-                host.appendChild(b);
-                return b;
-            };
-
-            // ثابتين: التشغيل والنسخ وتراجع/إعادة — مش بيتحركوا مع التمرير
-            const runBtn = document.createElement('button');
-            runBtn.type = 'button'; runBtn.id = 'code-run';
-            runBtn.className = 'code-sym code-sym-wide vb-start';
-            runBtn.textContent = '▶ Start';
-            runBtn.setAttribute('aria-label', 'تشغيل الكود');
-            runBtn.onclick = () => _codeRunNow();
-            toolsMain.appendChild(runBtn);
-            const copyBtn = document.createElement('button');
-            copyBtn.type = 'button'; copyBtn.id = 'code-copy'; copyBtn.className = 'code-sym code-sym-icon';
-            copyBtn.textContent = '⧉';
-            copyBtn.setAttribute('aria-label', 'نسخ الكود');
-            copyBtn.setAttribute('title', 'نسخ الكود');
-            const copyTip = document.createElement('span');
-            copyTip.className = 'code-tip'; copyTip.textContent = 'اتنسخ';
-            copyBtn.appendChild(copyTip);
-            copyBtn.onclick = () => _codeCopy();
-            toolsMain.appendChild(copyBtn);
-            mkBtn(toolsMain, 'code-undo', 'code-sym code-sym-icon', '↶', 'تراجع', () => _codeUndo());
-            mkBtn(toolsMain, 'code-redo', 'code-sym code-sym-icon', '↷', 'إعادة', () => _codeRedo());
-
-            // الصف اللي بيتزحلق: Tab → الرموز → الأسهم. مفيش أي زر بينزل سطر كود
-            const tabBtn = document.createElement('button');
-            tabBtn.type = 'button'; tabBtn.className = 'code-sym code-sym-wide'; tabBtn.textContent = 'Tab';
-            tabBtn.onclick = () => _codeInsert('    ');
-            toolsScroll.appendChild(tabBtn);
-            const sep3 = document.createElement('span'); sep3.className = 'code-sep'; toolsScroll.appendChild(sep3);
+            const symGrid = document.createElement('div');
+            symGrid.className = 'code-grid code-grid-sym';
             CODE_SYMBOLS.forEach(sym => {
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'code-sym'; b.textContent = sym;
                 b.setAttribute('aria-label', 'إدراج ' + sym);
                 b.onclick = () => _codeInsert(sym);
-                toolsScroll.appendChild(b);
+                symGrid.appendChild(b);
             });
-            const sep4 = document.createElement('span'); sep4.className = 'code-sep'; toolsScroll.appendChild(sep4);
-            mkBtn(toolsScroll, 'code-arrow-left',  'code-sym code-sym-icon', '←', 'تحريك المؤشر شمال', () => _codeMoveCaret('left'));
-            mkBtn(toolsScroll, 'code-arrow-up',    'code-sym code-sym-icon', '↑', 'سطر لفوق', () => _codeMoveCaret('up'));
-            mkBtn(toolsScroll, 'code-arrow-down',  'code-sym code-sym-icon', '↓', 'سطر لتحت', () => _codeMoveCaret('down'));
-            mkBtn(toolsScroll, 'code-arrow-right', 'code-sym code-sym-icon', '→', 'تحريك المؤشر يمين', () => _codeMoveCaret('right'));
-            if (qIndex > 0) {
-                const backBtn = document.createElement('button');
-                backBtn.type = 'button'; backBtn.id = 'code-back'; backBtn.className = 'code-sym code-sym-action';
-                backBtn.textContent = '↩ رجوع';
-                backBtn.setAttribute('aria-label', 'السؤال السابق');
-                backBtn.onclick = () => { if (qIndex > 0) goToPrevQuestion(); };
-                toolsScroll.appendChild(backBtn);
-            }
-            tools.appendChild(toolsMain);
-            tools.appendChild(toolsScroll);
+            tools.appendChild(symGrid);
+
+            const auxGrid = document.createElement('div');
+            auxGrid.className = 'code-grid code-grid-aux';
+            const tabBtn = document.createElement('button');
+            tabBtn.type = 'button'; tabBtn.className = 'code-sym'; tabBtn.textContent = 'Tab';
+            tabBtn.setAttribute('aria-label', 'مسافة بادئة');
+            tabBtn.onclick = () => _codeInsert('    ');
+            auxGrid.appendChild(tabBtn);
+            const mkAux = (id, label, aria, fn) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'code-sym';
+                if (id) b.id = id;
+                b.textContent = label;
+                if (aria) b.setAttribute('aria-label', aria);
+                b.onclick = fn;
+                auxGrid.appendChild(b);
+                return b;
+            };
+            mkAux('code-arrow-left',  '←', 'تحريك المؤشر شمال', () => _codeMoveCaret('left'));
+            mkAux('code-arrow-up',    '↑', 'سطر لفوق', () => _codeMoveCaret('up'));
+            mkAux('code-arrow-down',  '↓', 'سطر لتحت', () => _codeMoveCaret('down'));
+            mkAux('code-arrow-right', '→', 'تحريك المؤشر يمين', () => _codeMoveCaret('right'));
+            const copyBtn = mkAux('code-copy', '⧉', 'نسخ الكود', () => _codeCopy());
+            const copyTip = document.createElement('span');
+            copyTip.className = 'code-tip'; copyTip.textContent = 'اتنسخ';
+            copyBtn.appendChild(copyTip);
+            mkAux('code-undo', '↶', 'تراجع', () => _codeUndo());
+            mkAux('code-redo', '↷', 'إعادة', () => _codeRedo());
+            tools.appendChild(auxGrid);
+
+            const runBtn = document.createElement('button');
+            runBtn.type = 'button'; runBtn.id = 'code-run'; runBtn.className = 'vb-start';
+            runBtn.textContent = '▶ Start';
+            runBtn.setAttribute('aria-label', 'تشغيل الكود');
+            runBtn.onclick = () => _codeRunNow();
+            tools.appendChild(runBtn);
 
             // المحرر — textarea بتتحول CodeMirror لو المكتبة حمّلت
             const ta = document.createElement('textarea');
@@ -9232,9 +9217,9 @@ html, body {
             wrap.appendChild(hint);
             const _formPanel = _vbBuildFormPanel(q && q.answer ? q.answer : '', q);
             if (_formPanel) wrap.appendChild(_formPanel);
-            wrap.appendChild(tools);
             wrap.appendChild(ta);
             wrap.appendChild(statusBar);
+            wrap.appendChild(tools);
             wrap.appendChild(foot);
             wrap.appendChild(outPanel);
             wrap.appendChild(actions);
