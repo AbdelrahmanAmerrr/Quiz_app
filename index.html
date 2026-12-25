@@ -578,6 +578,8 @@ html, body {
             font-family: inherit; font-weight: 800; font-size: 13px; cursor: pointer; touch-action: manipulation; }
         .vb-ctl-btn:active { transform: scale(.97); }
         .vb-inputbox-row { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 8px; border-top: 1px dashed #D1D5DB; padding-top: 8px; }
+        .vb-ctl-lines { height: auto; min-height: 76px; padding: 7px 8px; line-height: 1.8; resize: vertical; white-space: pre-wrap; }
+        .vb-ctl-count { font-size: 10.5px; font-weight: 700; color: #6B7280; direction: rtl; text-align: right; }
         .vb-msgbox { margin: 8px 0; border: 1px solid #D1D5DB; border-radius: 8px; background: #fff; overflow: hidden; }
         .vb-msgbox-title { background: #E5E7EB; color: #111; font-size: 11.5px; font-weight: 800; padding: 5px 10px; }
         .vb-msgbox-body { color: #111; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.9;
@@ -7954,6 +7956,22 @@ html, body {
         }
 
 
+        // قيم الإدخال: كل InputBox ليه خانة، وكل سطر فيها قيمة لنداء واحد
+        function _vbSplitVals(v) {
+            return String(v == null ? '' : v).split(/\r?\n/).map(s => s.trim()).filter(s => s !== '');
+        }
+        function _vbInputQueues() {
+            const flat = [], queues = {};
+            if (_vbForm && Array.isArray(_vbForm.__inputQueues)) {
+                _vbForm.__inputQueues.forEach((rec) => {
+                    const vals = _vbSplitVals(rec.el ? rec.el.value : '');
+                    queues[String(rec.prompt || '').trim().toLowerCase()] = vals.slice();
+                    vals.forEach(v => flat.push(v));
+                });
+            }
+            return { flat: flat, queues: queues };
+        }
+
         // [WinForms] لوحة الفورم: بتترسم بالأدوات اللي الكود بيستخدمها بس
         let _vbForm = null;
         function _vbBuildFormPanel(src, q) {
@@ -8081,17 +8099,33 @@ html, body {
                 const ib = document.createElement('div');
                 ib.className = 'vb-inputbox-row';
                 state.__inputs = [];
-                prompts.forEach((pr, i) => {
+                state.__inputQueues = [];
+                const seen = {};
+                prompts.forEach((pr) => {
+                    const key = String(pr || '').trim().toLowerCase();
+                    if (seen[key]) return;
+                    seen[key] = 1;
                     const cell = document.createElement('label');
                     cell.className = 'vb-ctl vb-ctl-inputbox';
                     const cap = document.createElement('span');
                     cap.className = 'vb-ctl-cap';
-                    cap.textContent = pr || ('إدخال ' + (i + 1));
-                    const inp = document.createElement('input');
-                    inp.type = 'text'; inp.className = 'vb-ctl-input'; inp.dir = 'auto';
-                    inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false;
-                    state.__inputs.push(inp);
-                    cell.appendChild(cap); cell.appendChild(inp);
+                    cap.textContent = pr || 'إدخال';
+                    const ta = document.createElement('textarea');
+                    ta.className = 'vb-ctl-input vb-ctl-lines';
+                    ta.rows = 3; ta.dir = 'auto';
+                    ta.placeholder = 'قيمة في كل سطر — لو الكود بيقرا ١٠ مرات اكتب ١٠ سطور';
+                    ta.setAttribute('autocorrect', 'off'); ta.setAttribute('autocapitalize', 'off'); ta.spellcheck = false;
+                    const cnt = document.createElement('span');
+                    cnt.className = 'vb-ctl-count';
+                    const upd = () => {
+                        const n = _vbSplitVals(ta.value).length;
+                        cnt.textContent = n === 0 ? 'مفيش قيم' : (n === 1 ? 'قيمة واحدة' : (n + ' قيم'));
+                    };
+                    ta.addEventListener('input', upd);
+                    upd();
+                    state.__inputs.push(ta);
+                    state.__inputQueues.push({ prompt: pr, el: ta });
+                    cell.appendChild(cap); cell.appendChild(ta); cell.appendChild(cnt);
                     ib.appendChild(cell);
                 });
                 body.appendChild(ib);
@@ -8123,6 +8157,9 @@ html, body {
             opts = opts || {};
             const form = opts.form || null;
             const inputs = Array.isArray(opts.inputs) ? opts.inputs.slice() : [];
+            const queues = {};
+            Object.keys(opts.inputQueues || {}).forEach((k) => { queues[k] = (opts.inputQueues[k] || []).slice(); });
+            const inputCalls = {};
             const t0 = Date.now();
             let steps = 0, curLine = 1;
             const log = [];          // ناتج Console + رسائل MsgBox بالترتيب
@@ -8303,6 +8340,16 @@ html, body {
                     log.push({ kind: 'msg', text: text, title: title, line: curLine });
                 },
                 'inputbox': (a) => {
+                    const label = a.length ? toStr(a[0]) : '';
+                    const key = label.trim().toLowerCase();
+                    const q = queues[key];
+                    if (q) {
+                        if (!q.length) {
+                            inputCalls[key] = (inputCalls[key] || 0) + 1;
+                            rerr('«' + (label || 'InputBox') + '» محتاج قيمة رقم ' + (inputCalls[key] + 1) + ' ومفيش سطور كفاية — اكتب قيمة في كل سطر في اللوحة');
+                        }
+                        return toStr(q.shift());
+                    }
                     if (!inputs.length) rerr('InputBox محتاج قيمة — اكتبها في لوحة الإدخال فوق المحرر وشغّل تاني');
                     return toStr(inputs.shift());
                 },
@@ -9589,8 +9636,8 @@ html, body {
         function _codeRunNow(entry) {
             const code = String(_codeCurrentValue() || '');
             if (!code.trim()) { showToast("اكتب كود الأول.", "error"); return null; }
-            const inputs = (_vbForm && _vbForm.__inputs) ? _vbForm.__inputs.map(i => i.value) : [];
-            const run = _vbRun(code, { form: _vbForm, inputs: inputs, entry: entry || null });
+            const iq = _vbInputQueues();
+            const run = _vbRun(code, { form: _vbForm, inputs: iq.flat, inputQueues: iq.queues, entry: entry || null });
             if (_vbForm && typeof _vbForm.__sync === 'function') { try { _vbForm.__sync(); } catch (e) {} }
             const panel = document.getElementById('code-run-out');
             const body = document.getElementById('code-run-body');
@@ -9609,12 +9656,13 @@ html, body {
         // نتيجة الكود: تشغيل + مقارنة بالناتج المتوقع (لو موجود) + الإجابة النموذجية والتقييم
         function _showCodeResult(q, code) {
             _codeClearDraft(q);
-            const _inputs = (_vbForm && _vbForm.__inputs) ? _vbForm.__inputs.map(i => i.value) : [];
-            const run = _vbRun(code, { form: _vbForm, inputs: _inputs, entry: null });
+            const _iq = _vbInputQueues();
+            const _inputs = _iq.flat;
+            const run = _vbRun(code, { form: _vbForm, inputs: _inputs, inputQueues: _iq.queues, entry: null });
             const expected = String((q && q.expectedOutput) || '').trim();
             const hasExpected = !!expected;
             // مفيش حكم ولا درجة: بنشرح بس إيه اللي حصل وليه
-            const analysis = _vbAnalyze(code, run, expected, { form: _vbForm, inputs: _inputs });
+            const analysis = _vbAnalyze(code, run, expected, { form: _vbForm, inputs: _inputs, inputQueues: _iq.queues });
             handleSelection(null, code, q, false);
             const log = userQuizAnswersLog[qIndex];
             if (log) {
