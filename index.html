@@ -609,6 +609,18 @@ html, body {
         @media (max-width: 400px) { .vb-form-body { gap: 6px; padding: 8px; } }
         .vb-ctl { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
         .vb-ctl-cap { font-size: 10.5px; font-weight: 800; color: #4B5563; direction: ltr; text-align: left; }
+        /* [تلميح] اسم الأداة + وصف بالعربي + وسم ناتج */
+        .vb-ctl-cap { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+        .vb-ctl-name { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; font-weight: 800;
+            color: #374151; direction: ltr; text-align: left; }
+        .vb-ctl-desc { font-size: 10px; font-weight: 700; color: #4B5563; direction: rtl; text-align: right; line-height: 1.3;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .vb-ctl-tag { align-self: flex-start; font-style: normal; font-size: 8.5px; font-weight: 800; padding: 0 4px;
+            border-radius: 3px; background: var(--primary); color: #fff; line-height: 1.6; }
+        .vb-ctl-tag.both { background: #6B7280; }
+        .vb-form-help { background: #fff; border-bottom: 1px solid #C9C9C9; color: #111; font-size: 10.5px;
+            font-weight: 700; padding: 4px 9px; }
+        .vb-form.has-help .vb-form-body { max-height: calc(32vh - 23px); }
         .vb-ctl-input { height: 36px; border: 1px solid #D1D5DB; border-radius: 7px; background: #fff; color: #111;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; padding: 0 8px; width: 100%; box-sizing: border-box; }
         .vb-ctl-check { width: 20px; height: 20px; accent-color: var(--primary); }
@@ -5748,6 +5760,7 @@ html, body {
                         ...(d.seconds ? { seconds: d.seconds } : {}),
                         ...(d.expectedOutput ? { expectedOutput: d.expectedOutput } : {}),
                         ...(Array.isArray(d.listItems) && d.listItems.length ? { listItems: d.listItems } : {}),
+                        ...(d.formHints && typeof d.formHints === 'object' ? { formHints: d.formHints } : {}),
                         ...(d.answerType ? { answerType: d.answerType } : {}),
                         chapter: d.chapter || null, // ✅ [جديد] null = بدون فصل، بيظهر في "كل الفصول" فقط
                         // ✅ [تحسين] عشان نقدر نديله سياق اجتماعي في شات المراجعة ("أغلب زمايلك غلطوا فيه")
@@ -7979,6 +7992,51 @@ html, body {
             return { flat: flat, queues: queues };
         }
 
+        // [تلميح] كل أداة بتقول هي بتاخد إيه: من بيانات السؤال الأول، ولو مفيش من طريقة استخدام الكود ليها
+        function _vbControlUsage(src, nm) {
+            const s = String(src || '');
+            const e2 = nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const writeRe = new RegExp('\\b' + e2 + '\\s*\\.\\s*(Text|Lines|SelectedItem|SelectedIndex|Checked)\\s*=(?!=)', 'gi');
+            const itemsRe = new RegExp('\\b' + e2 + '\\s*\\.\\s*Items\\s*\\.\\s*(Add|Clear|Remove)\\b', 'gi');
+            const readRe = new RegExp('\\b' + e2 + '\\s*\\.\\s*(Text|Lines|SelectedItem|SelectedIndex|Checked)\\b', 'gi');
+            const w = (s.match(writeRe) || []).length + (s.match(itemsRe) || []).length;
+            const r = Math.max(0, (s.match(readRe) || []).length - (s.match(writeRe) || []).length);
+            return { read: r > 0, write: w > 0 };
+        }
+        function _vbAutoHint(nm, kind, src) {
+            const u = _vbControlUsage(src, nm);
+            if (kind === 'button') return 'دوس عليه بعد ما تكتب الكود';
+            if (kind === 'label') return 'الناتج بيظهر هنا';
+            if (kind === 'checkbox') return 'علّم لو مطلوب';
+            if (kind === 'radiobutton') return 'اختار واحد';
+            if (kind === 'combobox' || kind === 'listbox') return (u.write && !u.read) ? 'البرنامج بيملاها' : 'اختار من القائمة';
+            if (kind === 'textbox') return (u.write && u.read) ? 'اكتب هنا، والناتج بيرجع هنا' : (u.write ? 'الناتج بيظهر هنا' : 'اكتب القيمة هنا');
+            return '';
+        }
+        function _vbCapFor(nm, kind, src, hints) {
+            const cap = document.createElement('span');
+            cap.className = 'vb-ctl-cap';
+            const nameEl = document.createElement('b');
+            nameEl.className = 'vb-ctl-name';
+            nameEl.textContent = nm;
+            cap.appendChild(nameEl);
+            const desc = (hints && hints[nm]) ? String(hints[nm]) : _vbAutoHint(nm, kind, src);
+            if (desc) {
+                const d = document.createElement('i');
+                d.className = 'vb-ctl-desc';
+                d.textContent = desc;
+                cap.appendChild(d);
+            }
+            const u = _vbControlUsage(src, nm);
+            if (u.write) {
+                const tag = document.createElement('em');
+                tag.className = 'vb-ctl-tag' + (u.read ? ' both' : '');
+                tag.textContent = u.read ? 'إدخال وناتج' : 'ناتج';
+                cap.appendChild(tag);
+            }
+            return cap;
+        }
+
         // [WinForms] لوحة الفورم: بتترسم بالأدوات اللي الكود بيستخدمها بس
         let _vbForm = null;
         function _vbBuildFormPanel(src, q) {
@@ -7990,13 +8048,25 @@ html, body {
             while ((mi = reIn.exec(String(src || '')))) prompts.push(mi[1]);
             if (!names.length && !prompts.length) { _vbForm = null; return null; }
             const state = _vbDefaultControls();
-            const _qItems = (q && Array.isArray(q.listItems)) ? q.listItems.slice() : [];
+            const _qItemsAll = (q && Array.isArray(q.listItems)) ? q.listItems.slice() : null;
+            const _qItemsMap = (q && q.listItems && !Array.isArray(q.listItems) && typeof q.listItems === 'object') ? q.listItems : null;
+            const _qItems = _qItemsAll ? _qItemsAll.slice() : [];
+            const _qHints = (q && q.formHints && typeof q.formHints === 'object' && !Array.isArray(q.formHints)) ? q.formHints : null;
+            const _itemsFor = (nm) => (_qItemsMap && Array.isArray(_qItemsMap[nm])) ? _qItemsMap[nm].slice() : _qItems.slice();
             const wrap = document.createElement('div');
             wrap.className = 'vb-form';
             const bar = document.createElement('div');
             bar.className = 'vb-form-title';
             bar.innerHTML = '<span class="vb-form-caret">▾</span><span class="vb-form-name">Form1</span><span class="vb-form-note"></span>';
             wrap.appendChild(bar);
+            const _hasInputs = prompts.length > 0 || names.some(n => ['textbox','combobox','listbox','checkbox','radiobutton'].indexOf(found[n].kind) >= 0);
+            if (_hasInputs) {
+                const help = document.createElement('div');
+                help.className = 'vb-form-help';
+                help.textContent = 'املا المربعات الأول، وبعدين اكتب الكود ودوس Start';
+                wrap.appendChild(help);
+                wrap.classList.add('has-help');
+            }
             const body = document.createElement('div');
             body.className = 'vb-form-body';
             wrap.appendChild(body);
@@ -8018,12 +8088,10 @@ html, body {
                 if (meta.kind === 'form') return;
                 const cell = document.createElement('label');
                 cell.className = 'vb-ctl vb-ctl-' + meta.kind;
-                const cap = document.createElement('span');
-                cap.className = 'vb-ctl-cap';
-                cap.textContent = nm;
+                const cap = _vbCapFor(nm, meta.kind, src, _qHints);
                 if (meta.kind === 'combobox' || meta.kind === 'listbox') {
                     // عناصر القائمة من الأدمن + أي Items.Add في الكود
-                    const opts = _qItems.slice();
+                    const opts = _itemsFor(nm);
                     try {
                         const reAdd = new RegExp(nm + '\\.Items\\.Add\\s*\\(\\s*"([^"]*)"', 'gi');
                         let ma;
