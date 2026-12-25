@@ -8124,7 +8124,7 @@ html, body {
                     cnt.className = 'vb-ctl-count';
                     const upd = () => {
                         const n = _vbSplitVals(ta.value).length;
-                        cnt.textContent = n === 0 ? 'مفيش قيم' : (n === 1 ? 'قيمة واحدة' : (n + ' قيم'));
+                        cnt.textContent = n === 0 ? 'مفيش قيم' : (n === 1 ? 'قيمة واحدة' : (_vbArNum(n) + ' قيم'));
                     };
                     ta.addEventListener('input', upd);
                     upd();
