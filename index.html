@@ -370,7 +370,9 @@ html, body {
 
         /* ═══ [كود] سؤال كتابة كود — المحرر وبلوكات العرض ═══ */
         .code-wrap { display: flex; flex-direction: column; gap: 8px; overscroll-behavior: contain; }
-        .code-wrap, .code-area, .CodeMirror, .CodeMirror-scroll { touch-action: pan-y; }
+        /* السحب الأفقي جوه الكود لازم يشتغل بالإصبع (pan-x) والرأسي يحرّك الصفحة (pan-y) */
+        .code-wrap, .code-area, .CodeMirror, .CodeMirror-scroll { touch-action: pan-x pan-y; }
+        .vb-ide .CodeMirror-scroll { -webkit-overflow-scrolling: touch; }
         .code-area {
             width: 100%; min-height: 190px; max-height: 46vh; resize: vertical;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--code-fs, 13.5px); line-height: 1.65;
@@ -482,8 +484,8 @@ html, body {
             font-family: ui-monospace, Menlo, Consolas, monospace; color: #111;
         }
         .vb-titlebar .vb-dot { width: 8px; height: 8px; border-radius: 99px; background: #E5E7EB; margin-left: auto; }
-        .vb-ide .CodeMirror-hscrollbar { height: 10px !important; }
-        .vb-ide .CodeMirror-hscrollbar > div { height: 8px !important; border-radius: 4px; background: #9CA3AF !important; }
+        .vb-ide .CodeMirror-hscrollbar { height: 6px !important; }
+        .vb-ide .CodeMirror-hscrollbar > div { height: 4px !important; border-radius: 3px; background: #C7CBD1 !important; }
         .vb-ide .CodeMirror-vscrollbar { width: 10px !important; }
         .code-area::-webkit-scrollbar { height: 8px; width: 8px; }
         .code-area::-webkit-scrollbar-thumb { background: #9CA3AF; border-radius: 4px; }
@@ -8444,6 +8446,7 @@ html, body {
         let _cmPromise = null;
         let _codeEditor = null;
         let _codeWrapCleanup = null;   // [موبايل] مستمع الكيبورد بيتشال مع السؤال
+        let _codeComposing = false;   // [IME] أثناء كتابة الكيبورد العربي مفيش أي تدخّل في القيمة أو المؤشر
         function _loadCodeMirror() {
             if (_cmPromise) return _cmPromise;
             _cmPromise = new Promise(resolve => {
@@ -9032,10 +9035,17 @@ html, body {
                             inp.setAttribute('autocomplete', 'off');
                             inp.setAttribute('inputmode', 'text');
                             inp.style.touchAction = 'pan-y';
+                            // [IME] نوقف أي تدخّل بين compositionstart وcompositionend
+                            inp.addEventListener('compositionstart', () => { _codeComposing = true; });
+                            inp.addEventListener('compositionend', () => {
+                                _codeComposing = false;
+                                setTimeout(() => { try { _codeUpdateStatus(); _codeUpdateCounter(); } catch (e) {} }, 0);
+                            });
                         }
                     } catch (e) {}
                     cm.on('change', () => {
-                        if (cm.getValue().length > CODE_MAX_CHARS) cm.setValue(cm.getValue().slice(0, CODE_MAX_CHARS));
+                        // أثناء كتابة IME (كيبورد عربي) ممنوع أي setValue — بيكسر مكان المؤشر
+                        if (!_codeComposing && cm.getValue().length > CODE_MAX_CHARS) cm.setValue(cm.getValue().slice(0, CODE_MAX_CHARS));
                         onVal();
                     });
                     cm.setOption('extraKeys', {
@@ -9049,6 +9059,7 @@ html, body {
                         }
                     });
                     cm.on('inputRead', (c, change) => {
+                        if (_codeComposing) return;   // الكيبورد العربي بيكتب بالـcomposition — ما نلمسش حاجة
                         const t = change && change.text ? change.text[0] : '';
                         if (!t) return;
                         if (t === ' ') { _vbFixCase(c); return; }   // dim → Dim عند المسافة
@@ -9071,7 +9082,8 @@ html, body {
                     _codeApplyFont(wrap, _codeEffFont(), cm);
                     _codeUpdateCounter();
                     _codeUpdateStatus();
-                    cm.on('cursorActivity', () => { _codeUpdateStatus(); });
+                    cm.on('cursorActivity', () => { if (!_codeComposing) _codeUpdateStatus(); });
+                    cm.on('changes', () => { if (!_codeComposing) _codeUpdateStatus(); });
                     try { const g = document.querySelector('.code-gutter'); if (g) g.style.display = 'none'; } catch (e) {}
                     cm.on('focus', () => { try { wrap.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} });
                 } catch (e) { _codeEditor = null; }   // fallback: textarea زي ما هي
@@ -9081,7 +9093,12 @@ html, body {
             else _loadCodeMirror().then(ok => { if (ok) mountEditor(); if (!_codeEditor) _gutterSync = _codeAddGutter(ta); });
             if (!_codeEditor && !window.CodeMirror) _gutterSync = _codeAddGutter(ta);
 
-            ta.addEventListener('input', onVal);
+            ta.addEventListener('compositionstart', () => { _codeComposing = true; });
+            ta.addEventListener('compositionend', () => {
+                _codeComposing = false;
+                setTimeout(() => { try { _codeUpdateStatus(); _codeUpdateCounter(); } catch (e) {} }, 0);
+            });
+            ta.addEventListener('input', () => { if (_codeComposing) { try { _codeSaveDraft(q, ta.value); } catch (e) {} return; } onVal(); });
             ['keyup', 'click', 'select'].forEach(evName => ta.addEventListener(evName, _codeUpdateStatus));
             _codeUpdateStatus();
             btn.onclick = () => _submitCodeAnswer(q);
