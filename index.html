@@ -406,13 +406,6 @@ html, body {
             .code-tools-main { flex-wrap: wrap; }
             .code-tools-scroll { flex-wrap: wrap; overflow: visible; }
         }
-        .code-snip {
-            flex: 0 0 auto; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 9px; cursor: pointer;
-            border: 1.5px solid var(--primary); background: var(--primary-light); color: var(--text-main);
-            font-family: inherit; font-size: 12.5px; font-weight: 800; white-space: nowrap;
-            display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation;
-        }
-        .code-snip:active { transform: scale(.96); }
         .code-sym-action { min-width: 82px; font-family: inherit; font-size: 12px; }
         .code-sym {
             position: relative; flex: 0 0 auto;
@@ -8705,50 +8698,6 @@ html, body {
             ta.dispatchEvent(new Event('input', { bubbles: true }));
             ta.focus();
         }
-        // [كود] قوالب جاهزة: بتتحط كاملة والمؤشر في المكان المنطقي، وبتدخل في الـundo
-        const CODE_SNIPPETS = [
-            // هياكل فاضية بس — الطالب اللي يكتب جواها
-            { label: 'For',         before: 'Dim i As Integer\nFor i = 1 To 5\n    ',   after: '\nNext' },
-            { label: 'If',          before: 'If ',                                        after: ' Then\n    \nEnd If' },
-            { label: 'Select Case', before: 'Select Case ',                               after: '\n    Case\n        \nEnd Select' },
-            { label: 'While',       before: 'Dim i As Integer\nDo While ',               after: '\n    \nLoop' },
-            { label: 'Array',       before: 'Dim a(4) As Integer\nDim i As Integer',     after: '' }
-        ];
-        function _codeCaretAfter(startLine, startCh, text) {
-            const parts = String(text).split('\n');
-            if (parts.length === 1) return { line: startLine, ch: startCh + text.length };
-            return { line: startLine + parts.length - 1, ch: parts[parts.length - 1].length };
-        }
-        function _codeInsertBlock(before, after) {
-            const text = before + after;
-            if (_codeEditor) {
-                try {
-                    const cm = _codeEditor;
-                    const from = cm.getCursor('from'), to = cm.getCursor('to');
-                    cm.replaceRange(text, from, to);   // replaceRange بتدخل في undo stack بتاع CodeMirror
-                    cm.setCursor(_codeCaretAfter(from.line, from.ch, before));
-                    cm.focus();
-                    _codeUpdateStatus();
-                } catch (e) {}
-                return;
-            }
-            const ta = document.getElementById('code-answer-input');
-            if (!ta) return;
-            const st = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
-            const en = ta.selectionEnd == null ? st : ta.selectionEnd;
-            let done = false;
-            try {
-                ta.focus(); ta.setSelectionRange(st, en);
-                done = document.execCommand('insertText', false, text);   // بيدخل في undo بتاع المتصفح
-            } catch (e) { done = false; }
-            if (!done) {
-                ta.value = ta.value.slice(0, st) + text + ta.value.slice(en);
-                ta.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-            try { ta.setSelectionRange(st + before.length, st + before.length); } catch (e) {}
-            ta.focus();
-            _codeUpdateStatus();
-        }
         function _codeUndo() {
             if (_codeEditor) { try { _codeEditor.undo(); _codeEditor.focus(); _codeUpdateStatus(); } catch (e) {} return; }
             const ta = document.getElementById('code-answer-input');
@@ -8958,15 +8907,7 @@ html, body {
             mkBtn(toolsMain, 'code-undo', 'code-sym code-sym-icon', '↶', 'تراجع', () => _codeUndo());
             mkBtn(toolsMain, 'code-redo', 'code-sym code-sym-icon', '↷', 'إعادة', () => _codeRedo());
 
-            // الصف اللي بيتزحلق: القوالب (الأكثر استخدامًا) → Tab → الرموز → الأسهم آخر حاجة
-            CODE_SNIPPETS.forEach(sn => {
-                const b = document.createElement('button');
-                b.type = 'button'; b.className = 'code-snip'; b.textContent = sn.label;
-                b.setAttribute('aria-label', 'إدراج قالب ' + sn.label);
-                b.onclick = () => _codeInsertBlock(sn.before, sn.after);
-                toolsScroll.appendChild(b);
-            });
-            const sep2 = document.createElement('span'); sep2.className = 'code-sep'; toolsScroll.appendChild(sep2);
+            // الصف اللي بيتزحلق: Tab → الرموز → الأسهم. مفيش أي زر بينزل سطر كود
             const tabBtn = document.createElement('button');
             tabBtn.type = 'button'; tabBtn.className = 'code-sym code-sym-wide'; tabBtn.textContent = 'Tab';
             tabBtn.onclick = () => _codeInsert('    ');
