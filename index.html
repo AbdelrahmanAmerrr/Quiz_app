@@ -7994,14 +7994,19 @@ html, body {
 
         // [تلميح] كل أداة بتقول هي بتاخد إيه: من بيانات السؤال الأول، ولو مفيش من طريقة استخدام الكود ليها
         function _vbControlUsage(src, nm) {
-            const s = String(src || '');
             const e2 = nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const writeRe = new RegExp('\\b' + e2 + '\\s*\\.\\s*(Text|Lines|SelectedItem|SelectedIndex|Checked)\\s*=(?!=)', 'gi');
-            const itemsRe = new RegExp('\\b' + e2 + '\\s*\\.\\s*Items\\s*\\.\\s*(Add|Clear|Remove)\\b', 'gi');
+            // الكتابة = السطر بيبدأ باسم الأداة وتحته إسناد. المقارنة زي If RadioButton1.Checked = True مش كتابة.
+            const writeRe = new RegExp('^' + e2 + '\\s*\\.\\s*(Text|Lines|SelectedItem|SelectedIndex|Checked)\\s*(\\+=|-=|\\*=|/=|&=|=)', 'i');
+            const itemsRe = new RegExp('^' + e2 + '\\s*\\.\\s*Items\\s*\\.\\s*(Add|Clear|Remove)\\b', 'i');
             const readRe = new RegExp('\\b' + e2 + '\\s*\\.\\s*(Text|Lines|SelectedItem|SelectedIndex|Checked)\\b', 'gi');
-            const w = (s.match(writeRe) || []).length + (s.match(itemsRe) || []).length;
-            const r = Math.max(0, (s.match(readRe) || []).length - (s.match(writeRe) || []).length);
-            return { read: r > 0, write: w > 0 };
+            let write = false, reads = 0;
+            String(src || '').split(/\r?\n/).forEach(raw => {
+                const t = raw.replace(/'[^\n]*$/, '').trim();
+                if (!t) return;
+                if (writeRe.test(t) || itemsRe.test(t)) { write = true; return; }
+                reads += (t.match(readRe) || []).length;
+            });
+            return { read: reads > 0, write: write };
         }
         function _vbAutoHint(nm, kind, src) {
             const u = _vbControlUsage(src, nm);
