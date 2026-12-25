@@ -8730,9 +8730,17 @@ html, body {
                 if (s.type === 'compound') {
                     const cur = evalExpr(s.target);
                     const rhs = evalExpr(s.value);
+                    // [إصلاح] لو الهدف متغير رقمي، + بتحسب جمع مش لزق — زي VB من غير Option Strict
+                    let _tgtType = '';
+                    try {
+                        const _nm = (s.target && s.target.name) ? String(s.target.name) : '';
+                        const _rec = _nm ? lookup(_nm) : null;
+                        _tgtType = _rec ? String(_rec.vtype || '') : '';
+                    } catch (e) { _tgtType = ''; }
+                    const _numTarget = /^(integer|long|short|byte|single|double|decimal|int32|int64)$/i.test(_tgtType);
                     let val;
                     if (s.op === '&') val = toStr(cur) + toStr(rhs);
-                    else if (s.op === '+') val = (typeof cur === 'string' || typeof rhs === 'string') ? toStr(cur) + toStr(rhs) : toNum(cur) + toNum(rhs);
+                    else if (s.op === '+') val = (!_numTarget && (typeof cur === 'string' || typeof rhs === 'string')) ? toStr(cur) + toStr(rhs) : toNum(cur) + toNum(rhs);
                     else if (s.op === '-') val = toNum(cur) - toNum(rhs);
                     else if (s.op === '*') val = toNum(cur) * toNum(rhs);
                     else if (s.op === '/') { const d = toNum(rhs); if (d === 0) rerr('قسمة على صفر'); val = toNum(cur) / d; }
