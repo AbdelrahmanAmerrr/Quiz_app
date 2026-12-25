@@ -381,6 +381,29 @@ html, body {
             white-space: pre; overflow: auto;
         }
         .code-area:focus { outline: none; border-color: var(--primary); }
+        /* [تلوين] طبقة <pre> ورا الـtextarea — نفس المقاسات بالظبط */
+        .code-area-wrap { display: flex; align-items: stretch; border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; }
+        .code-hlbox { position: relative; flex: 1 1 auto; min-width: 0; }
+        .code-hl {
+            position: absolute; inset: 0; margin: 0; padding: 12px; box-sizing: border-box;
+            border: 0; background: transparent; color: #111; overflow: hidden; pointer-events: none;
+            white-space: pre; tab-size: 4; direction: ltr; text-align: left;
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--code-fs, 13.5px); line-height: 1.65;
+        }
+        .code-hl .hl-kw  { color: #0000FF; font-weight: 600; }
+        .code-hl .hl-str { color: #A31515; }
+        .code-hl .hl-com { color: #008000; font-style: italic; }
+        .code-hl .hl-num { color: #111111; }
+        .code-hl .hl-fn  { color: #795E26; }
+        .code-area-wrap .code-area {
+            position: relative; z-index: 2; flex: 1 1 auto; min-width: 0;
+            color: transparent !important; -webkit-text-fill-color: transparent;
+            caret-color: #111; background: transparent !important; border: 0 !important; border-radius: 0;
+            padding: 12px; margin: 0;
+        }
+        .code-area-wrap .code-area::selection { background: rgba(37,99,235,.25); }
+        .code-area-wrap .code-area:focus { outline: none; }
+
         .code-hint { font-size: 11.5px; color: var(--text-muted); text-align: center; line-height: 1.7; }
         .code-submit {
             width: 100%; padding: 13px; border: none; border-radius: 10px; cursor: pointer;
@@ -8781,6 +8804,46 @@ html, body {
             const v = (typeof size === 'number') ? size : _codeFontSize();
             return (window.innerWidth <= 620) ? Math.max(16, v) : v;
         }
+        // [تلوين] ملوّن VB بسيط لطبقة العرض (بدون أي مكتبة)
+        const _VB_HL_KW = ['Dim','As','Integer','String','Boolean','Double','Long','Char','Date','Object','For','To','Step','Next','If','Then','Else','ElseIf','End','Select','Case','While','Do','Loop','Sub','Function','Return','ByVal','ByRef','Handles','New','Nothing','True','False','And','Or','Not','Mod','Exit','Continue','Call','Private','Public','Shared','Console','WriteLine','Write','ReadLine','MessageBox','MsgBox','InputBox','Array','ReDim','Preserve'];
+        const _VB_HL_FN = ['Len','Trim','LTrim','RTrim','LCase','UCase','Mid','Left','Right','CInt','CDbl','CStr','Val','IsNumeric','UBound','LBound','GetUpperBound','Math','TextBox','ComboBox','ListBox','RadioButton','CheckBox','Label','Button','Form','Text','Checked','SelectedItem','SelectedIndex','Items','Add','Clear','Count','Visible','Enabled','Width','Height'];
+        const _VB_HL_SET = new Set(_VB_HL_KW.map(k => k.toLowerCase()));
+        const _VB_HL_FNSET = new Set(_VB_HL_FN.map(k => k.toLowerCase()));
+        function _vbHighlightLight(src) {
+            const esc = (t) => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+            let out = '', i = 0;
+            const text = String(src || '');
+            while (i < text.length) {
+                const ch = text[i];
+                if (ch === "'") {
+                    let j = text.indexOf('\n', i); if (j < 0) j = text.length;
+                    out += '<span class="hl-com">' + esc(text.slice(i, j)) + '</span>';
+                    i = j; continue;
+                }
+                if (ch === '"') {
+                    let j = i + 1;
+                    while (j < text.length) { if (text[j] === '"') { if (text[j + 1] === '"') { j += 2; continue; } j++; break; } j++; }
+                    out += '<span class="hl-str">' + esc(text.slice(i, j)) + '</span>';
+                    i = j; continue;
+                }
+                if (/[0-9]/.test(ch)) {
+                    let j = i; while (j < text.length && /[0-9.]/.test(text[j])) j++;
+                    out += '<span class="hl-num">' + esc(text.slice(i, j)) + '</span>';
+                    i = j; continue;
+                }
+                if (/[A-Za-z_]/.test(ch)) {
+                    let j = i; while (j < text.length && /[A-Za-z0-9_]/.test(text[j])) j++;
+                    const w = text.slice(i, j), lw = w.toLowerCase();
+                    if (_VB_HL_SET.has(lw)) out += '<span class="hl-kw">' + esc(w) + '</span>';
+                    else if (_VB_HL_FNSET.has(lw)) out += '<span class="hl-fn">' + esc(w) + '</span>';
+                    else out += esc(w);
+                    i = j; continue;
+                }
+                out += esc(ch); i++;
+            }
+            return out;
+        }
+
         function _codeShowTip() {
             const btn = document.getElementById('code-copy');
             if (!btn) return;
@@ -8819,7 +8882,15 @@ html, body {
             const gutter = document.createElement('div');
             gutter.className = 'code-gutter';
             holder.appendChild(gutter);
-            holder.appendChild(ta);
+            const hlbox = document.createElement('div');
+            hlbox.className = 'code-hlbox';
+            const hl = document.createElement('pre');
+            hl.className = 'code-hl'; hl.setAttribute('aria-hidden', 'true');
+            hlbox.appendChild(hl);
+            hlbox.appendChild(ta);
+            holder.appendChild(hlbox);
+            const paint = () => { hl.innerHTML = _vbHighlightLight(ta.value) + '\n'; };
+            paint();
             const sync = () => {
                 const lines = String(ta.value || '').split('\n').length;
                 let out = '';
@@ -8827,10 +8898,16 @@ html, body {
                 gutter.textContent = out;
                 gutter.scrollTop = ta.scrollTop;
             };
-            ta.addEventListener('input', sync);
-            ta.addEventListener('scroll', () => { gutter.scrollTop = ta.scrollTop; });
+            const syncAll = () => {
+                gutter.scrollTop = ta.scrollTop;
+                hl.scrollTop = ta.scrollTop;
+                hl.scrollLeft = ta.scrollLeft;
+            };
+            ta.addEventListener('input', () => { paint(); syncAll(); });
+            ta.addEventListener('scroll', syncAll);
             sync();
-            return sync;
+            syncAll();
+            return syncAll;
         }
         function _codeUpdateStatus() {
             const el = document.getElementById('code-status-pos');
