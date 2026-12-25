@@ -524,9 +524,25 @@ html, body {
             font-family: ui-monospace, Menlo, Consolas, monospace; color: #111;
         }
         .vb-titlebar .vb-dot { width: 8px; height: 8px; border-radius: 99px; background: #E5E7EB; margin-left: auto; }
-        .code-req { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--border); border-right: 3px solid var(--primary); border-radius: 8px; background: var(--card-bg); padding: 8px 10px; }
-        .code-req-t { font-size: 11px; font-weight: 800; color: var(--primary); white-space: nowrap; padding-top: 3px; }
-        .code-req-b { font-size: 12.5px; line-height: 1.85; color: var(--text-main); direction: rtl; text-align: right; white-space: pre-wrap; word-break: break-word; }
+        /* [مطلوب] شريط رفيع بيتفتح بالضغط — مش بلوك واقف فوق الكود */
+        .code-req { display: flex; gap: 8px; align-items: center; width: 100%; text-align: start; border: 1px solid var(--border);
+            border-inline-start: 3px solid var(--primary); border-radius: 8px; background: var(--card-bg); padding: 7px 10px;
+            cursor: pointer; font-family: inherit; }
+        .code-req-t { font-size: 11px; font-weight: 800; color: var(--primary); white-space: nowrap; }
+        .code-req-b { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.75; color: var(--text-main); direction: rtl; text-align: right;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .code-req-c { font-size: 11px; color: var(--text-muted); transition: transform .2s; }
+        .code-req.open { align-items: flex-start; }
+        .code-req.open .code-req-b { white-space: normal; }
+        .code-req.open .code-req-c { transform: rotate(180deg); }
+        /* [أدوات] شريط واحد مضغوط: زرار الرموز + Start، وشبكة الرموز مستخبية وراه */
+        .code-bar { display: flex; gap: 6px; align-items: stretch; }
+        .code-sym-toggle { flex: 0 0 46px; height: 44px; border-radius: 9px; border: 1.5px solid var(--border);
+            background: var(--card-bg); color: var(--text-main); font-size: 17px; cursor: pointer; touch-action: manipulation; }
+        .code-sym-toggle.on { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
+        .code-sym-toggle:active { transform: scale(.96); }
+        .code-bar .vb-start { flex: 1; }
+        .code-sym-panel { display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; }
         .vb-ide .CodeMirror-hscrollbar { height: 6px !important; }
         .vb-ide .CodeMirror-hscrollbar > div { height: 4px !important; border-radius: 3px; background: #C7CBD1 !important; }
         .vb-ide .CodeMirror-vscrollbar { width: 10px !important; }
@@ -567,15 +583,30 @@ html, body {
         .code-ctl-row:last-child { border-bottom: 0; }
         .code-ctl-name { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap; direction: ltr; }
         .code-ctl-val { font-size: 13px; line-height: 1.9; color: var(--text-main); white-space: pre-wrap; word-break: break-word; text-align: start; flex: 1; }
-        .vb-form { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #F9FAFB; }
+        /* [نموذج] لوحة الفورم زي نافذة VB: شريط عنوان + مساحة رمادية + أدوات متعادلة */
+        .vb-form { border: 1px solid #9CA3AF; border-radius: 8px; overflow: hidden; background: #F0F0F0;
+            box-shadow: 0 1px 3px rgba(0,0,0,.12); }
         .vb-form-title { display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            background: #E5E7EB; color: #111; font-size: 11.5px; font-weight: 800; padding: 6px 10px; }
+            background: linear-gradient(180deg, #F7F7F7, #E3E3E3); color: #111; font-size: 11.5px; font-weight: 800;
+            padding: 5px 9px; border-bottom: 1px solid #C9C9C9; }
         .vb-form-note { font-weight: 600; color: #4B5563; font-size: 10.5px; }
-        .vb-form-caret { color: #111; font-size: 13px; }
-        .vb-form-name { color: #111; font-weight: 800; }
+        .vb-form-caret { color: #111; font-size: 12px; }
+        .vb-form-name { color: #111; font-weight: 800; font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .2px; }
+        .vb-form-body { background: #F0F0F0; max-height: 32vh; overflow-y: auto; }
+        .vb-ctl-cap { font-size: 10px; font-weight: 700; color: #4B5563; }
+        .vb-ctl-input { height: 34px; border: 1px solid #7A7A7A; border-radius: 2px; background: #fff; color: #111;
+            font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 15px; padding: 0 7px; box-shadow: inset 0 1px 2px rgba(0,0,0,.14); }
+        .vb-ctl-lines { min-height: 66px; padding: 6px 7px; line-height: 1.7; }
+        .vb-ctl-select { border-radius: 2px; border: 1px solid #7A7A7A; height: 34px; box-shadow: none; }
+        .vb-ctl-label { font-size: 13px; font-weight: 600; color: #111; background: transparent; border: 0; border-radius: 0; padding: 2px 0; min-height: 18px; }
+        .vb-ctl-btn { height: 36px; border-radius: 3px; border: 1px solid #8C8C8C; color: #111; font-weight: 600; font-size: 13px;
+            background: linear-gradient(180deg, #FDFDFD, #E6E6E6); box-shadow: 0 1px 1px rgba(0,0,0,.1); font-family: 'Segoe UI', Tahoma, sans-serif; }
+        .vb-ctl-btn:active { transform: none; background: linear-gradient(180deg, #E6E6E6, #D6D6D6); }
+        .vb-ctl-check { accent-color: #2B579A; }
         .vb-ctl-select { appearance: auto; padding: 0 6px; }
-        .vb-form-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
-        @media (max-width: 560px) { .vb-form-body { grid-template-columns: 1fr; } }
+        .vb-form-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; direction: ltr; }
+        .vb-form-body .vb-ctl-cap { direction: ltr; text-align: left; }
+        @media (max-width: 400px) { .vb-form-body { gap: 6px; padding: 8px; } }
         .vb-ctl { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
         .vb-ctl-cap { font-size: 10.5px; font-weight: 800; color: #4B5563; direction: ltr; text-align: left; }
         .vb-ctl-input { height: 36px; border: 1px solid #D1D5DB; border-radius: 7px; background: #fff; color: #111;
@@ -583,9 +614,7 @@ html, body {
         .vb-ctl-check { width: 20px; height: 20px; accent-color: var(--primary); }
         .vb-ctl-checkbox, .vb-ctl-radiobutton { flex-direction: row; align-items: center; gap: 6px; }
         .vb-ctl-label { font-size: 13px; font-weight: 700; color: #111; background: #fff; border: 1px dashed #D1D5DB; border-radius: 7px; padding: 4px 8px; min-height: 22px; }
-        .vb-ctl-btn { height: 40px; border-radius: 8px; border: 1.5px solid var(--primary); background: var(--primary); color: var(--on-primary);
-            font-family: inherit; font-weight: 800; font-size: 13px; cursor: pointer; touch-action: manipulation; }
-        .vb-ctl-btn:active { transform: scale(.97); }
+        .vb-ctl-btn { cursor: pointer; touch-action: manipulation; }
         .vb-inputbox-row { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 8px; border-top: 1px dashed #D1D5DB; padding-top: 8px; }
         .vb-ctl-lines { height: auto; min-height: 76px; padding: 7px 8px; line-height: 1.8; resize: vertical; white-space: pre-wrap; }
         .vb-ctl-count { font-size: 10.5px; font-weight: 700; color: #6B7280; direction: rtl; text-align: right; }
@@ -7966,7 +7995,7 @@ html, body {
             wrap.className = 'vb-form';
             const bar = document.createElement('div');
             bar.className = 'vb-form-title';
-            bar.innerHTML = '<span class="vb-form-caret">▾</span><span class="vb-form-name">Form1</span><span class="vb-form-note">اكتب أو اختار في اللوحة وبعدين دوس الزر</span>';
+            bar.innerHTML = '<span class="vb-form-caret">▾</span><span class="vb-form-name">Form1</span><span class="vb-form-note"></span>';
             wrap.appendChild(bar);
             const body = document.createElement('div');
             body.className = 'vb-form-body';
@@ -9442,12 +9471,16 @@ html, body {
             dot.className = 'vb-dot';
             titlebar.appendChild(tab); titlebar.appendChild(dot);
 
-            // شريط الأدوات: شبكة رموز (٦ أعمدة) + صف أدوات (٨ أعمدة) + Start — كله باين بدون سحب
+            // شريط مضغوط: زرار الرموز + Start. شبكة الرموز مستخبية ورا الزرار
             const tools = document.createElement('div');
             tools.className = 'code-tools';
+            const symPanel = document.createElement('div');
+            symPanel.className = 'code-sym-panel';
+            symPanel.style.display = 'none';
 
             const symGrid = document.createElement('div');
             symGrid.className = 'code-grid code-grid-sym';
+            const _symPanel = symPanel;
             CODE_SYMBOLS.forEach(sym => {
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'code-sym'; b.textContent = sym;
@@ -9455,7 +9488,7 @@ html, body {
                 b.onclick = () => _codeInsert(sym);
                 symGrid.appendChild(b);
             });
-            tools.appendChild(symGrid);
+            symPanel.appendChild(symGrid);
 
             const auxGrid = document.createElement('div');
             auxGrid.className = 'code-grid code-grid-aux';
@@ -9484,14 +9517,28 @@ html, body {
             copyBtn.appendChild(copyTip);
             mkAux('code-undo', '↶', 'تراجع', () => _codeUndo());
             mkAux('code-redo', '↷', 'إعادة', () => _codeRedo());
-            tools.appendChild(auxGrid);
+            symPanel.appendChild(auxGrid);
 
+            const bar = document.createElement('div');
+            bar.className = 'code-bar';
+            const symToggle = document.createElement('button');
+            symToggle.type = 'button'; symToggle.id = 'code-sym-toggle'; symToggle.className = 'code-sym-toggle';
+            symToggle.textContent = '⌨';
+            symToggle.setAttribute('aria-label', 'لوحة الرموز والأسهم');
+            symToggle.onclick = () => {
+                const open = symPanel.style.display === 'none';
+                symPanel.style.display = open ? '' : 'none';
+                symToggle.classList.toggle('on', open);
+            };
             const runBtn = document.createElement('button');
             runBtn.type = 'button'; runBtn.id = 'code-run'; runBtn.className = 'vb-start';
             runBtn.textContent = '▶ Start';
             runBtn.setAttribute('aria-label', 'تشغيل الكود');
             runBtn.onclick = () => _codeRunNow();
-            tools.appendChild(runBtn);
+            bar.appendChild(symToggle);
+            bar.appendChild(runBtn);
+            tools.appendChild(symPanel);
+            tools.appendChild(bar);
 
             // المحرر — textarea بتتحول CodeMirror لو المكتبة حمّلت
             const ta = document.createElement('textarea');
@@ -9562,9 +9609,12 @@ html, body {
             // [مطلوب] وصف عربي للمطلوب — بيتعرض للطالب، ومش بيتقارن بيه ناتج
             const _reqText = _codeRequirement(q);
             if (_reqText) {
-                const reqBox = document.createElement('div');
+                const reqBox = document.createElement('button');
+                reqBox.type = 'button';
                 reqBox.className = 'code-req';
-                reqBox.innerHTML = '<span class="code-req-t">المطلوب</span><span class="code-req-b">' + esc(_reqText) + '</span>';
+                reqBox.setAttribute('aria-label', 'المطلوب');
+                reqBox.innerHTML = '<span class="code-req-t">المطلوب</span><span class="code-req-b">' + esc(_reqText) + '</span><span class="code-req-c">▾</span>';
+                reqBox.onclick = () => reqBox.classList.toggle('open');
                 wrap.appendChild(reqBox);
             }
             const _formPanel = _vbBuildFormPanel(q && q.answer ? q.answer : '', q);
