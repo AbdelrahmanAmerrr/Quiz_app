@@ -8739,8 +8739,20 @@ html, body {
                     if (op === '/') { const d = toNum(b); if (d === 0) rerr('قسمة على صفر'); return toNum(a) / d; }
                     if (op === '\\') { const d = Math.trunc(toNum(b)); if (d === 0) rerr('قسمة على صفر'); return Math.trunc(toNum(a) / d); }
                     if (op === 'mod') { const d = toNum(b); if (d === 0) rerr('باقي القسمة على صفر'); return toNum(a) % d; }
-                    if (op === '=') return toStr(a) === toStr(b) || toNum(a) === toNum(b);
-                    if (op === '<>') return !(toStr(a) === toStr(b) || toNum(a) === toNum(b));
+                    // [إصلاح] نصين بيتقارنوا كنص. قبل كده toNum كانت بتحوّل أي نص مش رقمي لصفر،
+                    // فـ If name = "أحمد" كانت بترجع صح لأي اسم، وIf s = "" كانت بترجع صح دايمًا.
+                    const _eq = () => {
+                        const aS = (typeof a === 'string'), bS = (typeof b === 'string');
+                        if (aS && bS) return toStr(a) === toStr(b);
+                        if (aS || bS) {
+                            const strSide = aS ? a : b;
+                            if (String(strSide).trim() === '') return false;   // '' مش بتساوي رقم
+                            return toNum(a) === toNum(b);
+                        }
+                        return toStr(a) === toStr(b) || toNum(a) === toNum(b);
+                    };
+                    if (op === '=') return _eq();
+                    if (op === '<>') return !_eq();
                     if (op === '<') return toNum(a) < toNum(b);
                     if (op === '>') return toNum(a) > toNum(b);
                     if (op === '<=') return toNum(a) <= toNum(b);
@@ -8838,9 +8850,17 @@ html, body {
                 if (s.type === 'compound') {
                     const cur = evalExpr(s.target);
                     const rhs = evalExpr(s.value);
+                    // [إصلاح] لو الهدف متغير رقمي، + بتحسب جمع مش لزق — زي VB من غير Option Strict
+                    let _tgtType = '';
+                    try {
+                        const _nm = (s.target && s.target.name) ? String(s.target.name) : '';
+                        const _rec = _nm ? lookup(_nm) : null;
+                        _tgtType = _rec ? String(_rec.vtype || '') : '';
+                    } catch (e) { _tgtType = ''; }
+                    const _numTarget = /^(integer|long|short|byte|single|double|decimal|int32|int64)$/i.test(_tgtType);
                     let val;
                     if (s.op === '&') val = toStr(cur) + toStr(rhs);
-                    else if (s.op === '+') val = (typeof cur === 'string' || typeof rhs === 'string') ? toStr(cur) + toStr(rhs) : toNum(cur) + toNum(rhs);
+                    else if (s.op === '+') val = (!_numTarget && (typeof cur === 'string' || typeof rhs === 'string')) ? toStr(cur) + toStr(rhs) : toNum(cur) + toNum(rhs);
                     else if (s.op === '-') val = toNum(cur) - toNum(rhs);
                     else if (s.op === '*') val = toNum(cur) * toNum(rhs);
                     else if (s.op === '/') { const d = toNum(rhs); if (d === 0) rerr('قسمة على صفر'); val = toNum(cur) / d; }
