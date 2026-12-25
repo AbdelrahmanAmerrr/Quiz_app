@@ -621,6 +621,8 @@ html, body {
         .vb-form-help { background: #fff; border-bottom: 1px solid #C9C9C9; color: #111; font-size: 10.5px;
             font-weight: 700; padding: 4px 9px; }
         .vb-form.has-help .vb-form-body { max-height: calc(32vh - 23px); }
+        .code-model-form { margin-top: 8px; }
+        .code-model-form .vb-form-body { max-height: none; }
         .vb-ctl-input { height: 36px; border: 1px solid #D1D5DB; border-radius: 7px; background: #fff; color: #111;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; padding: 0 8px; width: 100%; box-sizing: border-box; }
         .vb-ctl-check { width: 20px; height: 20px; accent-color: var(--primary); }
@@ -8044,7 +8046,7 @@ html, body {
 
         // [WinForms] لوحة الفورم: بتترسم بالأدوات اللي الكود بيستخدمها بس
         let _vbForm = null;
-        function _vbBuildFormPanel(src, q) {
+        function _vbBuildFormPanel(src, q, opts) {
             const found = _vbScanControls(src);
             // [تلميح] الأدوات اللي السؤال سمّاها بتظهر في الفورم كمان، حتى لو الكود مش بيستخدمها باسمها
             // (زي RadioButton2 اللي جوه Else) — عشان الطالب يقدر يختارها فعلاً
@@ -8066,7 +8068,7 @@ html, body {
             let mi;
             while ((mi = reIn.exec(String(src || '')))) prompts.push(mi[1]);
             if (!names.length && !prompts.length) { _vbForm = null; return null; }
-            const state = _vbDefaultControls();
+            const state = (opts && opts.state) ? opts.state : _vbDefaultControls();
             const _qItemsAll = (q && Array.isArray(q.listItems)) ? q.listItems.slice() : null;
             const _qItemsMap = (q && q.listItems && !Array.isArray(q.listItems) && typeof q.listItems === 'object') ? q.listItems : null;
             const _qItems = _qItemsAll ? _qItemsAll.slice() : [];
@@ -8234,8 +8236,27 @@ html, body {
             }
             state.__sync = () => { syncers.forEach(f => { try { f(); } catch (e) {} }); };
             state.__sync();
-            _vbForm = state;
+            if (!(opts && opts.noGlobal)) _vbForm = state;
             return wrap;
+        }
+
+        // [نموذج] نفس نافذة الفورم لكن بعد تشغيل الإجابة النموذجية — بتتعرض في صفحة الإجابة الصح
+        function _vbModelFormEl(q, iq) {
+            try {
+                const st = _vbDefaultControls();
+                const queues = (iq && iq.queues) ? iq.queues : {};
+                const flat = (iq && iq.flat) ? iq.flat : [];
+                _vbRun(String((q && q.answer) || ''), { form: st, inputs: flat, inputQueues: queues });
+                const el = _vbBuildFormPanel(String((q && q.answer) || ''), q, { state: st, noGlobal: true });
+                if (el) { el.style.pointerEvents = 'none'; el.classList.add('vb-form-static'); }
+                return el;
+            } catch (e) { return null; }
+        }
+        function _vbMountModelForm(hostId, q, iq) {
+            const host = document.getElementById(hostId);
+            if (!host) return;
+            const el = _vbModelFormEl(q, iq);
+            if (el) { host.innerHTML = ''; host.appendChild(el); }
         }
 
         // عرض ناتج التشغيل: سطور الكونسول + صناديق MsgBox زي WinForms
@@ -10053,7 +10074,8 @@ html, body {
             const expectedBlock = hasExpected
                 ? '<div class="code-block-label">الناتج المتوقع</div><pre class="code-run-pre">' + esc(expected) + '</pre>'
                 : '';
-            const _modelCtlHtml = _vbControlsHtml(modelCtl, 'آخر قيمة في أدوات النموذج — بعد تشغيل الإجابة النموذجية');
+            const _modelCtlHtml = '<div class="code-model-form" id="code-model-form-slot"></div>' +
+                _vbControlsHtml(modelCtl, 'آخر قيمة في أدوات النموذج — بعد تشغيل الإجابة النموذجية');
             const modelBlock = '<div class="code-pair">' +
                     '<div><div class="code-block-label">كودك</div><pre class="code-block">' + _vbHighlight(code) + '</pre></div>' +
                     '<div><div class="code-block-label">الإجابة النموذجية</div><pre class="code-block">' + _vbHighlight(q.answer) + '</pre>' + _modelCtlHtml + '</div>' +
@@ -10063,6 +10085,9 @@ html, body {
                 (hasExpected
                     ? '<details class="code-reveal"><summary>إظهار الإجابة النموذجية</summary>' + modelBlock + expl + '</details>'
                     : modelBlock + expl);
+            _vbMountModelForm('code-model-form-slot', q, _vbInputQueues());
+            const _mfSlot = document.getElementById('code-model-form-slot');
+            if (_mfSlot && hasExpected) { try { const det = _mfSlot.closest('details'); if (det) det.open = true; } catch (e) {} }
         }
 
         function _codeSelfGrade(ok) {
@@ -10093,6 +10118,7 @@ html, body {
                     <div>
                         <div class="code-block-label">الإجابة النموذجية</div>
                         <pre class="code-block">${_vbHighlight(q.answer)}</pre>
+                        <div class="code-model-form" id="code-model-form-slot"></div>
                     </div>
                 </div>
                 ${q.explanation ? `<div class="code-block-label">الشرح</div>
@@ -10102,6 +10128,7 @@ html, body {
                     <button type="button" class="cs-bad" id="code-self-bad">حليتها غلط</button>
                 </div>
                 <div class="code-hint" style="margin-top:8px;">تقييمك لنفسك بس — السؤال مش داخل في النقاط.</div>`;
+            _vbMountModelForm('code-model-form-slot', q, _vbInputQueues());
             const okBtn  = document.getElementById('code-self-ok');
             const badBtn = document.getElementById('code-self-bad');
             if (okBtn)  okBtn.onclick  = () => handleSelection(null, code, q, true);
