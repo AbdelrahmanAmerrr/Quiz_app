@@ -6735,7 +6735,7 @@ html, body {
                 const _statusText = _isCode ? '' : (log.isCorrect ? '✅ صحيح' : (log.chosen ? '❌ خطأ' : '⏱️ متروك'));
                 const _analysisBlock = (_isCode && log.analysis && log.analysis.length)
                     ? '<div class="code-analysis"><div class="code-analysis-title">تحليل الناتج</div><ul>' +
-                        log.analysis.map(a => '<li>' + esc(a.text) + (a.line ? ' <span class="code-analysis-line">(السطر ' + a.line + ')</span>' : '') + '</li>').join('') +
+                        log.analysis.map(a => '<li>' + esc(a.text) + (a.line ? ' <span class="code-analysis-line">(السطر ' + _vbArNum(a.line) + ')</span>' : '') + '</li>').join('') +
                       '</ul></div>'
                     : '';
                 const _answerBlock = _isCode
@@ -7670,7 +7670,10 @@ html, body {
 
 
         // ═══ [تحليل] ليه الناتج مختلف؟ بلغة عادية، من غير أي حكم صح/غلط ═══
-        function _vbAnalyze(code, run, expected) {
+        function _vbArNum(n) {
+            return String(n == null ? '' : n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+        }
+        function _vbAnalyze(code, run, expected, opts) {
             const notes = [];
             const srcLines = String(code || '').split(/\r?\n/);
             const add = (text, line) => notes.push({ text: text, line: line || null });
@@ -7718,6 +7721,71 @@ html, body {
 
             // ── قواعد الأخطاء الشائعة (كل قاعدة بتشاور على السطر) ──
             const rules = [];
+            // بنجرّب إصلاح مرشّح ونعيد التشغيل — لو الناتج بقى مطابق يبقى ده السبب
+            const tryRun = (src2) => { try { return _vbRun(src2, opts || {}); } catch (e) { return null; } };
+            const matchesFix = (r2) => !!(r2 && !r2.error && _vbNormalizeOut(r2.output) === expTxt);
+            const declaredVars = [];
+            srcLines.forEach(l => {
+                const md = l.match(/^\s*Dim\s+([^\n]+?)\s+As\s+/i);
+                if (md) md[1].split(',').forEach(v => { const t = v.trim(); if (/^[A-Za-z_]\w*$/.test(t)) declaredVars.push(t); });
+            });
+
+            // ١) شرط If معكوس
+            const FLIP = { '>': '<', '<': '>', '>=': '<=', '<=': '>=', '=': '<>' };
+            for (let i = 0; i < srcLines.length; i++) {
+                const ln = srcLines[i];
+                if (!/^\s*(If|ElseIf)\b/i.test(ln)) continue;
+                const m = ln.match(/(<=|>=|<>|=|<|>)/);
+                if (!m || !FLIP[m[1]]) continue;
+                const alt = srcLines.slice();
+                alt[i] = ln.replace(m[1], FLIP[m[1]]);
+                if (matchesFix(tryRun(alt.join('\n')))) {
+                    rules.push({ text: 'الشرط هنا معكوس — لو قلبت المقارنة للناحية الصح، الناتج بيطلع زي المتوقع بالظبط.', line: i + 1 });
+                    break;
+                }
+            }
+            // ٢) متغير غلط في الطباعة
+            if (firstDiff >= 0 && srcLine) {
+                const printLine = srcLines[srcLine - 1] || '';
+                const mv = printLine.match(/\b(MsgBox|Console\.WriteLine|Console\.Write)\s*\((.*)\)/i);
+                if (mv) {
+                    const ids = (mv[2].match(/[A-Za-z_]\w*/g) || []).filter(x => declaredVars.indexOf(x) >= 0);
+                    let found = false;
+                    for (const a of ids) {
+                        for (const b of declaredVars) {
+                            if (a === b || found) continue;
+                            const alt = srcLines.slice();
+                            alt[srcLine - 1] = printLine.replace(new RegExp('\\b' + a + '\\b'), b);
+                            if (matchesFix(tryRun(alt.join('\n')))) {
+                                rules.push({ text: 'بتطبع المتغير «' + a + '» والمفروض تطبع «' + b + '».', line: srcLine });
+                                found = true;
+                            }
+                        }
+                    }
+                }
+            }
+            // ٣) فهرس مصفوفة ثابت جوه حلقة
+            let idxRuleDone = false;
+            srcLines.forEach((ln, i) => {
+                if (idxRuleDone) return;
+                const mf = ln.match(/\bFor\s+([A-Za-z_]\w*)\s*=/i);
+                if (!mf) return;
+                const v = mf[1];
+                for (let j = i + 1; j < Math.min(srcLines.length, i + 30); j++) {
+                    if (/^\s*Next\b/i.test(srcLines[j])) break;
+                    const ma = srcLines[j].match(/\b([A-Za-z_]\w*)\s*\(\s*(\d+)\s*\)/);
+                    if (!ma) continue;
+                    const isArr = new RegExp('\\bDim\\b[^\\n]*\\b' + ma[1] + '\\s*\\(').test(srcLines.slice(0, i + 1).join('\n'));
+                    if (!isArr) continue;
+                    const alt = srcLines.slice();
+                    alt[j] = srcLines[j].replace(ma[0], ma[1] + '(' + v + ')');
+                    if (matchesFix(tryRun(alt.join('\n')))) {
+                        rules.push({ text: 'بتستخدم الرقم الثابت ' + ma[2] + ' كفهرس للمصفوفة جوه الحلقة، والمفروض تستخدم متغير الحلقة «' + v + '» عشان تلف على كل الخانات.', line: j + 1 });
+                        idxRuleDone = true;
+                        return;
+                    }
+                }
+            });
             // حدود الحلقة: For i = 1 To ... مع مصفوفة بتتقرا/بتتكتب بـ (i)
             srcLines.forEach((ln, idx) => {
                 const mFor = ln.match(/\bFor\s+([A-Za-z_]\w*)\s*=\s*(\d+)\s+To\b/i);
@@ -9200,7 +9268,7 @@ html, body {
             const expected = String((q && q.expectedOutput) || '').trim();
             const hasExpected = !!expected;
             // مفيش حكم ولا درجة: بنشرح بس إيه اللي حصل وليه
-            const analysis = _vbAnalyze(code, run, expected);
+            const analysis = _vbAnalyze(code, run, expected, { form: _vbForm, inputs: _inputs });
             handleSelection(null, code, q, false);
             const log = userQuizAnswersLog[qIndex];
             if (log) {
@@ -9224,7 +9292,7 @@ html, body {
                     : '<div class="code-run-empty">مفيش ناتج مطبوع من الكود.</div>');
             const analysisHtml = (analysis && analysis.length)
                 ? '<div class="code-analysis"><div class="code-analysis-title">تحليل الناتج</div><ul>' +
-                    analysis.map(a => '<li>' + esc(a.text) + (a.line ? ' <span class="code-analysis-line">(السطر ' + a.line + ')</span>' : '') + '</li>').join('') +
+                    analysis.map(a => '<li>' + esc(a.text) + (a.line ? ' <span class="code-analysis-line">(السطر ' + _vbArNum(a.line) + ')</span>' : '') + '</li>').join('') +
                   '</ul></div>'
                 : '';
             const expectedBlock = hasExpected
