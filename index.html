@@ -7436,27 +7436,34 @@ html, body {
                 p++;
                 const t = ln.toks;
                 let i = 1;
+                if (t[0] && t[0].t === 'id' && /^(dim|const|static)$/i.test(t[0].v)) i = 1;
                 const names = [];
-                while (i < t.length && !(t[i].t === 'id' && t[i].v.toLowerCase() === 'as')) {
-                    if (t[i].t === 'id') {
-                        const nm = t[i].v; i++;
-                        let size = null;
-                        if (t[i] && t[i].v === '(') {
-                            i++;
-                            if (t[i] && t[i].t === 'num') { size = t[i].v; i++; }
-                            if (t[i] && t[i].v === ')') i++;
-                        }
-                        names.push({ name: nm, size: size });
-                    } else if (t[i].v === ',') i++;
-                    else err(ln.no, 'صيغة Dim مش مفهومة');
+                const isAs = (k) => t[k] && t[k].t === 'id' && t[k].v.toLowerCase() === 'as';
+                while (i < t.length) {
+                    if (t[i].v === ',') { i++; continue; }
+                    if (t[i].t !== 'id') { i++; continue; }
+                    const nm = t[i].v; i++;
+                    let size = null, dynamic = false;
+                    if (t[i] && t[i].v === '(') {
+                        i++;
+                        if (t[i] && t[i].t === 'num') { size = t[i].v; i++; }
+                        else dynamic = true;
+                        if (t[i] && t[i].v === ')') i++;
+                    }
+                    let vt = null;
+                    if (isAs(i)) { vt = (t[i + 1] || {}).v; i += 2; }
+                    names.push({ name: nm, size: size, dynamic: dynamic, type: vt });
+                    if (t[i] && t[i].v === '=') break;   // Dim x As Integer = 5
                 }
-                if (!t[i] || t[i].v.toLowerCase() !== 'as') err(ln.no, 'Dim لازم يكون فيها As والنوع');
-                const vtype = (t[i + 1] || {}).v;
-                if (!vtype) err(ln.no, 'محتاج نوع بعد As');
-                const rest = t.slice(i + 2);
+                const rest = t.slice(i);
                 let init = null;
                 if (rest.length && rest[0].v === '=') init = exprFrom(rest, 1, ln.no);
-                return { type: 'dim', names: names, vtype: vtype, init: init, line: ln.no };
+                // زي VB: أي اسم من غير نوع بياخد نوع الجملة نفسها
+                let stType = null;
+                names.forEach((n) => { if (n.type) stType = n.type; });
+                if (!stType) stType = 'Object';
+                names.forEach((n) => { if (!n.type) n.type = stType; });
+                return { type: 'dim', names: names, vtype: stType, init: init, line: ln.no };
             }
 
             function parseProc(ln, idxSub) {
@@ -7649,6 +7656,18 @@ html, body {
                         if (tk.t === 'id' && /^(sub|function)$/i.test(tk.v)) { idxSub = q; break; }
                     }
                     if (idxSub >= 0) return parseProc(ln, idxSub);
+                    // تعريف على مستوى الفورم من غير Dim: Public Arr() As String
+                    return parseDim({ no: ln.no, toks: [{ t: 'id', v: 'Dim' }].concat(ln.toks.slice(1)) });
+                }
+                if (k === 'redim') {
+                    p++;
+                    const t2 = ln.toks;
+                    let j = 1, preserve = false;
+                    if (t2[j] && t2[j].t === 'id' && t2[j].v.toLowerCase() === 'preserve') { preserve = true; j++; }
+                    const nm = (t2[j] || {}).v;
+                    let sizeTok = null;
+                    if (t2[j + 1] && t2[j + 1].v === '(') { sizeTok = (t2[j + 2] || {}).v; }
+                    return { type: 'redim', name: nm, size: sizeTok, preserve: preserve, line: ln.no };
                 }
                 if (k === 'return') { p++; return { type: 'return', expr: ln.toks.length > 1 ? exprFrom(ln.toks, 1, ln.no) : null, line: ln.no }; }
                 if (k === 'call' && ln.toks.length > 1) { p++; return { type: 'call', expr: exprFrom(ln.toks, 1, ln.no), line: ln.no }; }
@@ -8110,6 +8129,7 @@ html, body {
             const messages = [];     // MsgBox لوحدها للعرض
             let lineBuf = '';
             const frames = [Object.create(null)];
+            const UNDECLARED = Object.create(null);   // متغيرات مستخدمة من غير Dim — للتحليل بس
             const toStr = (v) => (v === true ? 'True' : v === false ? 'False' : (v === null || v === undefined ? '' : String(v)));
             const toNum = (v) => (typeof v === 'number' ? v : (v === true ? -1 : (v === false ? 0 : (parseFloat(toStr(v)) || 0))));
             const rerr = (msg) => { throw { line: curLine, msg: msg }; };
@@ -8248,7 +8268,9 @@ html, body {
                     }
                 }
                 if (/^[A-Za-z]+\d+$/.test(name)) rerr('الأداة «' + name + '» مش موجودة في اللوحة — مش مدعومة في المشغّل');
-                rerr('المتغير «' + name + '» مش معرّف — لازم Dim قبله');
+                // زي VB من غير Option Explicit: القراءة من متغير مش متعرّف = Empty (0 أو "")
+                UNDECLARED[String(name).split('.')[0]] = 1;
+                return '';
             }
             function setVar(name, val, vtype) {
                 const dot = String(name).indexOf('.');
@@ -8426,10 +8448,16 @@ html, body {
             function assignTo(target, val) {
                 if (target && target.k === 'call') {
                     const nm = target.name;
-                    const rec = lookup(nm);
-                    if (!rec || !Object.prototype.hasOwnProperty.call(rec, 'arr')) rerr('«' + nm + '» مش مصفوفة معرّفة');
+                    let rec = lookup(nm);
                     const idx = Math.trunc(toNum(evalExpr(target.args[0])));
-                    if (idx < 0 || idx >= rec.arr.length) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + nm + ')');
+                    if (idx < 0) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + nm + ')');
+                    if (!rec || !Object.prototype.hasOwnProperty.call(rec, 'arr')) {
+                        // زي VB من غير Option Explicit: StudentAge(0) = 18 بتعرّف المصفوفة وتكبر لوحدها
+                        if (rec && Array.isArray(rec.v)) { rec.arr = rec.v; delete rec.v; }
+                        else { rec = { vtype: 'Object', arr: [], auto: true }; frames[frames.length - 1][nm] = rec; }
+                    }
+                    if (rec.auto || !rec.declared) { while (rec.arr.length <= idx) rec.arr.push(0); }
+                    else if (idx >= rec.arr.length) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + nm + ')');
                     rec.arr[idx] = val;
                     return;
                 }
@@ -8440,16 +8468,28 @@ html, body {
                 tick();
                 if (s.type === 'nop') return;
                 if (s.type === 'dim') {
-                    const t = String(s.vtype || 'Integer').toLowerCase();
-                    const def = defFor(t);
                     s.names.forEach((nm) => {
+                        const vt = nm.type || s.vtype || 'Object';
+                        const def = defFor(vt);
                         if (nm.size != null) {
                             const n = Math.trunc(nm.size);
-                            frames[frames.length - 1][nm.name] = { vtype: s.vtype, arr: new Array(n + 1).fill(def) };
+                            frames[frames.length - 1][nm.name] = { vtype: vt, arr: new Array(n + 1).fill(def), declared: true };
+                        } else if (nm.dynamic) {
+                            frames[frames.length - 1][nm.name] = { vtype: vt, v: null, declared: true, dynamic: true };
                         } else {
-                            frames[frames.length - 1][nm.name] = { vtype: s.vtype, v: s.init ? evalExpr(s.init) : def };
+                            frames[frames.length - 1][nm.name] = { vtype: vt, v: s.init ? evalExpr(s.init) : def, declared: true };
                         }
                     });
+                    return;
+                }
+                if (s.type === 'redim') {
+                    let rec = lookup(s.name);
+                    if (!rec) { rec = { vtype: 'Object', declared: true }; frames[frames.length - 1][s.name] = rec; }
+                    const n = s.size == null ? 0 : Math.trunc(toNum(parseFloat(s.size)));
+                    const old = Array.isArray(rec.arr) ? rec.arr : (Array.isArray(rec.v) ? rec.v : []);
+                    const fresh = new Array(n + 1).fill(0);
+                    if (s.preserve) { for (let i = 0; i < Math.min(old.length, fresh.length); i++) fresh[i] = old[i]; }
+                    rec.arr = fresh; rec.declared = true; rec.dynamic = true; delete rec.v;
                     return;
                 }
                 if (s.type === 'set') { assignTo(s.target, evalExpr(s.value)); return; }
@@ -8541,7 +8581,7 @@ html, body {
             const finish = (errObj) => {
                 if (lineBuf) { log.push({ kind: 'console', text: lineBuf, line: curLine }); lineBuf = ''; }
                 const output = log.map(e => e.text).join('\n');
-                const base = { output: output, messages: messages, log: log, steps: steps };
+                const base = { output: output, messages: messages, log: log, steps: steps, undeclared: Object.keys(UNDECLARED) };
                 if (errObj) return Object.assign(base, { error: errObj.error, line: errObj.line });
                 return Object.assign(base, { error: null, line: null });
             };
@@ -8560,6 +8600,7 @@ html, body {
                 return finish(null);
             } catch (e) {
                 if (e && e.ctrl) {
+                    if (/^(sub|function):exit$/.test(e.ctrl)) return finish(null);   // Exit Sub في جزء كود على مستوى الفورم
                     return finish({ error: 'السطر ' + curLine + ': ' + (/:(exit)$/.test(e.ctrl) ? 'Exit برّه أي إجراء أو حلقة' : 'Continue برّه أي حلقة'), line: curLine });
                 }
                 const ln = (e && e.line) || curLine;
