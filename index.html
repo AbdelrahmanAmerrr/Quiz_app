@@ -8046,6 +8046,20 @@ html, body {
         let _vbForm = null;
         function _vbBuildFormPanel(src, q) {
             const found = _vbScanControls(src);
+            // [تلميح] الأدوات اللي السؤال سمّاها بتظهر في الفورم كمان، حتى لو الكود مش بيستخدمها باسمها
+            // (زي RadioButton2 اللي جوه Else) — عشان الطالب يقدر يختارها فعلاً
+            const _hintsForNames = (q && q.formHints && typeof q.formHints === 'object' && !Array.isArray(q.formHints)) ? q.formHints : null;
+            if (_hintsForNames) {
+                const _canon = { textbox: 'TextBox', combobox: 'ComboBox', listbox: 'ListBox', radiobutton: 'RadioButton',
+                                 checkbox: 'CheckBox', label: 'Label', button: 'Button', form: 'Form' };
+                Object.keys(_hintsForNames).forEach(nm => {
+                    if (found[nm]) return;
+                    const m2 = String(nm).match(/^(TextBox|ComboBox|ListBox|RadioButton|CheckBox|Label|Button|Form)(\d+)$/i);
+                    if (!m2) return;
+                    const kind = m2[1].toLowerCase();
+                    found[nm] = { name: _canon[kind] + m2[2], kind: kind, index: Number(m2[2]) };
+                });
+            }
             const names = Object.keys(found);
             const prompts = [];
             const reIn = /InputBox\s*\(\s*"([^"]*)"/gi;
