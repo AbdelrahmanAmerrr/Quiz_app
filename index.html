@@ -405,6 +405,17 @@ html, body {
         }
         .code-area-wrap .code-area::selection { background: rgba(37,99,235,.25); }
         .code-area-wrap .code-area:focus { outline: none; }
+        /* [إكمال] قايمة اقتراحات فوق مربع الكود */
+        .vb-ac {
+            position: fixed; z-index: 9999; min-width: 180px; max-width: 280px;
+            background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,.16); overflow: hidden; direction: ltr;
+        }
+        .vb-ac-item { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; cursor: pointer; }
+        .vb-ac-item:hover, .vb-ac-item.on { background: var(--primary-light); }
+        .vb-ac-w { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; font-weight: 800; color: #0F1A2C; white-space: nowrap; }
+        .vb-ac-d { font-family: 'DM Sans', sans-serif; font-size: 11.5px; color: var(--text-muted); direction: rtl; }
+
 
         .code-hint { font-size: 11.5px; color: var(--text-muted); text-align: center; line-height: 1.7; }
         .code-submit {
@@ -412,27 +423,31 @@ html, body {
             background: var(--primary); color: var(--on-primary); font-weight: 800; font-size: 15px; font-family: inherit;
         }
         .code-submit:disabled { opacity: .6; cursor: default; }
-        /* [كود] شريط الأدوات: قوالب + رموز + تراجع/إعادة + أسهم + Tab
-           صف واحد بيتزحلق أفقيًا عشان يوفّر مساحة فوق الكيبورد، وزرار التشغيل والنسخ ثابتين على اليمين */
+        /* [كود] شريط الأدوات: شبكة ثابتة بدون سحب — كل الرموز باينة مرة واحدة */
         .code-tools {
-            display: flex; flex-direction: column; gap: 6px; align-items: stretch; direction: rtl;
-            margin: 0 0 8px; padding: 6px 0;
-            position: sticky; top: var(--vv-top, 0px); z-index: 6;
-            background: var(--card-bg); border-bottom: 1px solid var(--border);
-            touch-action: manipulation;
+            display: flex; flex-direction: column; gap: 4px; align-items: stretch;
+            position: sticky; bottom: 0; z-index: 6;
+            margin: 6px 0 0; padding: 6px 0 4px;
+            background: var(--card-bg); border-top: 1px solid var(--border);
+            direction: rtl; touch-action: manipulation;
         }
-        .code-tools-main { display: flex; align-items: center; gap: 6px; }
-        .code-tools-scroll {
-            display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0;
-            overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
-            scrollbar-width: none; padding: 2px 0; touch-action: pan-x;
+        .code-grid { display: grid; gap: 4px; direction: ltr; }   /* الرموز من الشمال لليمين زي الكود */
+        .code-grid-sym { grid-template-columns: repeat(6, 1fr); }
+        .code-grid-aux { grid-template-columns: repeat(8, 1fr); }
+        .code-tools .code-sym, .code-tools .code-snip {
+            width: 100%; min-width: 0; height: 44px; padding: 0 4px; border-radius: 9px;
+            border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text-main);
+            font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+            touch-action: manipulation; position: relative;
         }
-        .code-tools-scroll::-webkit-scrollbar { display: none; }
-        .code-sep { flex: 0 0 auto; width: 1px; height: 26px; background: var(--border); margin: 0 2px; }
-        @media (min-width: 620px) {
-            .code-tools-main { flex-wrap: wrap; }
-            .code-tools-scroll { flex-wrap: wrap; overflow: visible; }
+        .code-tools .code-sym:active { transform: scale(.95); background: var(--primary-light); }
+        .code-tools .vb-start {
+            width: 100%; height: 44px; border-radius: 9px; border: none; cursor: pointer;
+            background: #16A34A; color: #fff; font-family: inherit; font-weight: 800; font-size: 14.5px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation;
         }
+        .code-tools .vb-start:active { transform: scale(.98); }
         .code-sym-action { min-width: 82px; font-family: inherit; font-size: 12px; }
         .code-sym {
             position: relative; flex: 0 0 auto;
@@ -509,6 +524,9 @@ html, body {
             font-family: ui-monospace, Menlo, Consolas, monospace; color: #111;
         }
         .vb-titlebar .vb-dot { width: 8px; height: 8px; border-radius: 99px; background: #E5E7EB; margin-left: auto; }
+        .code-req { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--border); border-right: 3px solid var(--primary); border-radius: 8px; background: var(--card-bg); padding: 8px 10px; }
+        .code-req-t { font-size: 11px; font-weight: 800; color: var(--primary); white-space: nowrap; padding-top: 3px; }
+        .code-req-b { font-size: 12.5px; line-height: 1.85; color: var(--text-main); direction: rtl; text-align: right; white-space: pre-wrap; word-break: break-word; }
         .vb-ide .CodeMirror-hscrollbar { height: 6px !important; }
         .vb-ide .CodeMirror-hscrollbar > div { height: 4px !important; border-radius: 3px; background: #C7CBD1 !important; }
         .vb-ide .CodeMirror-vscrollbar { width: 10px !important; }
@@ -563,6 +581,8 @@ html, body {
             font-family: inherit; font-weight: 800; font-size: 13px; cursor: pointer; touch-action: manipulation; }
         .vb-ctl-btn:active { transform: scale(.97); }
         .vb-inputbox-row { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 8px; border-top: 1px dashed #D1D5DB; padding-top: 8px; }
+        .vb-ctl-lines { height: auto; min-height: 76px; padding: 7px 8px; line-height: 1.8; resize: vertical; white-space: pre-wrap; }
+        .vb-ctl-count { font-size: 10.5px; font-weight: 700; color: #6B7280; direction: rtl; text-align: right; }
         .vb-msgbox { margin: 8px 0; border: 1px solid #D1D5DB; border-radius: 8px; background: #fff; overflow: hidden; }
         .vb-msgbox-title { background: #E5E7EB; color: #111; font-size: 11.5px; font-weight: 800; padding: 5px 10px; }
         .vb-msgbox-body { color: #111; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.9;
@@ -3039,7 +3059,7 @@ html, body {
                         <div class="admin-form-group" id="form-q-expected-wrap" style="display:none;">
                             <label style="font-size:12px; font-weight:800; display:block; margin-bottom:6px;">الناتج المتوقع (اختياري)</label>
                             <textarea id="form-q-expected" dir="ltr" rows="3" spellcheck="false" style="width:100%; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); box-sizing:border-box;" placeholder="1&#10;2&#10;3&#10;4&#10;5"></textarea>
-                            <small style="font-size:11.5px; color:var(--text-muted);">لو كتبته، المنصة هتشغّل كود الطالب وتقارن ناتجه بيه وتقول مطابق ولا مختلف. سيبها فاضية لو عايز التقييم الذاتي بس.</small>
+                            <small style="font-size:11.5px; color:var(--text-muted);">لو كتبت ناتج حرفي، المنصة هتشغّل كود الطالب وتقارن ناتجه بيه. ولو كتبت وصف عربي (جملة)، هيظهر للطالب في خانة «المطلوب» فوق المحرر ومش هيتقارن بيه ناتج. سيبها فاضية لو مش محتاج.</small>
                         </div>
                         <div class="admin-form-group"><input type="text" id="form-q-opt1" placeholder="الخيار الأول..."></div>
                         <div class="admin-form-group"><input type="text" id="form-q-opt2" placeholder="الخيار الثاني..."></div>
@@ -6063,6 +6083,7 @@ html, body {
             box.innerHTML = "";
             box.classList.toggle('code-arena', _isCodeQuestion(activeQ));   // [كود] العرض كله لسؤال الكود
             _codeEditor = null;   // [كود] أي محرر من السؤال اللي فات اتشال مع الـDOM
+            try { _acClose(); } catch (e) {}
             if (typeof _codeWrapCleanup === 'function') { try { _codeWrapCleanup(); } catch (e) {} _codeWrapCleanup = null; }
             box.classList.remove('arena-timed-out');
             document.querySelectorAll('.arena-timed-out-note').forEach(n => n.remove());
@@ -7375,15 +7396,20 @@ html, body {
                 if (w0 === 'exit' || w0 === 'continue') {
                     return { type: 'jump', mode: w0, what: ((toks[1] || {}).v || '').toLowerCase(), line: no };
                 }
-                if (toks[0].t === 'id' && toks[1] && toks[1].v === '.') return { type: 'call', expr: exprFrom(toks, 0, no), line: no };
-                if (toks[0].t === 'id' && toks[1]) {
-                    const opTok = toks[1].v;
-                    let compOp = null, valStart = -1;
-                    if (['+=', '-=', '*=', '/=', '&='].indexOf(opTok) >= 0) { compOp = opTok[0]; valStart = 2; }
-                    else if (toks[2] && toks[2].v === '=' && ['+', '-', '*', '/', '&'].indexOf(opTok) >= 0) { compOp = opTok; valStart = 3; }
-                    if (compOp) return { type: 'compound', target: { k: 'var', name: toks[0].v }, op: compOp, value: exprFrom(toks, valStart, no), line: no };
+                // إسناد: متغير أو خاصية أداة (TextBox1.Text) أو عنصر مصفوفة (arr(i))، عادي أو مركّب
+                if (toks[0].t === 'id') {
+                    let ci = -1, eq = -1, dep = 0;
+                    for (let j = 1; j < toks.length; j++) {
+                        const v = toks[j].v;
+                        if (v === '(') { dep++; continue; }
+                        if (v === ')') { dep--; continue; }
+                        if (dep === 0 && ['+=', '-=', '*=', '/=', '&='].indexOf(v) >= 0) { ci = j; break; }
+                        if (dep === 0 && v === '=') { eq = j; break; }
+                    }
+                    if (ci >= 1) return { type: 'compound', target: exprFrom(toks.slice(0, ci), 0, no), op: toks[ci].v[0], value: exprFrom(toks.slice(ci + 1), 0, no), line: no };
+                    if (eq >= 1) return { type: 'set', target: exprFrom(toks.slice(0, eq), 0, no), value: exprFrom(toks.slice(eq + 1), 0, no), line: no };
+                    return { type: 'call', expr: exprFrom(toks, 0, no), line: no };
                 }
-                if (toks[0].t === 'id' && toks[1] && toks[1].v === '=') return { type: 'set', target: { k: 'var', name: toks[0].v }, value: exprFrom(toks, 2, no), line: no };
                 err(no, 'السطر ده مش مدعوم في المشغّل');
             }
 
@@ -7391,27 +7417,34 @@ html, body {
                 p++;
                 const t = ln.toks;
                 let i = 1;
+                if (t[0] && t[0].t === 'id' && /^(dim|const|static)$/i.test(t[0].v)) i = 1;
                 const names = [];
-                while (i < t.length && !(t[i].t === 'id' && t[i].v.toLowerCase() === 'as')) {
-                    if (t[i].t === 'id') {
-                        const nm = t[i].v; i++;
-                        let size = null;
-                        if (t[i] && t[i].v === '(') {
-                            i++;
-                            if (t[i] && t[i].t === 'num') { size = t[i].v; i++; }
-                            if (t[i] && t[i].v === ')') i++;
-                        }
-                        names.push({ name: nm, size: size });
-                    } else if (t[i].v === ',') i++;
-                    else err(ln.no, 'صيغة Dim مش مفهومة');
+                const isAs = (k) => t[k] && t[k].t === 'id' && t[k].v.toLowerCase() === 'as';
+                while (i < t.length) {
+                    if (t[i].v === ',') { i++; continue; }
+                    if (t[i].t !== 'id') { i++; continue; }
+                    const nm = t[i].v; i++;
+                    let size = null, dynamic = false;
+                    if (t[i] && t[i].v === '(') {
+                        i++;
+                        if (t[i] && t[i].t === 'num') { size = t[i].v; i++; }
+                        else dynamic = true;
+                        if (t[i] && t[i].v === ')') i++;
+                    }
+                    let vt = null;
+                    if (isAs(i)) { vt = (t[i + 1] || {}).v; i += 2; }
+                    names.push({ name: nm, size: size, dynamic: dynamic, type: vt });
+                    if (t[i] && t[i].v === '=') break;   // Dim x As Integer = 5
                 }
-                if (!t[i] || t[i].v.toLowerCase() !== 'as') err(ln.no, 'Dim لازم يكون فيها As والنوع');
-                const vtype = (t[i + 1] || {}).v;
-                if (!vtype) err(ln.no, 'محتاج نوع بعد As');
-                const rest = t.slice(i + 2);
+                const rest = t.slice(i);
                 let init = null;
                 if (rest.length && rest[0].v === '=') init = exprFrom(rest, 1, ln.no);
-                return { type: 'dim', names: names, vtype: vtype, init: init, line: ln.no };
+                // زي VB: أي اسم من غير نوع بياخد نوع الجملة نفسها
+                let stType = null;
+                names.forEach((n) => { if (n.type) stType = n.type; });
+                if (!stType) stType = 'Object';
+                names.forEach((n) => { if (!n.type) n.type = stType; });
+                return { type: 'dim', names: names, vtype: stType, init: init, line: ln.no };
             }
 
             function parseProc(ln, idxSub) {
@@ -7604,6 +7637,18 @@ html, body {
                         if (tk.t === 'id' && /^(sub|function)$/i.test(tk.v)) { idxSub = q; break; }
                     }
                     if (idxSub >= 0) return parseProc(ln, idxSub);
+                    // تعريف على مستوى الفورم من غير Dim: Public Arr() As String
+                    return parseDim({ no: ln.no, toks: [{ t: 'id', v: 'Dim' }].concat(ln.toks.slice(1)) });
+                }
+                if (k === 'redim') {
+                    p++;
+                    const t2 = ln.toks;
+                    let j = 1, preserve = false;
+                    if (t2[j] && t2[j].t === 'id' && t2[j].v.toLowerCase() === 'preserve') { preserve = true; j++; }
+                    const nm = (t2[j] || {}).v;
+                    let sizeTok = null;
+                    if (t2[j + 1] && t2[j + 1].v === '(') { sizeTok = (t2[j + 2] || {}).v; }
+                    return { type: 'redim', name: nm, size: sizeTok, preserve: preserve, line: ln.no };
                 }
                 if (k === 'return') { p++; return { type: 'return', expr: ln.toks.length > 1 ? exprFrom(ln.toks, 1, ln.no) : null, line: ln.no }; }
                 if (k === 'call' && ln.toks.length > 1) { p++; return { type: 'call', expr: exprFrom(ln.toks, 1, ln.no), line: ln.no }; }
@@ -7626,26 +7671,18 @@ html, body {
                 p++;
                 const t = ln.toks;
                 if (!t[0] || t[0].t !== 'id') err(ln.no, 'السطر ده مش دعوم في المشغّل');
-                if (t[1] && t[1].v === '.') return { type: 'call', expr: exprFrom(t, 0, ln.no), line: ln.no };
-                if (t[1] && t[1].v === '(') {
-                    let depth = 0, eq = -1;
-                    for (let j = 1; j < t.length; j++) {
-                        if (t[j].v === '(') depth++;
-                        else if (t[j].v === ')') depth--;
-                        else if (depth === 0 && t[j].v === '=') { eq = j; break; }
-                    }
-                    if (eq < 0) return { type: 'call', expr: exprFrom(t, 0, ln.no), line: ln.no };
-                    return { type: 'set', target: exprFrom(t.slice(0, eq), 0, ln.no), value: exprFrom(t.slice(eq + 1), 0, ln.no), line: ln.no };
+                // إسناد لأي هدف: متغير، خاصية أداة (TextBox1.Text)، أو عنصر مصفوفة (arr(i))
+                let ci = -1, eq = -1, depth = 0;
+                for (let j = 1; j < t.length; j++) {
+                    const v = t[j].v;
+                    if (v === '(') { depth++; continue; }
+                    if (v === ')') { depth--; continue; }
+                    if (depth === 0 && ['+=', '-=', '*=', '/=', '&='].indexOf(v) >= 0) { ci = j; break; }
+                    if (depth === 0 && v === '=') { eq = j; break; }
                 }
-                {
-                    const opTok = t[1] ? t[1].v : '';
-                    let compOp = null, valStart = -1;
-                    if (['+=', '-=', '*=', '/=', '&='].indexOf(opTok) >= 0) { compOp = opTok[0]; valStart = 2; }
-                    else if (t[2] && t[2].v === '=' && ['+', '-', '*', '/', '&'].indexOf(opTok) >= 0) { compOp = opTok; valStart = 3; }
-                    if (compOp) return { type: 'compound', target: { k: 'var', name: t[0].v }, op: compOp, value: exprFrom(t, valStart, ln.no), line: ln.no };
-                }
-                if (t[1] && t[1].v === '=') return { type: 'set', target: { k: 'var', name: t[0].v }, value: exprFrom(t, 2, ln.no), line: ln.no };
-                err(ln.no, 'السطر ده مش مدعوم في المشغّل');
+                if (ci >= 1) return { type: 'compound', target: exprFrom(t.slice(0, ci), 0, ln.no), op: t[ci].v[0], value: exprFrom(t.slice(ci + 1), 0, ln.no), line: ln.no };
+                if (eq >= 1) return { type: 'set', target: exprFrom(t.slice(0, eq), 0, ln.no), value: exprFrom(t.slice(eq + 1), 0, ln.no), line: ln.no };
+                return { type: 'call', expr: exprFrom(t, 0, ln.no), line: ln.no };
             }
 
             function block(isStop) {
@@ -7890,6 +7927,22 @@ html, body {
         }
 
 
+        // قيم الإدخال: كل InputBox ليه خانة، وكل سطر فيها قيمة لنداء واحد
+        function _vbSplitVals(v) {
+            return String(v == null ? '' : v).split(/\r?\n/).map(s => s.trim()).filter(s => s !== '');
+        }
+        function _vbInputQueues() {
+            const flat = [], queues = {};
+            if (_vbForm && Array.isArray(_vbForm.__inputQueues)) {
+                _vbForm.__inputQueues.forEach((rec) => {
+                    const vals = _vbSplitVals(rec.el ? rec.el.value : '');
+                    queues[String(rec.prompt || '').trim().toLowerCase()] = vals.slice();
+                    vals.forEach(v => flat.push(v));
+                });
+            }
+            return { flat: flat, queues: queues };
+        }
+
         // [WinForms] لوحة الفورم: بتترسم بالأدوات اللي الكود بيستخدمها بس
         let _vbForm = null;
         function _vbBuildFormPanel(src, q) {
@@ -7970,8 +8023,16 @@ html, body {
                         cell.appendChild(cap); cell.appendChild(inp);
                     }
                 } else if (meta.kind === 'textbox') {
-                    const inp = document.createElement('input');
-                    inp.type = 'text'; inp.className = 'vb-ctl-input';
+                    // مربع نص متعدد السطور لما الكود بيستخدم .Lines أو Multiline = True
+                    let _multi = false;
+                    try {
+                        _multi = new RegExp('\\b' + nm + '\\.(Lines|Multiline)\\b', 'i').test(String(src || '')) ||
+                                 new RegExp('\\b' + nm + '\\.Multiline\\s*=\\s*True', 'i').test(String(src || ''));
+                    } catch (e) { _multi = false; }
+                    const inp = document.createElement(_multi ? 'textarea' : 'input');
+                    if (_multi) { inp.rows = 4; inp.placeholder = 'سطر في كل سطر'; }
+                    else inp.type = 'text';
+                    inp.className = 'vb-ctl-input' + (_multi ? ' vb-ctl-lines' : '');
                     inp.dir = 'ltr';
                     inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false;
                     inp.addEventListener('input', () => { c.Text = inp.value; });
@@ -8017,17 +8078,33 @@ html, body {
                 const ib = document.createElement('div');
                 ib.className = 'vb-inputbox-row';
                 state.__inputs = [];
-                prompts.forEach((pr, i) => {
+                state.__inputQueues = [];
+                const seen = {};
+                prompts.forEach((pr) => {
+                    const key = String(pr || '').trim().toLowerCase();
+                    if (seen[key]) return;
+                    seen[key] = 1;
                     const cell = document.createElement('label');
                     cell.className = 'vb-ctl vb-ctl-inputbox';
                     const cap = document.createElement('span');
                     cap.className = 'vb-ctl-cap';
-                    cap.textContent = pr || ('إدخال ' + (i + 1));
-                    const inp = document.createElement('input');
-                    inp.type = 'text'; inp.className = 'vb-ctl-input'; inp.dir = 'auto';
-                    inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false;
-                    state.__inputs.push(inp);
-                    cell.appendChild(cap); cell.appendChild(inp);
+                    cap.textContent = pr || 'إدخال';
+                    const ta = document.createElement('textarea');
+                    ta.className = 'vb-ctl-input vb-ctl-lines';
+                    ta.rows = 3; ta.dir = 'auto';
+                    ta.placeholder = 'قيمة في كل سطر — لو الكود بيقرا ١٠ مرات اكتب ١٠ سطور';
+                    ta.setAttribute('autocorrect', 'off'); ta.setAttribute('autocapitalize', 'off'); ta.spellcheck = false;
+                    const cnt = document.createElement('span');
+                    cnt.className = 'vb-ctl-count';
+                    const upd = () => {
+                        const n = _vbSplitVals(ta.value).length;
+                        cnt.textContent = n === 0 ? 'مفيش قيم' : (n === 1 ? 'قيمة واحدة' : (_vbArNum(n) + ' قيم'));
+                    };
+                    ta.addEventListener('input', upd);
+                    upd();
+                    state.__inputs.push(ta);
+                    state.__inputQueues.push({ prompt: pr, el: ta });
+                    cell.appendChild(cap); cell.appendChild(ta); cell.appendChild(cnt);
                     ib.appendChild(cell);
                 });
                 body.appendChild(ib);
@@ -8059,14 +8136,42 @@ html, body {
             opts = opts || {};
             const form = opts.form || null;
             const inputs = Array.isArray(opts.inputs) ? opts.inputs.slice() : [];
+            const queues = {};
+            Object.keys(opts.inputQueues || {}).forEach((k) => { queues[k] = (opts.inputQueues[k] || []).slice(); });
+            const inputCalls = {};
             const t0 = Date.now();
             let steps = 0, curLine = 1;
             const log = [];          // ناتج Console + رسائل MsgBox بالترتيب
             const messages = [];     // MsgBox لوحدها للعرض
             let lineBuf = '';
             const frames = [Object.create(null)];
-            const toStr = (v) => (v === true ? 'True' : v === false ? 'False' : (v === null || v === undefined ? '' : String(v)));
-            const toNum = (v) => (typeof v === 'number' ? v : (v === true ? -1 : (v === false ? 0 : (parseFloat(toStr(v)) || 0))));
+            const UNDECLARED = Object.create(null);   // متغيرات مستخدمة من غير Dim — للتحليل بس
+            const isDateV = (v) => Object.prototype.toString.call(v) === '[object Date]';
+            const vbDateStr = (d) => {
+                const base = _pad2(d.getDate()) + '/' + _pad2(d.getMonth() + 1) + '/' + d.getFullYear();
+                const hh = d.getHours(), mm = d.getMinutes(), ss = d.getSeconds();
+                if (!hh && !mm && !ss) return base;
+                const h12 = (hh % 12) || 12;
+                return base + ' ' + _pad2(h12) + ':' + _pad2(mm) + ':' + _pad2(ss) + ' ' + (hh < 12 ? 'AM' : 'PM');
+            };
+            const parseVbDate = (v) => {
+                if (isDateV(v)) return v;
+                const s = toStr(v).trim();
+                if (!s) return new Date(0);
+                let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+                if (m) {
+                    let d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
+                    if (mo > 12 && d <= 12) { const tmp = d; d = mo; mo = tmp; }
+                    if (y < 100) y += 2000;
+                    return new Date(y, mo - 1, d);
+                }
+                m = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+                if (m) return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+                const t = Date.parse(s);
+                return isNaN(t) ? new Date(0) : new Date(t);
+            };
+            const toStr = (v) => (v === true ? 'True' : v === false ? 'False' : (v === null || v === undefined ? '' : (isDateV(v) ? vbDateStr(v) : String(v))));
+            const toNum = (v) => (typeof v === 'number' ? v : (v === true ? -1 : (v === false ? 0 : (isDateV(v) ? v.getTime() : (parseFloat(toStr(v)) || 0)))));
             const rerr = (msg) => { throw { line: curLine, msg: msg }; };
             const tick = () => {
                 steps++;
@@ -8077,10 +8182,160 @@ html, body {
                 const t = String(type || '').toLowerCase();
                 return (t === 'string' || t === 'char') ? '' : (t === 'boolean' ? false : 0);
             };
+            // ── دوال القيم: profit.ToString() / name.ToUpper() / Arr.Length ──────
+            const MISS = {};
+            const _pad2 = (n) => (n < 10 ? '0' : '') + n;
+            function fmtVal(v, fmt) {
+                const f = String(fmt == null ? '' : fmt);
+                if (isDateV(v)) {
+                    const d = v;
+                    const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                    const DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                    return f.replace(/yyyy|yy|MMMM|MMM|MM|M|dddd|ddd|dd|d|HH|H|hh|h|mm|m|ss|s/g, (t) => {
+                        if (t === 'yyyy') return String(d.getFullYear());
+                        if (t === 'yy') return _pad2(d.getFullYear() % 100);
+                        if (t === 'MMMM') return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()];
+                        if (t === 'MMM') return MON3[d.getMonth()];
+                        if (t === 'MM') return _pad2(d.getMonth() + 1);
+                        if (t === 'M') return String(d.getMonth() + 1);
+                        if (t === 'dddd') return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()];
+                        if (t === 'ddd') return DAY3[d.getDay()];
+                        if (t === 'dd') return _pad2(d.getDate());
+                        if (t === 'd') return String(d.getDate());
+                        if (t === 'HH') return _pad2(d.getHours());
+                        if (t === 'H') return String(d.getHours());
+                        if (t === 'hh') return _pad2((d.getHours() % 12) || 12);
+                        if (t === 'h') return String((d.getHours() % 12) || 12);
+                        if (t === 'mm') return _pad2(d.getMinutes());
+                        if (t === 'm') return String(d.getMinutes());
+                        if (t === 'ss') return _pad2(d.getSeconds());
+                        if (t === 's') return String(d.getSeconds());
+                        return t;
+                    });
+                }
+                const n = toNum(v);
+                const spec = f.toUpperCase();
+                let dec = -1, thou = false;
+                if (/^[NFP]/.test(spec)) { dec = spec.length > 1 ? Math.trunc(parseFloat(spec.slice(1)) || 0) : 2; thou = (spec[0] === 'N' || spec[0] === 'C'); }
+                else if (/^C/.test(spec)) { dec = 2; thou = true; }
+                else if (/^D\d*$/.test(spec)) { return String(Math.trunc(n)); }
+                else if (f.indexOf('0') >= 0 || f.indexOf('#') >= 0) {
+                    const m = f.match(/\.(0+)/); dec = m ? m[1].length : 0;
+                    thou = f.indexOf(',') >= 0;
+                }
+                if (dec < 0) return toStr(v);
+                let s = Math.abs(n).toFixed(dec);
+                if (thou) { const parts = s.split('.'); parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); s = parts.join('.'); }
+                return (n < 0 ? '-' : '') + s;
+            }
+            // دوال المصفوفة: Array.Sort / Array.Reverse / Array.IndexOf / System.Array.*
+            function arrayFn(base, rest, args) {
+                const b = String(base || '').toLowerCase();
+                if (b !== 'array' && b !== 'system' && b !== 'system.array') return MISS;
+                const r = String(rest || '').toLowerCase().replace(/^array\./, '');
+                const a0 = args[0];
+                if (r === 'sort') {
+                    if (Array.isArray(a0)) {
+                        a0.sort((x, y) => {
+                            const xs = toStr(x), ys = toStr(y);
+                            const nx = parseFloat(xs), ny = parseFloat(ys);
+                            if (xs.trim() !== '' && ys.trim() !== '' && !isNaN(nx) && !isNaN(ny)) return nx - ny;
+                            return xs < ys ? -1 : (xs > ys ? 1 : 0);
+                        });
+                    }
+                    return null;
+                }
+                if (r === 'reverse') { if (Array.isArray(a0)) a0.reverse(); return null; }
+                if (r === 'indexof') {
+                    const arr = Array.isArray(a0) ? a0 : [];
+                    for (let i = 0; i < arr.length; i++) if (toStr(arr[i]) === toStr(args[1])) return i;
+                    for (let i = 0; i < arr.length; i++) if (toStr(arr[i]).trim().toLowerCase() === toStr(args[1]).trim().toLowerCase()) return i;
+                    return -1;
+                }
+                if (r === 'copyto') {
+                    const src = Array.isArray(a0) ? a0 : [];
+                    const dst = Array.isArray(args[1]) ? args[1] : null;
+                    if (dst) { dst.length = 0; src.forEach(x => dst.push(x)); }
+                    return null;
+                }
+                if (r === 'clear') { if (Array.isArray(a0)) a0.length = 0; return null; }
+                if (r === 'resize' || r === 'binarysearch') return null;
+                return MISS;
+            }
+            // عضو على قيمة (من غير أقواس): cid.ToString / Arr.Length
+            function memberGet(val, path) {
+                const segs = String(path || '').split('.');
+                let v = val;
+                for (let i = 0; i < segs.length; i++) {
+                    const s = segs[i].toLowerCase();
+                    if (s === 'length' || s === 'count') v = (v == null) ? 0 : (Array.isArray(v) ? v.length : String(v).length);
+                    else if (s === 'tostring') v = toStr(v);
+                    else if (s === 'toupper') v = toStr(v).toUpperCase();
+                    else if (s === 'tolower') v = toStr(v).toLowerCase();
+                    else if (s === 'trim') v = toStr(v).trim();
+                    else if (s === 'upperbound') v = Array.isArray(v) ? v.length - 1 : 0;
+                    else if (s === 'lowerbound') v = 0;
+                    else if (isDateV(v)) {
+                        const d = v;
+                        if (s === 'year') v = d.getFullYear();
+                        else if (s === 'month') v = d.getMonth() + 1;
+                        else if (s === 'day') v = d.getDate();
+                        else if (s === 'hour') v = d.getHours();
+                        else if (s === 'minute') v = d.getMinutes();
+                        else if (s === 'second') v = d.getSeconds();
+                        else if (s === 'dayofweek') v = d.getDay();
+                        else if (s === 'dayofyear') v = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+                        else if (s === 'date') v = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                        else return MISS;
+                    }
+                    else return MISS;
+                }
+                return v;
+            }
+            // عضو على قيمة (بأقواس): profit.ToString("N2") / name.Substring(1, 3)
+            function memberCall(val, member, args) {
+                const m = String(member || '').toLowerCase();
+                const s = (val == null) ? '' : toStr(val);
+                if (m === 'tostring') return args.length ? fmtVal(val, toStr(args[0])) : toStr(val);
+                if (m === 'toupper' || m === 'toupperinvariant') return s.toUpperCase();
+                if (m === 'tolower' || m === 'tolowerinvariant') return s.toLowerCase();
+                if (m === 'trim') return s.trim();
+                if (m === 'trimstart') return s.replace(/^\s+/, '');
+                if (m === 'trimend') return s.replace(/\s+$/, '');
+                if (m === 'length') return Array.isArray(val) ? val.length : s.length;
+                if (m === 'substring') { const a = Math.max(0, Math.trunc(toNum(args[0]))); const b = args.length > 1 ? a + Math.max(0, Math.trunc(toNum(args[1]))) : s.length; return s.slice(a, b); }
+                if (m === 'indexof') return Array.isArray(val) ? val.map(x => toStr(x)).indexOf(toStr(args[0])) : s.indexOf(toStr(args[0]));
+                if (m === 'lastindexof') return s.lastIndexOf(toStr(args[0]));
+                if (m === 'contains') return s.indexOf(toStr(args[0])) >= 0;
+                if (m === 'startswith') return s.indexOf(toStr(args[0])) === 0;
+                if (m === 'endswith') { const t2 = toStr(args[0]); return t2 === '' || s.slice(-t2.length) === t2; }
+                if (m === 'replace') return s.split(toStr(args[0])).join(toStr(args[1]));
+                if (m === 'split') return s.split(toStr(args[0]));
+                if (m === 'padleft') return s.padStart(Math.max(0, Math.trunc(toNum(args[0]))), args.length > 1 ? toStr(args[1]) : ' ');
+                if (m === 'padright') return s.padEnd(Math.max(0, Math.trunc(toNum(args[0]))), args.length > 1 ? toStr(args[1]) : ' ');
+                if (m === 'getupperbound') return Array.isArray(val) ? val.length - 1 : 0;
+                if (m === 'getlowerbound') return 0;
+                if (m === 'equals') return toStr(val) === toStr(args[0]);
+                if (m === 'compareto') return toStr(val) < toStr(args[0]) ? -1 : (toStr(val) > toStr(args[0]) ? 1 : 0);
+                if (isDateV(val)) {
+                    if (m === 'adddays') return new Date(val.getTime() + Math.trunc(toNum(args[0])) * 86400000);
+                    if (m === 'addmonths') { const d = new Date(val.getTime()); d.setMonth(d.getMonth() + Math.trunc(toNum(args[0]))); return d; }
+                    if (m === 'addyears') { const d = new Date(val.getTime()); d.setFullYear(d.getFullYear() + Math.trunc(toNum(args[0]))); return d; }
+                    if (m === 'addhours') return new Date(val.getTime() + toNum(args[0]) * 3600000);
+                    if (m === 'todate') return new Date(val.getFullYear(), val.getMonth(), val.getDate());
+                    if (m === 'toshortdatestring') return vbDateStr(new Date(val.getFullYear(), val.getMonth(), val.getDate()));
+                }
+                return MISS;
+            }
             // ── أدوات الفورم ────────────────────────────────────────────
             const ctlRec = (name) => (form && Object.prototype.hasOwnProperty.call(form, name) && form[name] && form[name].kind) ? form[name] : null;
             const ctlGet = (c, path) => {
                 const p = String(path || '').toLowerCase();
+                // Lines.Length / Items.Count
+                if (/\.(length|count)$/.test(p)) {
+                    const inner = ctlGet(c, p.replace(/\.(length|count)$/, ''));
+                    return (inner == null) ? 0 : (Array.isArray(inner) ? inner.length : String(inner).length);
+                }
                 if (p === 'text') return c.Text == null ? '' : String(c.Text);
                 if (p === 'checked') return !!c.Checked;
                 if (p === 'selecteditem') return c.SelectedItem == null ? '' : String(c.SelectedItem);
@@ -8093,6 +8348,15 @@ html, body {
                 if (p === 'height') return c.Height == null ? 24 : c.Height;
                 if (p === 'name') return c.Name || c.name || '';
                 if (p === 'textlength') return (c.Text == null ? '' : String(c.Text)).length;
+                if (p === 'lines') return (c.Text == null ? '' : String(c.Text)).split(/\r?\n/);
+                if (p === 'readonly') return !!c.ReadOnly;
+                if (p === 'multiline') return c.Multiline !== false;
+                if (p === 'maxlength') return c.MaxLength == null ? 32767 : c.MaxLength;
+                if (p === 'tag') return c.Tag == null ? '' : c.Tag;
+                // خصائص مالهاش تأثير على الناتج — بنقبلها بدل ما نكسر البرنامج
+                if (/^(backcolor|forecolor|font|passwordchar|scrollbars|textalign|borderstyle|autosize|topleft|location|size|left|top|right|bottom|tabindex|tabstop|anchor|dock|cursor|items\.selectedindex|selectedvalue)$/.test(p)) {
+                    return c[p] == null ? '' : c[p];
+                }
                 rerr('الخاصية «' + path + '» مش مدعومة في المشغّل');
             };
             const ctlSet = (c, path, val) => {
@@ -8105,6 +8369,10 @@ html, body {
                 else if (p === 'enabled') { c.Enabled = !!val; }
                 else if (p === 'width') { c.Width = Math.trunc(toNum(val)); }
                 else if (p === 'height') { c.Height = Math.trunc(toNum(val)); }
+                else if (p === 'lines') { c.Text = Array.isArray(val) ? val.map(toStr).join('\r\n') : toStr(val); }
+                else if (p === 'readonly') { c.ReadOnly = !!val; }
+                else if (p === 'multiline') { c.Multiline = !!val; }
+                else if (/^(maxlength|tag|backcolor|forecolor|font|passwordchar|scrollbars|textalign|borderstyle|autosize|topleft|location|size|left|top|tabindex|tabstop)$/.test(p)) { c[p] = val; }
                 else rerr('الخاصية «' + path + '» مش مدعومة في المشغّل');
                 if (typeof form.__sync === 'function') { try { form.__sync(); } catch (e) {} }
             };
@@ -8126,14 +8394,28 @@ html, body {
                 if (low === 'vbcrlf' || low === 'vbnewline' || low === 'vbcr' || low === 'vblfcr') return '\r\n';
                 if (low === 'vblf') return '\n';
                 if (low === 'vbtab') return '\t';
+                if (low === 'now' || low === 'date.now' || low === 'datetime.now') return new Date();
+                if (low === 'today' || low === 'date.today') { const d0 = new Date(); return new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()); }
                 const dot = String(name).indexOf('.');
                 if (dot > 0) {
                     const base = name.slice(0, dot), path = name.slice(dot + 1);
                     const c = ctlRec(base);
                     if (c) return ctlGet(c, path);
+                    const rec2 = lookup(base);
+                    if (rec2) {
+                        const v2 = Object.prototype.hasOwnProperty.call(rec2, 'arr') ? rec2.arr : rec2.v;
+                        const g = memberGet(v2, path);
+                        if (g !== MISS) return g;
+                    } else {
+                        const g0 = memberGet('', path);
+                        if (g0 !== MISS) return g0;
+                    }
                 }
-                if (/^[A-Za-z]+\d+$/.test(name)) rerr('الأداة «' + name + '» مش موجودة في اللوحة — مش مدعومة في المشغّل');
-                rerr('المتغير «' + name + '» مش معرّف — لازم Dim قبله');
+                // أسماء الأدوات بس هي اللي بتكسر؛ Arr2 مثلاً متغير عادي
+                if (/^(textbox|combobox|listbox|radiobutton|checkbox|label|button|form|picturebox|panel|groupbox|numericupdown|maskedtextbox|richtextbox|checkedlistbox|datetimepicker)\d+$/i.test(name)) rerr('الأداة «' + name + '» مش موجودة في اللوحة — مش مدعومة في المشغّل');
+                // زي VB من غير Option Explicit: القراءة من متغير مش متعرّف = Empty (0 أو "")
+                UNDECLARED[String(name).split('.')[0]] = 1;
+                return '';
             }
             function setVar(name, val, vtype) {
                 const dot = String(name).indexOf('.');
@@ -8166,6 +8448,16 @@ html, body {
                     log.push({ kind: 'msg', text: text, title: title, line: curLine });
                 },
                 'inputbox': (a) => {
+                    const label = a.length ? toStr(a[0]) : '';
+                    const key = label.trim().toLowerCase();
+                    const q = queues[key];
+                    if (q) {
+                        if (!q.length) {
+                            inputCalls[key] = (inputCalls[key] || 0) + 1;
+                            rerr('«' + (label || 'InputBox') + '» محتاج قيمة رقم ' + (inputCalls[key] + 1) + ' ومفيش سطور كفاية — اكتب قيمة في كل سطر في اللوحة');
+                        }
+                        return toStr(q.shift());
+                    }
                     if (!inputs.length) rerr('InputBox محتاج قيمة — اكتبها في لوحة الإدخال فوق المحرر وشغّل تاني');
                     return toStr(inputs.shift());
                 },
@@ -8190,6 +8482,44 @@ html, body {
                 'cbool': (a) => !!a[0],
                 'val': (a) => { const m = String(toStr(a[0])).match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; },
                 'isnumeric': (a) => !isNaN(parseFloat(toStr(a[0]))),
+                'cdate': (a) => parseVbDate(a[0]),
+                'datevalue': (a) => parseVbDate(a[0]),
+                'dateserial': (a) => new Date(toNum(a[0]), toNum(a[1]) - 1, toNum(a[2])),
+                'dateadd': (a) => {
+                    const unit = toStr(a[0]).toLowerCase(), n = toNum(a[1]), d = parseVbDate(a[2]);
+                    const dd = new Date(d.getTime());
+                    if (unit.indexOf('d') === 0) dd.setDate(dd.getDate() + n);
+                    else if (unit.indexOf('m') === 0) dd.setMonth(dd.getMonth() + n);
+                    else if (unit.indexOf('yyyy') === 0 || unit === 'y') dd.setFullYear(dd.getFullYear() + n);
+                    else if (unit.indexOf('h') === 0) dd.setHours(dd.getHours() + n);
+                    return dd;
+                },
+                'datediff': (a) => {
+                    const unit = toStr(a[0]).toLowerCase(), d1 = parseVbDate(a[1]), d2 = parseVbDate(a[2]);
+                    const ms = d2.getTime() - d1.getTime();
+                    if (unit.indexOf('yyyy') === 0 || unit === 'y') return d2.getFullYear() - d1.getFullYear();
+                    if (unit.indexOf('m') === 0) return (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth());
+                    if (unit.indexOf('h') === 0) return Math.trunc(ms / 3600000);
+                    if (unit.indexOf('n') === 0) return Math.trunc(ms / 60000);
+                    return Math.trunc(ms / 86400000);
+                },
+                'now': () => new Date(),
+                'today': () => { const d0 = new Date(); return new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()); },
+                'format': (a) => fmtVal(a[0], a[1]),
+                'formatnumber': (a) => fmtVal(a[0], 'N' + (a.length > 1 ? Math.trunc(toNum(a[1])) : 2)),
+                'formatdatetime': (a) => toStr(parseVbDate(a[0])),
+                'str': (a) => { const n = toNum(a[0]); return (n >= 0 ? ' ' : '') + String(n); },
+                'int': (a) => Math.floor(toNum(a[0])),
+                'fix': (a) => Math.trunc(toNum(a[0])),
+                'sqr': (a) => Math.sqrt(toNum(a[0])),
+                'abs': (a) => Math.abs(toNum(a[0])),
+                'round': (a) => Math.round(toNum(a[0])),
+                'chr': (a) => String.fromCharCode(toNum(a[0])),
+                'asc': (a) => (toStr(a[0]).charCodeAt(0) || 0),
+                'space': (a) => ' '.repeat(Math.max(0, Math.trunc(toNum(a[0])))),
+                'iif': (a) => (truthy(a[0]) ? a[1] : a[2]),
+                'rnd': () => Math.random(),
+                'ucase2': (a) => toStr(a[0]).toUpperCase(),
                 'ubound': (a) => (a[0] && a[0].length ? a[0].length - 1 : 0),
                 'lbound': () => 0,
                 'getupperbound': (a) => (a[0] && a[0].length ? a[0].length - 1 : 0),
@@ -8284,6 +8614,26 @@ html, body {
                     const proc = findProc(n.name);
                     if (proc) return callProc(proc, args, true);
                     if (FN[low]) return FN[low](args);
+                    // عضو على قيمة: profit.ToString() / Arr.GetUpperBound(0) / name.Substring(1, 3)
+                    const dotAt = String(n.name).indexOf('.');
+                    if (dotAt > 0) {
+                        const base = n.name.slice(0, dotAt), rest = n.name.slice(dotAt + 1);
+                        const arrRes = arrayFn(base, rest, args);
+                        if (arrRes !== MISS) return arrRes;
+                        const bRec = lookup(base);
+                        if (bRec) {
+                            let target = Object.prototype.hasOwnProperty.call(bRec, 'arr') ? bRec.arr : bRec.v;
+                            const cut = rest.indexOf('.');
+                            const mem = cut < 0 ? rest : rest.slice(0, cut);
+                            const tail = cut < 0 ? '' : rest.slice(cut + 1);
+                            if (tail) { const g2 = memberGet(target, tail); if (g2 !== MISS) target = g2; }
+                            const mv = memberCall(target, mem, args);
+                            if (mv !== MISS) return mv;
+                        } else {
+                            const mv0 = memberCall('', rest, args);
+                            if (mv0 !== MISS) return mv0;
+                        }
+                    }
                     if (form && ctlMethod(n.name, args)) return null;
                     if (/^[A-Za-z]+\d+\./.test(n.name)) rerr('«' + n.name.split('.')[0] + '» أداة مش مدعومة في المشغّل');
                     rerr('الدالة «' + n.name + '» مش مدعومة في المشغّل');
@@ -8296,10 +8646,16 @@ html, body {
             function assignTo(target, val) {
                 if (target && target.k === 'call') {
                     const nm = target.name;
-                    const rec = lookup(nm);
-                    if (!rec || !Object.prototype.hasOwnProperty.call(rec, 'arr')) rerr('«' + nm + '» مش مصفوفة معرّفة');
+                    let rec = lookup(nm);
                     const idx = Math.trunc(toNum(evalExpr(target.args[0])));
-                    if (idx < 0 || idx >= rec.arr.length) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + nm + ')');
+                    if (idx < 0) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + nm + ')');
+                    if (!rec || !Object.prototype.hasOwnProperty.call(rec, 'arr')) {
+                        // زي VB من غير Option Explicit: StudentAge(0) = 18 بتعرّف المصفوفة وتكبر لوحدها
+                        if (rec && Array.isArray(rec.v)) { rec.arr = rec.v; delete rec.v; }
+                        else { rec = { vtype: 'Object', arr: [], auto: true }; frames[frames.length - 1][nm] = rec; }
+                    }
+                    if (rec.auto || !rec.declared) { while (rec.arr.length <= idx) rec.arr.push(0); }
+                    else if (idx >= rec.arr.length) rerr('فهرس المصفوفة ' + idx + ' برّه الحدود (' + nm + ')');
                     rec.arr[idx] = val;
                     return;
                 }
@@ -8310,16 +8666,28 @@ html, body {
                 tick();
                 if (s.type === 'nop') return;
                 if (s.type === 'dim') {
-                    const t = String(s.vtype || 'Integer').toLowerCase();
-                    const def = defFor(t);
                     s.names.forEach((nm) => {
+                        const vt = nm.type || s.vtype || 'Object';
+                        const def = defFor(vt);
                         if (nm.size != null) {
                             const n = Math.trunc(nm.size);
-                            frames[frames.length - 1][nm.name] = { vtype: s.vtype, arr: new Array(n + 1).fill(def) };
+                            frames[frames.length - 1][nm.name] = { vtype: vt, arr: new Array(n + 1).fill(def), declared: true };
+                        } else if (nm.dynamic) {
+                            frames[frames.length - 1][nm.name] = { vtype: vt, v: null, declared: true, dynamic: true };
                         } else {
-                            frames[frames.length - 1][nm.name] = { vtype: s.vtype, v: s.init ? evalExpr(s.init) : def };
+                            frames[frames.length - 1][nm.name] = { vtype: vt, v: s.init ? evalExpr(s.init) : def, declared: true };
                         }
                     });
+                    return;
+                }
+                if (s.type === 'redim') {
+                    let rec = lookup(s.name);
+                    if (!rec) { rec = { vtype: 'Object', declared: true }; frames[frames.length - 1][s.name] = rec; }
+                    const n = s.size == null ? 0 : Math.trunc(toNum(parseFloat(s.size)));
+                    const old = Array.isArray(rec.arr) ? rec.arr : (Array.isArray(rec.v) ? rec.v : []);
+                    const fresh = new Array(n + 1).fill(0);
+                    if (s.preserve) { for (let i = 0; i < Math.min(old.length, fresh.length); i++) fresh[i] = old[i]; }
+                    rec.arr = fresh; rec.declared = true; rec.dynamic = true; delete rec.v;
                     return;
                 }
                 if (s.type === 'set') { assignTo(s.target, evalExpr(s.value)); return; }
@@ -8411,7 +8779,7 @@ html, body {
             const finish = (errObj) => {
                 if (lineBuf) { log.push({ kind: 'console', text: lineBuf, line: curLine }); lineBuf = ''; }
                 const output = log.map(e => e.text).join('\n');
-                const base = { output: output, messages: messages, log: log, steps: steps };
+                const base = { output: output, messages: messages, log: log, steps: steps, undeclared: Object.keys(UNDECLARED) };
                 if (errObj) return Object.assign(base, { error: errObj.error, line: errObj.line });
                 return Object.assign(base, { error: null, line: null });
             };
@@ -8430,6 +8798,7 @@ html, body {
                 return finish(null);
             } catch (e) {
                 if (e && e.ctrl) {
+                    if (/^(sub|function):exit$/.test(e.ctrl)) return finish(null);   // Exit Sub في جزء كود على مستوى الفورم
                     return finish({ error: 'السطر ' + curLine + ': ' + (/:(exit)$/.test(e.ctrl) ? 'Exit برّه أي إجراء أو حلقة' : 'Continue برّه أي حلقة'), line: curLine });
                 }
                 const ln = (e && e.line) || curLine;
@@ -8665,7 +9034,7 @@ html, body {
         }
 
         // [كود] أدوات المحرر: رموز + Tab + تكبير الخط + عدّاد الحروف + تخطي + حفظ مسودة
-        const CODE_SYMBOLS = ['"', '(', ')', '=', '<', '>', '+', '&', ':'];
+        const CODE_SYMBOLS = ['"', '(', ')', '=', '<', '>', '+', '−', '*', '/', '&', ':'];
         const CODE_FONT_KEY = 'aq_code_font';
         const CODE_FONT_MIN = 12, CODE_FONT_MAX = 22, CODE_FONT_DEF = 13.5;
         function _codeFontSize() {
@@ -8817,6 +9186,89 @@ html, body {
             return out;
         }
 
+        // [إكمال] اقتراحات الكلمات على الـtextarea — بوب أب عند المؤشر
+        let _acEl = null, _acList = [], _acStart = 0, _acTimer = null, _acIdx = -1, _acSuppress = 0;
+        function _acClose() {
+            if (_acEl && _acEl.parentNode) _acEl.parentNode.removeChild(_acEl);
+            _acEl = null; _acList = []; _acIdx = -1;
+        }
+        function _acWord(ta) {
+            const pos = ta.selectionStart || 0;
+            let start = pos;
+            while (start > 0 && /[A-Za-z_.]/.test(ta.value[start - 1])) start--;
+            return { word: ta.value.slice(start, pos), start: start, pos: pos };
+        }
+        function _acCaretPoint(ta, offset) {
+            const cs = getComputedStyle(ta);
+            const mirror = document.createElement('div');
+            mirror.style.position = 'absolute'; mirror.style.left = '-9999px'; mirror.style.top = '0';
+            mirror.style.visibility = 'hidden'; mirror.style.whiteSpace = 'pre'; mirror.style.boxSizing = 'border-box';
+            mirror.style.fontFamily = cs.fontFamily; mirror.style.fontSize = cs.fontSize; mirror.style.fontWeight = cs.fontWeight;
+            mirror.style.lineHeight = cs.lineHeight; mirror.style.letterSpacing = cs.letterSpacing;
+            mirror.style.tabSize = cs.tabSize; mirror.style.padding = cs.padding; mirror.style.border = '0';
+            mirror.style.width = ta.clientWidth + 'px'; mirror.style.direction = 'ltr';
+            mirror.textContent = ta.value.slice(0, offset);
+            const mark = document.createElement('span'); mark.textContent = '\u200b';
+            mirror.appendChild(mark);
+            document.body.appendChild(mirror);
+            const x = mark.offsetLeft, y = mark.offsetTop;
+            document.body.removeChild(mirror);
+            const r = ta.getBoundingClientRect();
+            return { x: r.left + x - ta.scrollLeft, y: r.top + y - ta.scrollTop, lineH: parseFloat(cs.lineHeight) || 22 };
+        }
+        function _acRender(ta) {
+            if (!_acList.length) { _acClose(); return; }
+            if (!_acEl) {
+                _acEl = document.createElement('div');
+                _acEl.className = 'vb-ac';
+                _acEl.setAttribute('role', 'listbox');
+                document.body.appendChild(_acEl);
+            }
+            _acEl.innerHTML = _acList.map((it, i) =>
+                '<div class="vb-ac-item' + (i === _acIdx ? ' on' : '') + '" data-i="' + i + '">' +
+                    '<span class="vb-ac-w">' + it.t + '</span><span class="vb-ac-d">' + it.d + '</span>' +
+                '</div>').join('');
+            // الموضع: عند المؤشر، وجوه الشاشة
+            const pt = _acCaretPoint(ta, _acStart);
+            const w = _acEl.offsetWidth, h = _acEl.offsetHeight;
+            let left = Math.min(Math.max(8, pt.x), window.innerWidth - w - 8);
+            let top = pt.y + pt.lineH + 4;
+            if (top + h > window.innerHeight - 8) top = Math.max(8, pt.y - h - 4);   // مفيش مكان تحت → فوق
+            _acEl.style.left = Math.round(left) + 'px';
+            _acEl.style.top = Math.round(top) + 'px';
+            _acEl.querySelectorAll('.vb-ac-item').forEach(row => {
+                row.addEventListener('mousedown', (ev) => { ev.preventDefault(); });
+                row.addEventListener('click', () => { _acPick(ta, _acList[Number(row.dataset.i)]); });
+            });
+        }
+        function _acPick(ta, item) {
+            if (!item) return;
+            const pos = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+            ta.focus();
+            try { ta.setRangeText(item.t, _acStart, pos, 'end'); }
+            catch (e) { return; }
+            _acSuppress = Date.now() + 700;
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            _acClose();
+        }
+        function _acMaybe(ta) {
+            if (!ta || _codeComposing) return;
+            if (Date.now() < _acSuppress) return;   // لسه مختارش عنصر — ما نفتحش تاني
+            const { word, start, pos } = _acWord(ta);
+            if (word.length < 2) { _acClose(); return; }
+            if (pos !== (ta.selectionEnd == null ? pos : ta.selectionEnd)) { _acClose(); return; }
+            const lw = word.toLowerCase();
+            let list = VB_ITEMS.filter(it => it.t.toLowerCase().indexOf(lw) === 0);
+            if (list.length < 4) {
+                const extra = VB_ITEMS.filter(it => list.indexOf(it) < 0 && it.t.toLowerCase().indexOf(lw) > 0);
+                list = list.concat(extra);
+            }
+            list = list.slice(0, 6);
+            if (!list.length) { _acClose(); return; }
+            _acList = list; _acStart = start; _acIdx = -1;
+            _acRender(ta);
+        }
+
         // [تنسيق] تصحيح حالة الكلمات المحجوزة بعد الكتابة (dim → Dim، console.writeline → Console.WriteLine)
         const _VB_CASE_MAP = (() => {
             const m = {};
@@ -8948,6 +9400,23 @@ html, body {
             el.classList.toggle('code-remaining-low', left <= 200);
         }
 
+        // النص المتوقع ممكن يكون ناتج حرفي (بنقارن بيه) أو وصف عربي للمطلوب (بنعرضه كـ«المطلوب» ومش بنقارن)
+        function _looksProse(t) {
+            const s = String(t || '').trim();
+            if (!s) return false;
+            if (!/[\u0600-\u06FF]/.test(s)) return false;   // مش عربي = ناتج حرفي
+            const lines = s.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+            if (lines.length > 1) return false;               // أكتر من سطر = ناتج حرفي
+            if (/[«»…]/.test(s)) return true;
+            if (/[.؟]\s*$/.test(s)) return true;
+            if (s.split(/\s+/).length > 6) return true;
+            return false;
+        }
+        function _codeRequirement(q) {
+            const t = String((q && q.expectedOutput) || '').trim();
+            return _looksProse(t) ? t : '';
+        }
+
         function _mountCodeAnswer(q, box) {
             box.innerHTML = '';
             const wrap = document.createElement('div');
@@ -8965,79 +9434,56 @@ html, body {
             dot.className = 'vb-dot';
             titlebar.appendChild(tab); titlebar.appendChild(dot);
 
-            const hint = document.createElement('div');
-            hint.className = 'code-hint';
-            hint.textContent = 'اكتب الكود كامل (لحد ' + CODE_MAX_CHARS + ' حرف). السؤال ده مش داخل في النقاط — بعد ما تبعت هتشوف الإجابة النموذجية وتقيّم نفسك.';
-
-            // شريط الأدوات: صف ثابت فوق (Start / نسخ / undo / redo) + صف بيتزحلق تحت (أسهم، قوالب، رموز، Tab)
+            // شريط الأدوات: شبكة رموز (٦ أعمدة) + صف أدوات (٨ أعمدة) + Start — كله باين بدون سحب
             const tools = document.createElement('div');
             tools.className = 'code-tools';
-            const toolsMain = document.createElement('div');
-            toolsMain.className = 'code-tools-main';
-            const toolsScroll = document.createElement('div');
-            toolsScroll.className = 'code-tools-scroll';
-            toolsScroll.dir = 'ltr';
 
-            const mkBtn = (host, id, cls, label, aria, fn) => {
-                const b = document.createElement('button');
-                b.type = 'button'; b.className = cls;
-                if (id) b.id = id;
-                b.textContent = label;
-                if (aria) b.setAttribute('aria-label', aria);
-                b.onclick = fn;
-                host.appendChild(b);
-                return b;
-            };
-
-            // ثابتين: التشغيل والنسخ وتراجع/إعادة — مش بيتحركوا مع التمرير
-            const runBtn = document.createElement('button');
-            runBtn.type = 'button'; runBtn.id = 'code-run';
-            runBtn.className = 'code-sym code-sym-wide vb-start';
-            runBtn.textContent = '▶ Start';
-            runBtn.setAttribute('aria-label', 'تشغيل الكود');
-            runBtn.onclick = () => _codeRunNow();
-            toolsMain.appendChild(runBtn);
-            const copyBtn = document.createElement('button');
-            copyBtn.type = 'button'; copyBtn.id = 'code-copy'; copyBtn.className = 'code-sym code-sym-icon';
-            copyBtn.textContent = '⧉';
-            copyBtn.setAttribute('aria-label', 'نسخ الكود');
-            copyBtn.setAttribute('title', 'نسخ الكود');
-            const copyTip = document.createElement('span');
-            copyTip.className = 'code-tip'; copyTip.textContent = 'اتنسخ';
-            copyBtn.appendChild(copyTip);
-            copyBtn.onclick = () => _codeCopy();
-            toolsMain.appendChild(copyBtn);
-            mkBtn(toolsMain, 'code-undo', 'code-sym code-sym-icon', '↶', 'تراجع', () => _codeUndo());
-            mkBtn(toolsMain, 'code-redo', 'code-sym code-sym-icon', '↷', 'إعادة', () => _codeRedo());
-
-            // الصف اللي بيتزحلق: Tab → الرموز → الأسهم. مفيش أي زر بينزل سطر كود
-            const tabBtn = document.createElement('button');
-            tabBtn.type = 'button'; tabBtn.className = 'code-sym code-sym-wide'; tabBtn.textContent = 'Tab';
-            tabBtn.onclick = () => _codeInsert('    ');
-            toolsScroll.appendChild(tabBtn);
-            const sep3 = document.createElement('span'); sep3.className = 'code-sep'; toolsScroll.appendChild(sep3);
+            const symGrid = document.createElement('div');
+            symGrid.className = 'code-grid code-grid-sym';
             CODE_SYMBOLS.forEach(sym => {
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'code-sym'; b.textContent = sym;
                 b.setAttribute('aria-label', 'إدراج ' + sym);
                 b.onclick = () => _codeInsert(sym);
-                toolsScroll.appendChild(b);
+                symGrid.appendChild(b);
             });
-            const sep4 = document.createElement('span'); sep4.className = 'code-sep'; toolsScroll.appendChild(sep4);
-            mkBtn(toolsScroll, 'code-arrow-left',  'code-sym code-sym-icon', '←', 'تحريك المؤشر شمال', () => _codeMoveCaret('left'));
-            mkBtn(toolsScroll, 'code-arrow-up',    'code-sym code-sym-icon', '↑', 'سطر لفوق', () => _codeMoveCaret('up'));
-            mkBtn(toolsScroll, 'code-arrow-down',  'code-sym code-sym-icon', '↓', 'سطر لتحت', () => _codeMoveCaret('down'));
-            mkBtn(toolsScroll, 'code-arrow-right', 'code-sym code-sym-icon', '→', 'تحريك المؤشر يمين', () => _codeMoveCaret('right'));
-            if (qIndex > 0) {
-                const backBtn = document.createElement('button');
-                backBtn.type = 'button'; backBtn.id = 'code-back'; backBtn.className = 'code-sym code-sym-action';
-                backBtn.textContent = '↩ رجوع';
-                backBtn.setAttribute('aria-label', 'السؤال السابق');
-                backBtn.onclick = () => { if (qIndex > 0) goToPrevQuestion(); };
-                toolsScroll.appendChild(backBtn);
-            }
-            tools.appendChild(toolsMain);
-            tools.appendChild(toolsScroll);
+            tools.appendChild(symGrid);
+
+            const auxGrid = document.createElement('div');
+            auxGrid.className = 'code-grid code-grid-aux';
+            const tabBtn = document.createElement('button');
+            tabBtn.type = 'button'; tabBtn.className = 'code-sym'; tabBtn.textContent = 'Tab';
+            tabBtn.setAttribute('aria-label', 'مسافة بادئة');
+            tabBtn.onclick = () => _codeInsert('    ');
+            auxGrid.appendChild(tabBtn);
+            const mkAux = (id, label, aria, fn) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'code-sym';
+                if (id) b.id = id;
+                b.textContent = label;
+                if (aria) b.setAttribute('aria-label', aria);
+                b.onclick = fn;
+                auxGrid.appendChild(b);
+                return b;
+            };
+            mkAux('code-arrow-left',  '←', 'تحريك المؤشر شمال', () => _codeMoveCaret('left'));
+            mkAux('code-arrow-up',    '↑', 'سطر لفوق', () => _codeMoveCaret('up'));
+            mkAux('code-arrow-down',  '↓', 'سطر لتحت', () => _codeMoveCaret('down'));
+            mkAux('code-arrow-right', '→', 'تحريك المؤشر يمين', () => _codeMoveCaret('right'));
+            const copyBtn = mkAux('code-copy', '⧉', 'نسخ الكود', () => _codeCopy());
+            const copyTip = document.createElement('span');
+            copyTip.className = 'code-tip'; copyTip.textContent = 'اتنسخ';
+            copyBtn.appendChild(copyTip);
+            mkAux('code-undo', '↶', 'تراجع', () => _codeUndo());
+            mkAux('code-redo', '↷', 'إعادة', () => _codeRedo());
+            tools.appendChild(auxGrid);
+
+            const runBtn = document.createElement('button');
+            runBtn.type = 'button'; runBtn.id = 'code-run'; runBtn.className = 'vb-start';
+            runBtn.textContent = '▶ Start';
+            runBtn.setAttribute('aria-label', 'تشغيل الكود');
+            runBtn.onclick = () => _codeRunNow();
+            tools.appendChild(runBtn);
 
             // المحرر — textarea بتتحول CodeMirror لو المكتبة حمّلت
             const ta = document.createElement('textarea');
@@ -9105,12 +9551,19 @@ html, body {
             skip.type = 'button'; skip.id = 'code-skip'; skip.className = 'code-skip'; skip.textContent = 'تخطي السؤال';
 
             wrap.appendChild(titlebar);
-            wrap.appendChild(hint);
+            // [مطلوب] وصف عربي للمطلوب — بيتعرض للطالب، ومش بيتقارن بيه ناتج
+            const _reqText = _codeRequirement(q);
+            if (_reqText) {
+                const reqBox = document.createElement('div');
+                reqBox.className = 'code-req';
+                reqBox.innerHTML = '<span class="code-req-t">المطلوب</span><span class="code-req-b">' + esc(_reqText) + '</span>';
+                wrap.appendChild(reqBox);
+            }
             const _formPanel = _vbBuildFormPanel(q && q.answer ? q.answer : '', q);
             if (_formPanel) wrap.appendChild(_formPanel);
-            wrap.appendChild(tools);
             wrap.appendChild(ta);
             wrap.appendChild(statusBar);
+            wrap.appendChild(tools);
             wrap.appendChild(foot);
             wrap.appendChild(outPanel);
             wrap.appendChild(actions);
@@ -9217,7 +9670,22 @@ html, body {
                 clearTimeout(_caseTimer);
                 _caseTimer = setTimeout(tryFix, 120);
             });
-            ta.addEventListener('blur', () => { clearTimeout(_caseTimer); try { _vbFixCaseTA(ta, false); } catch (e) {} });
+            ta.addEventListener('blur', () => { clearTimeout(_caseTimer); try { _vbFixCaseTA(ta, false); } catch (e) {} setTimeout(_acClose, 150); });
+            // [إكمال] الليستة بعد ما الكتابة تخلص، والفلترة جوه rAF
+            ta.addEventListener('input', () => {
+                if (_codeComposing) { _acClose(); return; }
+                clearTimeout(_acTimer);
+                _acTimer = setTimeout(() => { requestAnimationFrame(() => { try { _acMaybe(ta); } catch (e) {} }); }, 130);
+            });
+            ta.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape') { _acClose(); return; }
+                if (ev.key === ' ') { _acClose(); return; }
+                if (!_acList.length) return;
+                if (ev.key === 'ArrowDown') { ev.preventDefault(); _acIdx = Math.min(_acList.length - 1, _acIdx + 1); _acRender(ta); }
+                else if (ev.key === 'ArrowUp') { ev.preventDefault(); _acIdx = Math.max(0, _acIdx - 1); _acRender(ta); }
+                else if (ev.key === 'Enter' && _acIdx >= 0) { ev.preventDefault(); _acPick(ta, _acList[_acIdx]); }
+            });
+            ta.addEventListener('scroll', _acClose, { passive: true });
             ['keyup', 'keydown', 'click', 'select', 'input', 'focus'].forEach(evName => ta.addEventListener(evName, _codeUpdateStatus));
 
             _codeUpdateStatus();
@@ -9344,8 +9812,8 @@ html, body {
         function _codeRunNow(entry) {
             const code = String(_codeCurrentValue() || '');
             if (!code.trim()) { showToast("اكتب كود الأول.", "error"); return null; }
-            const inputs = (_vbForm && _vbForm.__inputs) ? _vbForm.__inputs.map(i => i.value) : [];
-            const run = _vbRun(code, { form: _vbForm, inputs: inputs, entry: entry || null });
+            const iq = _vbInputQueues();
+            const run = _vbRun(code, { form: _vbForm, inputs: iq.flat, inputQueues: iq.queues, entry: entry || null });
             if (_vbForm && typeof _vbForm.__sync === 'function') { try { _vbForm.__sync(); } catch (e) {} }
             const panel = document.getElementById('code-run-out');
             const body = document.getElementById('code-run-body');
@@ -9364,12 +9832,14 @@ html, body {
         // نتيجة الكود: تشغيل + مقارنة بالناتج المتوقع (لو موجود) + الإجابة النموذجية والتقييم
         function _showCodeResult(q, code) {
             _codeClearDraft(q);
-            const _inputs = (_vbForm && _vbForm.__inputs) ? _vbForm.__inputs.map(i => i.value) : [];
-            const run = _vbRun(code, { form: _vbForm, inputs: _inputs, entry: null });
-            const expected = String((q && q.expectedOutput) || '').trim();
+            const _iq = _vbInputQueues();
+            const _inputs = _iq.flat;
+            const run = _vbRun(code, { form: _vbForm, inputs: _inputs, inputQueues: _iq.queues, entry: null });
+            const _rawExpected = String((q && q.expectedOutput) || '').trim();
+            const expected = _looksProse(_rawExpected) ? '' : _rawExpected;   // الوصف العربي مش ناتج نقارن بيه
             const hasExpected = !!expected;
             // مفيش حكم ولا درجة: بنشرح بس إيه اللي حصل وليه
-            const analysis = _vbAnalyze(code, run, expected, { form: _vbForm, inputs: _inputs });
+            const analysis = _vbAnalyze(code, run, expected, { form: _vbForm, inputs: _inputs, inputQueues: _iq.queues });
             handleSelection(null, code, q, false);
             const log = userQuizAnswersLog[qIndex];
             if (log) {
