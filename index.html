@@ -374,7 +374,7 @@ html, body {
         .code-wrap, .code-area, .CodeMirror, .CodeMirror-scroll { touch-action: pan-x pan-y; }
         .vb-ide .CodeMirror-scroll { -webkit-overflow-scrolling: touch; }
         .code-area {
-            width: 100%; min-height: 190px; max-height: 46vh; resize: vertical;
+            width: 100%; min-height: 190px; max-height: var(--code-h, 46vh); resize: vertical;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--code-fs, 13.5px); line-height: 1.65;
             direction: ltr; text-align: left; tab-size: 4; padding: 12px; box-sizing: border-box;
             border: 1.5px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--text-main);
@@ -489,6 +489,7 @@ html, body {
         .vb-ide .CodeMirror-vscrollbar { width: 10px !important; }
         .code-area::-webkit-scrollbar { height: 8px; width: 8px; }
         .code-area::-webkit-scrollbar-thumb { background: #9CA3AF; border-radius: 4px; }
+        .vb-ide .CodeMirror { max-height: var(--code-h, 46vh) !important; }
         .vb-ide .CodeMirror {
             background: #fff !important; color: #111 !important; border-radius: 0 !important;
             border: 1px solid var(--border) !important; border-bottom: none !important;
@@ -850,6 +851,7 @@ html, body {
         }
         .picker-btn:hover  { background: var(--primary); color: white; border-color: var(--primary); }
         .picker-btn:active { transform: scale(0.88); }
+        html, body { overscroll-behavior: none; }
         /* منع تمدد الصفحة عند رفع الإصبع (iOS bounce) */
         #view-count-picker, #view-arena {
             overscroll-behavior: none;
@@ -8855,6 +8857,8 @@ html, body {
             const wrap = document.createElement('div');
             wrap.className = 'code-wrap vb-ide';
             wrap.style.setProperty('--code-fs', _codeEffFont() + 'px');
+            // طول المحرر بيتحدد مرة واحدة — مش بيتحسب من جديد لما الكيبورد يفتح
+            wrap.style.setProperty('--code-h', Math.round(Math.min(window.innerHeight * 0.46, 340)) + 'px');
 
             // شريط عنوان زي نافذة VB
             const titlebar = document.createElement('div');
@@ -9115,27 +9119,23 @@ html, body {
             try {
                 const vv = window.visualViewport;
                 if (vv) {
-                    const onVV = () => {
+                    // [الرعشة] مفيش أي تمرير تلقائي هنا. بنحدّث المساحة مرة واحدة بس لما الكيبورد يفتح/يقفل،
+                    // وبعد مهلة، عشان ما يحصلش layout thrash ولا يتخانق مع سحب المستخدم
+                    let _kbState = null, _vvTimer = null;
+                    const applyVV = () => {
                         const hidden = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
                         const kbOpen = hidden > 80;
-                        // مساحة تحت المحرر قد الكيبورد، والشريط الملزوق يتحرك مع أعلى المساحة المرئية
+                        if (kbOpen === _kbState) return;   // نفس الحالة → مفيش أي تغيير في الطول
+                        _kbState = kbOpen;
                         wrap.style.paddingBottom = kbOpen ? Math.min(hidden, 360) + 'px' : '';
                         wrap.style.setProperty('--vv-top', kbOpen ? Math.max(0, Math.round(vv.offsetTop)) + 'px' : '0px');
-                        // لو المحرر بقى تحت الكيبورد، نرفعه فوقه
-                        if (kbOpen && document.activeElement && wrap.contains(document.activeElement)) {
-                            try {
-                                const r = wrap.getBoundingClientRect();
-                                const bar = tools.getBoundingClientRect();
-                                if (bar.bottom > vv.height || r.bottom > vv.height) {
-                                    window.scrollBy(0, Math.min(240, (bar.bottom > vv.height ? bar.bottom - vv.height + 10 : r.bottom - vv.height + 10)));
-                                }
-                            } catch (e) {}
-                        }
                     };
+                    const onVV = () => { clearTimeout(_vvTimer); _vvTimer = setTimeout(applyVV, 220); };
                     vv.addEventListener('resize', onVV);
-                    vv.addEventListener('scroll', onVV);
+                    // scroll بتاع visualViewport بيحصل مع كل حركة إصبع — مش بنعمل عليه أي حاجة
                     _codeWrapCleanup = () => {
-                        try { vv.removeEventListener('resize', onVV); vv.removeEventListener('scroll', onVV); } catch (e) {}
+                        try { vv.removeEventListener('resize', onVV); } catch (e) {}
+                        clearTimeout(_vvTimer);
                         try { wrap.style.setProperty('--vv-top', '0px'); } catch (e) {}
                     };
                 }
@@ -9152,7 +9152,26 @@ html, body {
                     _lastTouch = now;
                 }, { passive: false });
             } catch (e) {}
-            ta.addEventListener('focus', () => { try { wrap.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} });
+            // [الرعشة] من touchstart لـtouchend مفيش أي تمرير تلقائي — لا مننا ولا من CodeMirror
+            let _touchActive = false;
+            const onTouchStart = () => { _touchActive = true; };
+            const onTouchEnd = () => { setTimeout(() => { _touchActive = false; }, 120); };
+            wrap.addEventListener('touchstart', onTouchStart, { passive: true });
+            wrap.addEventListener('touchend', onTouchEnd, { passive: true });
+            wrap.addEventListener('touchcancel', onTouchEnd, { passive: true });
+            if (_codeEditor) {
+                try {
+                    const cm = _codeEditor;
+                    if (!cm.__origScrollIntoView) {
+                        cm.__origScrollIntoView = cm.scrollIntoView.bind(cm);
+                        cm.scrollIntoView = function () {
+                            if (_touchActive) return;   // المستخدم بيسحب — ما نزحلقش الشاشة من تحت إيده
+                            return cm.__origScrollIntoView.apply(cm, arguments);
+                        };
+                    }
+                } catch (e) {}
+            }
+            ta.addEventListener('focus', () => { if (_touchActive) return; try { wrap.scrollIntoView({ block: 'center' }); } catch (e) {} });
             setTimeout(() => { if (!_codeEditor && ta) { try { ta.focus({ preventScroll: true }); } catch (e) {} } }, 150);
         }
 
