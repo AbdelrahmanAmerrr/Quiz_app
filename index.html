@@ -8701,11 +8701,21 @@ html, body {
         }
         // [كود] قوالب جاهزة: بتتحط كاملة والمؤشر في المكان المنطقي، وبتدخل في الـundo
         const CODE_SNIPPETS = [
-            { label: 'For',         before: 'For i As Integer = 1 To ', after: '10\n    \nNext' },
-            { label: 'If',          before: 'If ',                      after: ' Then\n    \nEnd If' },
-            { label: 'Select Case', before: 'Select Case ',             after: '\n    Case 1\n        \n    Case Else\n        \nEnd Select' },
-            { label: 'Array',       before: 'Dim a(5) As Integer\nDim i As Integer\nFor i = 0 To 4\n    a(i) = ', after: '\nNext' },
-            { label: 'While',       before: 'Do While ',                after: '\n    \nLoop' }
+            { label: 'For',
+              before: 'Dim i As Integer\nFor i = 1 To 5\n    Console.WriteLine(i)',
+              after: '\nNext' },
+            { label: 'If',
+              before: 'Dim x As Integer\nx = 1\nIf x > 0 Then\n    Console.WriteLine("موجب")',
+              after: '\nEnd If' },
+            { label: 'Select Case',
+              before: 'Dim x As Integer\nx = 2\nSelect Case x\n    Case 1\n        Console.WriteLine("واحد")\n    Case 2\n        Console.WriteLine("اتنين")',
+              after: '\n    Case Else\n        Console.WriteLine("تاني")\nEnd Select' },
+            { label: 'While',
+              before: 'Dim i As Integer\ni = 1\nDo While i <= 5\n    Console.WriteLine(i)\n    i = i + 1',
+              after: '\nLoop' },
+            { label: 'Array',
+              before: 'Dim a(4) As Integer\nDim i As Integer\nDim s As Integer\nFor i = 0 To 4\n    a(i) = (i + 1) * 10\n    s += a(i)',
+              after: '\nNext\nConsole.WriteLine("المجموع = " & s)' }
         ];
         function _codeCaretAfter(startLine, startCh, text) {
             const parts = String(text).split('\n');
@@ -8951,12 +8961,7 @@ html, body {
             mkBtn(toolsMain, 'code-undo', 'code-sym code-sym-icon', '↶', 'تراجع', () => _codeUndo());
             mkBtn(toolsMain, 'code-redo', 'code-sym code-sym-icon', '↷', 'إعادة', () => _codeRedo());
 
-            // الصف اللي بيتزحلق: أسهم + قوالب + رموز + Tab
-            mkBtn(toolsScroll, 'code-arrow-left',  'code-sym code-sym-icon', '←', 'تحريك المؤشر شمال', () => _codeMoveCaret('left'));
-            mkBtn(toolsScroll, 'code-arrow-up',    'code-sym code-sym-icon', '↑', 'سطر لفوق', () => _codeMoveCaret('up'));
-            mkBtn(toolsScroll, 'code-arrow-down',  'code-sym code-sym-icon', '↓', 'سطر لتحت', () => _codeMoveCaret('down'));
-            mkBtn(toolsScroll, 'code-arrow-right', 'code-sym code-sym-icon', '→', 'تحريك المؤشر يمين', () => _codeMoveCaret('right'));
-            const sep2 = document.createElement('span'); sep2.className = 'code-sep'; toolsScroll.appendChild(sep2);
+            // الصف اللي بيتزحلق: القوالب (الأكثر استخدامًا) → Tab → الرموز → الأسهم آخر حاجة
             CODE_SNIPPETS.forEach(sn => {
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'code-snip'; b.textContent = sn.label;
@@ -8964,6 +8969,11 @@ html, body {
                 b.onclick = () => _codeInsertBlock(sn.before, sn.after);
                 toolsScroll.appendChild(b);
             });
+            const sep2 = document.createElement('span'); sep2.className = 'code-sep'; toolsScroll.appendChild(sep2);
+            const tabBtn = document.createElement('button');
+            tabBtn.type = 'button'; tabBtn.className = 'code-sym code-sym-wide'; tabBtn.textContent = 'Tab';
+            tabBtn.onclick = () => _codeInsert('    ');
+            toolsScroll.appendChild(tabBtn);
             const sep3 = document.createElement('span'); sep3.className = 'code-sep'; toolsScroll.appendChild(sep3);
             CODE_SYMBOLS.forEach(sym => {
                 const b = document.createElement('button');
@@ -8972,10 +8982,11 @@ html, body {
                 b.onclick = () => _codeInsert(sym);
                 toolsScroll.appendChild(b);
             });
-            const tabBtn = document.createElement('button');
-            tabBtn.type = 'button'; tabBtn.className = 'code-sym code-sym-wide'; tabBtn.textContent = 'Tab';
-            tabBtn.onclick = () => _codeInsert('    ');
-            toolsScroll.appendChild(tabBtn);
+            const sep4 = document.createElement('span'); sep4.className = 'code-sep'; toolsScroll.appendChild(sep4);
+            mkBtn(toolsScroll, 'code-arrow-left',  'code-sym code-sym-icon', '←', 'تحريك المؤشر شمال', () => _codeMoveCaret('left'));
+            mkBtn(toolsScroll, 'code-arrow-up',    'code-sym code-sym-icon', '↑', 'سطر لفوق', () => _codeMoveCaret('up'));
+            mkBtn(toolsScroll, 'code-arrow-down',  'code-sym code-sym-icon', '↓', 'سطر لتحت', () => _codeMoveCaret('down'));
+            mkBtn(toolsScroll, 'code-arrow-right', 'code-sym code-sym-icon', '→', 'تحريك المؤشر يمين', () => _codeMoveCaret('right'));
             if (qIndex > 0) {
                 const backBtn = document.createElement('button');
                 backBtn.type = 'button'; backBtn.id = 'code-back'; backBtn.className = 'code-sym code-sym-action';
