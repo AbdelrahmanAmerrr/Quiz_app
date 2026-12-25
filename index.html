@@ -540,7 +540,7 @@ html, body {
         .code-block .cs { color: #FCA5A5; }
         .code-block .cc { color: #94A3B8; font-style: italic; }
         .code-block .cn { color: #FDBA74; }
-        .code-block-label { font-size: 11.5px; font-weight: 800; color: var(--text-muted); margin: 10px 0 0; }
+        .code-block-label { font-size: 13.5px; font-weight: 800; color: var(--text-main); margin: 12px 0 0; letter-spacing: 0; }
         .code-self { display: flex; gap: 8px; margin-top: 12px; }
         .code-self > button {
             flex: 1 1 0; min-width: 0; padding: 12px 8px; border-radius: 10px; cursor: pointer;
@@ -877,6 +877,9 @@ html, body {
         .code-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
         .code-pair > div { min-width: 0; }
         @media (max-width: 560px) { .code-pair { grid-template-columns: 1fr; } }
+        /* [كود] سؤال الكود بياخد العرض كله — شبكة العمودين بتاعة الاختيارات متطبقش عليه،
+           والعمودين (كودك / الإجابة النموذجية) بيظهروا جوه النتيجة بس بعد التشغيل أو التأكيد */
+        #arena-options-box.code-arena { display: block !important; grid-template-columns: none !important; }
 
         /* رأس الامتحان: عداد + مؤقت */
         .arena-header {
@@ -5999,6 +6002,7 @@ html, body {
 
             const box = document.getElementById('arena-options-box');
             box.innerHTML = "";
+            box.classList.toggle('code-arena', _isCodeQuestion(activeQ));   // [كود] العرض كله لسؤال الكود
             _codeEditor = null;   // [كود] أي محرر من السؤال اللي فات اتشال مع الـDOM
             if (typeof _codeWrapCleanup === 'function') { try { _codeWrapCleanup(); } catch (e) {} _codeWrapCleanup = null; }
             box.classList.remove('arena-timed-out');
