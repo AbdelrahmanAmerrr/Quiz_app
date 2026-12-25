@@ -7422,15 +7422,20 @@ html, body {
                 if (w0 === 'exit' || w0 === 'continue') {
                     return { type: 'jump', mode: w0, what: ((toks[1] || {}).v || '').toLowerCase(), line: no };
                 }
-                if (toks[0].t === 'id' && toks[1] && toks[1].v === '.') return { type: 'call', expr: exprFrom(toks, 0, no), line: no };
-                if (toks[0].t === 'id' && toks[1]) {
-                    const opTok = toks[1].v;
-                    let compOp = null, valStart = -1;
-                    if (['+=', '-=', '*=', '/=', '&='].indexOf(opTok) >= 0) { compOp = opTok[0]; valStart = 2; }
-                    else if (toks[2] && toks[2].v === '=' && ['+', '-', '*', '/', '&'].indexOf(opTok) >= 0) { compOp = opTok; valStart = 3; }
-                    if (compOp) return { type: 'compound', target: { k: 'var', name: toks[0].v }, op: compOp, value: exprFrom(toks, valStart, no), line: no };
+                // إسناد: متغير أو خاصية أداة (TextBox1.Text) أو عنصر مصفوفة (arr(i))، عادي أو مركّب
+                if (toks[0].t === 'id') {
+                    let ci = -1, eq = -1, dep = 0;
+                    for (let j = 1; j < toks.length; j++) {
+                        const v = toks[j].v;
+                        if (v === '(') { dep++; continue; }
+                        if (v === ')') { dep--; continue; }
+                        if (dep === 0 && ['+=', '-=', '*=', '/=', '&='].indexOf(v) >= 0) { ci = j; break; }
+                        if (dep === 0 && v === '=') { eq = j; break; }
+                    }
+                    if (ci >= 1) return { type: 'compound', target: exprFrom(toks.slice(0, ci), 0, no), op: toks[ci].v[0], value: exprFrom(toks.slice(ci + 1), 0, no), line: no };
+                    if (eq >= 1) return { type: 'set', target: exprFrom(toks.slice(0, eq), 0, no), value: exprFrom(toks.slice(eq + 1), 0, no), line: no };
+                    return { type: 'call', expr: exprFrom(toks, 0, no), line: no };
                 }
-                if (toks[0].t === 'id' && toks[1] && toks[1].v === '=') return { type: 'set', target: { k: 'var', name: toks[0].v }, value: exprFrom(toks, 2, no), line: no };
                 err(no, 'السطر ده مش مدعوم في المشغّل');
             }
 
@@ -7692,26 +7697,18 @@ html, body {
                 p++;
                 const t = ln.toks;
                 if (!t[0] || t[0].t !== 'id') err(ln.no, 'السطر ده مش دعوم في المشغّل');
-                if (t[1] && t[1].v === '.') return { type: 'call', expr: exprFrom(t, 0, ln.no), line: ln.no };
-                if (t[1] && t[1].v === '(') {
-                    let depth = 0, eq = -1;
-                    for (let j = 1; j < t.length; j++) {
-                        if (t[j].v === '(') depth++;
-                        else if (t[j].v === ')') depth--;
-                        else if (depth === 0 && t[j].v === '=') { eq = j; break; }
-                    }
-                    if (eq < 0) return { type: 'call', expr: exprFrom(t, 0, ln.no), line: ln.no };
-                    return { type: 'set', target: exprFrom(t.slice(0, eq), 0, ln.no), value: exprFrom(t.slice(eq + 1), 0, ln.no), line: ln.no };
+                // إسناد لأي هدف: متغير، خاصية أداة (TextBox1.Text)، أو عنصر مصفوفة (arr(i))
+                let ci = -1, eq = -1, depth = 0;
+                for (let j = 1; j < t.length; j++) {
+                    const v = t[j].v;
+                    if (v === '(') { depth++; continue; }
+                    if (v === ')') { depth--; continue; }
+                    if (depth === 0 && ['+=', '-=', '*=', '/=', '&='].indexOf(v) >= 0) { ci = j; break; }
+                    if (depth === 0 && v === '=') { eq = j; break; }
                 }
-                {
-                    const opTok = t[1] ? t[1].v : '';
-                    let compOp = null, valStart = -1;
-                    if (['+=', '-=', '*=', '/=', '&='].indexOf(opTok) >= 0) { compOp = opTok[0]; valStart = 2; }
-                    else if (t[2] && t[2].v === '=' && ['+', '-', '*', '/', '&'].indexOf(opTok) >= 0) { compOp = opTok; valStart = 3; }
-                    if (compOp) return { type: 'compound', target: { k: 'var', name: t[0].v }, op: compOp, value: exprFrom(t, valStart, ln.no), line: ln.no };
-                }
-                if (t[1] && t[1].v === '=') return { type: 'set', target: { k: 'var', name: t[0].v }, value: exprFrom(t, 2, ln.no), line: ln.no };
-                err(ln.no, 'السطر ده مش مدعوم في المشغّل');
+                if (ci >= 1) return { type: 'compound', target: exprFrom(t.slice(0, ci), 0, ln.no), op: t[ci].v[0], value: exprFrom(t.slice(ci + 1), 0, ln.no), line: ln.no };
+                if (eq >= 1) return { type: 'set', target: exprFrom(t.slice(0, eq), 0, ln.no), value: exprFrom(t.slice(eq + 1), 0, ln.no), line: ln.no };
+                return { type: 'call', expr: exprFrom(t, 0, ln.no), line: ln.no };
             }
 
             function block(isStop) {
@@ -8052,8 +8049,16 @@ html, body {
                         cell.appendChild(cap); cell.appendChild(inp);
                     }
                 } else if (meta.kind === 'textbox') {
-                    const inp = document.createElement('input');
-                    inp.type = 'text'; inp.className = 'vb-ctl-input';
+                    // مربع نص متعدد السطور لما الكود بيستخدم .Lines أو Multiline = True
+                    let _multi = false;
+                    try {
+                        _multi = new RegExp('\\b' + nm + '\\.(Lines|Multiline)\\b', 'i').test(String(src || '')) ||
+                                 new RegExp('\\b' + nm + '\\.Multiline\\s*=\\s*True', 'i').test(String(src || ''));
+                    } catch (e) { _multi = false; }
+                    const inp = document.createElement(_multi ? 'textarea' : 'input');
+                    if (_multi) { inp.rows = 4; inp.placeholder = 'سطر في كل سطر'; }
+                    else inp.type = 'text';
+                    inp.className = 'vb-ctl-input' + (_multi ? ' vb-ctl-lines' : '');
                     inp.dir = 'ltr';
                     inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false;
                     inp.addEventListener('input', () => { c.Text = inp.value; });
