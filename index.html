@@ -625,6 +625,9 @@ html, body {
         .code-run-pre.vb-model-out { max-height: none; }
         .code-model-form .vb-form .vb-form-body,
         .code-model-form .vb-form.has-help .vb-form-body { max-height: none; overflow-y: visible; }
+        /* [صفحة الإجابة] الفورم للعرض بس، ما عدا لوحة الإدخال — الطالب يقدر يغيّر القيم ويشوف الناتج */
+        .vb-form-static .vb-ctl:not(.vb-ctl-inputbox) { pointer-events: none; }
+        .vb-form-static .vb-inputbox-row { pointer-events: auto; }
         .vb-ctl-input { height: 36px; border: 1px solid #D1D5DB; border-radius: 7px; background: #fff; color: #111;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; padding: 0 8px; width: 100%; box-sizing: border-box; }
         .vb-ctl-check { width: 20px; height: 20px; accent-color: var(--primary); }
@@ -8233,7 +8236,33 @@ html, body {
                         const n = _vbSplitVals(ta.value).length;
                         cnt.textContent = n === 0 ? 'مفيش قيم' : (n === 1 ? 'قيمة واحدة' : (_vbArNum(n) + ' قيم'));
                     };
-                    ta.addEventListener('input', upd);
+                    // [ارتفاع] الصندوق بيكبر مع القيم عشان كل قيمة جديدة تبان من غير تمرير
+                    const grow = () => {
+                        const apply = () => {
+                            try {
+                                ta.style.height = 'auto';
+                                const need = ta.scrollHeight + 2;
+                                const cap = Math.max(140, Math.round((window.innerHeight || 700) * 0.45));
+                                ta.style.height = Math.max(76, Math.min(cap, need)) + 'px';
+                            } catch (e) {}
+                        };
+                        apply();
+                        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply);
+                    };
+                    ta.addEventListener('input', () => {
+                        upd(); grow();
+                        if (opts && typeof opts.onInput === 'function' && !state.__filling) { try { opts.onInput(); } catch (e) {} }
+                    });
+                    // [Enter] كل Enter = قيمة جديدة — بنضمنه بنفسنا عشان كيبورد الموبايل ما يبلعوش
+                    ta.addEventListener('keydown', (ev) => {
+                        if (ev.key !== 'Enter' || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+                        ev.preventDefault();
+                        const s0 = ta.selectionStart, e0 = ta.selectionEnd;
+                        ta.value = ta.value.slice(0, s0) + '\n' + ta.value.slice(e0);
+                        ta.selectionStart = ta.selectionEnd = s0 + 1;
+                        ta.dispatchEvent(new Event('input', { bubbles: true }));
+                        ta.scrollTop = ta.scrollHeight;
+                    });
                     upd();
                     state.__inputs.push(ta);
                     state.__inputQueues.push({ prompt: pr, el: ta });
@@ -8250,8 +8279,10 @@ html, body {
 
         // [نموذج] نفس نافذة الفورم لكن بعد تشغيل الإجابة النموذجية — بتتعرض في صفحة الإجابة الصح
         // قيم المثال: بنملا الأدوات بقيم من السؤال نفسه، وبنشغل الإجابة النموذجية عشان الفورم يورّي ناتجها
-        function _vbModelFormEl(q, iq) {
+        function _vbModelFormEl(q, iq, opts) {
+            opts = opts || {};
             try {
+                const src = String((q && q.answer) || '');
                 const st = _vbDefaultControls();
                 const ex = (q && q.formExample && typeof q.formExample === 'object') ? q.formExample : {};
                 Object.keys(ex).forEach(nm => {
@@ -8261,45 +8292,85 @@ html, body {
                     else if (c.kind === 'checkbox' || c.kind === 'radiobutton') { c.Checked = !!v; }
                     else c.Text = String(v == null ? '' : v);
                 });
+                // [لقطة] بنحفظ حالة الأدوات قبل التشغيل عشان إعادة التشغيل تبدأ من نفس النقطة مش تتجمّع فوق القديم
+                const snapCtl = {};
+                Object.keys(st).forEach(nm => {
+                    const c = st[nm];
+                    if (!c || typeof c !== 'object' || !c.kind) return;
+                    snapCtl[nm] = { Text: c.Text, SelectedItem: c.SelectedItem, SelectedIndex: c.SelectedIndex, Checked: c.Checked,
+                        Items: Array.isArray(c.Items) ? c.Items.slice() : c.Items, Visible: c.Visible, Enabled: c.Enabled };
+                });
                 const exQ = (q && q.inputExample && typeof q.inputExample === 'object') ? q.inputExample : {};
-                const queues = (iq && iq.queues) ? iq.queues : exQ;
+                // [مصدر واحد] اللوحة هي المصدر: قيم الطالب لو كتب حاجة، وإلا قيم مثال السؤال
+                const want = (iq && iq.queues) ? iq.queues : {};
+                const hasVals = Object.keys(want).some(k => Array.isArray(want[k]) && want[k].length);
+                const queues = hasVals ? want : exQ;
                 const flat = [];
                 Object.keys(queues).forEach(k => (queues[k] || []).forEach(v => flat.push(v)));
-                const run = _vbRun(String((q && q.answer) || ''), { form: st, inputs: flat, inputQueues: queues });
-                const el = _vbBuildFormPanel(String((q && q.answer) || ''), q, { state: st, noGlobal: true });
+                const run = _vbRun(src, { form: st, inputs: flat, inputQueues: queues });
+                // [تعديل] أي تغيير في اللوحة بيعيد تشغيل الإجابة النموذجية على القيم المعروضة
+                const rerun = () => {
+                    const qs = {}, fl = [];
+                    (st.__inputQueues || []).forEach(rec => {
+                        const vals = _vbSplitVals(rec.el ? rec.el.value : '');
+                        qs[String(rec.prompt || '').trim().toLowerCase()] = vals.slice();
+                        vals.forEach(v => fl.push(v));
+                    });
+                    Object.keys(snapCtl).forEach(nm => {
+                        const c = st[nm], s0 = snapCtl[nm];
+                        if (!c) return;
+                        c.Text = s0.Text; c.SelectedItem = s0.SelectedItem; c.SelectedIndex = s0.SelectedIndex; c.Checked = s0.Checked;
+                        c.Items = Array.isArray(s0.Items) ? s0.Items.slice() : s0.Items; c.Visible = s0.Visible; c.Enabled = s0.Enabled;
+                    });
+                    const r = _vbRun(src, { form: st, inputs: fl, inputQueues: qs });
+                    try { if (typeof st.__sync === 'function') st.__sync(); } catch (e) {}
+                    if (typeof opts.onRun === 'function') { try { opts.onRun(r); } catch (e) {} }
+                    return r;
+                };
+                const el = _vbBuildFormPanel(src, q, { state: st, noGlobal: true, onInput: rerun });
                 if (el) {
-                    el.style.pointerEvents = 'none';
                     el.classList.add('vb-form-static');
                     // صناديق الإدخال بتتملا بقيم المثال كمان
                     try {
+                        st.__filling = true;
                         (st.__inputQueues || []).forEach(rec => {
                             const vals = queues[String(rec.prompt || '').trim().toLowerCase()] || queues[rec.prompt] || [];
                             if (rec.el && vals.length) rec.el.value = vals.join('\n');
                         });
                         (st.__inputQueues || []).forEach(rec => { if (rec.el) rec.el.dispatchEvent(new Event('input', { bubbles: true })); });
-                    } catch (e) {}
+                        st.__filling = false;
+                    } catch (e) { st.__filling = false; }
                 }
-                return { el: el, run: run };
+                return { el: el, run: run, rerun: rerun };
             } catch (e) { return { el: null, run: null }; }
+        }
+        // [ناتج] بلوك «ناتج الإجابة النموذجية» بيتحدّث كل ما القيم تتغير
+        function _vbSetModelOut(host, text) {
+            if (!host) return;
+            const t = String(text == null ? '' : text).trim();
+            let pre = host.querySelector('.code-run-pre.vb-model-out');
+            if (!t) {
+                if (pre) { const lb = pre.previousElementSibling; if (lb && lb.classList.contains('code-block-label')) lb.remove(); pre.remove(); }
+                return;
+            }
+            if (!pre) {
+                const lb = document.createElement('div');
+                lb.className = 'code-block-label';
+                lb.textContent = 'ناتج الإجابة النموذجية';
+                pre = document.createElement('pre');
+                pre.className = 'code-run-pre vb-model-out';
+                host.appendChild(lb); host.appendChild(pre);
+            }
+            pre.textContent = t;
         }
         function _vbMountModelForm(hostId, q, iq) {
             const host = document.getElementById(hostId);
             if (!host) return;
-            const res = _vbModelFormEl(q, iq);
-            if (!res || !res.el) return;
             host.innerHTML = '';
+            const res = _vbModelFormEl(q, iq, { onRun: (r) => _vbSetModelOut(host, (r && !r.error) ? r.output : '') });
+            if (!res || !res.el) return;
             host.appendChild(res.el);
-            const out = res.run && !res.run.error ? String(res.run.output || '').trim() : '';
-            if (out) {
-                const lbl = document.createElement('div');
-                lbl.className = 'code-block-label';
-                lbl.textContent = 'ناتج الإجابة النموذجية';
-                const pre = document.createElement('pre');
-                pre.className = 'code-run-pre vb-model-out';
-                pre.textContent = out;
-                host.appendChild(lbl);
-                host.appendChild(pre);
-            }
+            _vbSetModelOut(host, (res.run && !res.run.error) ? res.run.output : '');
         }
 
         // عرض ناتج التشغيل: سطور الكونسول + صناديق MsgBox زي WinForms
@@ -10217,18 +10288,9 @@ html, body {
                 ${(logData && String(logData.output || '').trim()) ? `<div class="code-block-label">الناتج</div><pre class="code-run-pre">${esc(logData.output)}</pre>` : ''}`;
             try {
                 const host = div.querySelector('[data-model-form]');
-                if (host) { const res = _vbModelFormEl(q, null); if (res && res.el) {
+                if (host) { const res = _vbModelFormEl(q, null, { onRun: (r) => _vbSetModelOut(host, (r && !r.error) ? r.output : '') }); if (res && res.el) {
                     host.appendChild(res.el);
-                    const out = res.run && !res.run.error ? String(res.run.output || '').trim() : '';
-                    if (out) {
-                        const lbl = document.createElement('div');
-                        lbl.className = 'code-block-label';
-                        lbl.textContent = 'ناتج الإجابة النموذجية';
-                        const pre = document.createElement('pre');
-                        pre.className = 'code-run-pre vb-model-out';
-                        pre.textContent = out;
-                        host.appendChild(lbl); host.appendChild(pre);
-                    }
+                    _vbSetModelOut(host, (res.run && !res.run.error) ? res.run.output : '');
                 } }
             } catch (e) {}
             return div;
