@@ -504,6 +504,11 @@ html, body {
             font-family: inherit; font-size: 13.5px; font-weight: 700;
         }
         .code-skip:active { background: var(--primary-light); }
+        /* [تخطي] الزر في شريط عنوان المحرر — ظاهر من غير ما الطالب يدوّر، بنفس شكله */
+        .vb-titlebar .code-skip {
+            width: auto; margin: 0; padding: 6px 12px; border-radius: 999px;
+            font-size: 12px; line-height: 1.4; flex: 0 0 auto; margin-inline-start: auto;
+        }
         /* [مشغّل] زرار التشغيل + بانل الناتج + حكم المقارنة */
         .code-actions { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; }
         .code-actions .code-submit { flex: 1 1 auto; margin-top: 0; }
@@ -9985,6 +9990,8 @@ html, body {
 
             const skip = document.createElement('button');
             skip.type = 'button'; skip.id = 'code-skip'; skip.className = 'code-skip'; skip.textContent = 'تخطي السؤال';
+            // [تخطي] مكانه في شريط العنوان فوق — الطالب بيشوفه من غير سحب
+            titlebar.appendChild(skip);
 
             wrap.appendChild(titlebar);
             // [مطلوب] وصف عربي للمطلوب — بيتعرض للطالب، ومش بيتقارن بيه ناتج
@@ -10007,7 +10014,6 @@ html, body {
             wrap.appendChild(helpBox);
             wrap.appendChild(outPanel);
             wrap.appendChild(actions);
-            wrap.appendChild(skip);
             box.appendChild(wrap);
 
             let _draftTimer = null, _caseTimer = null;
