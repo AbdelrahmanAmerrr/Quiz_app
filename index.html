@@ -469,6 +469,26 @@ html, body {
         .code-sym:active { transform: scale(.95); background: var(--primary-light); }
         .code-sym-wide { min-width: 58px; font-family: inherit; font-size: 12.5px; }
         .code-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 2px 0; }
+        /* [مساعدة] زر «إيه الخطوة الجاية؟» — خطوة واحدة كل مرة، من غير أي كود */
+        .code-help-btn {
+            display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; cursor: pointer;
+            border: 1.5px solid var(--primary); background: var(--primary-light); color: var(--primary);
+            font-size: 12.5px; font-weight: 800; font-family: inherit; white-space: nowrap;
+        }
+        .code-help-btn:active { transform: scale(0.97); }
+        .code-help-box {
+            margin: 8px 2px 0; padding: 11px 13px; border-radius: 12px; border: 1.5px solid var(--primary);
+            background: var(--card-bg); box-shadow: 0 4px 14px rgba(197,160,89,0.18); direction: rtl; text-align: right;
+        }
+        .code-help-head { font-size: 11px; font-weight: 800; color: var(--primary); margin-bottom: 5px; }
+        .code-help-text { font-size: 13.5px; font-weight: 700; color: var(--text-main); line-height: 1.75; }
+        .code-help-foot { display: flex; gap: 8px; margin-top: 10px; }
+        .code-help-foot button {
+            flex: 1 1 auto; padding: 9px 10px; border-radius: 9px; cursor: pointer; font-family: inherit;
+            font-size: 12.5px; font-weight: 800; border: 1.5px solid var(--border); background: transparent; color: var(--text-main);
+        }
+        .code-help-foot #code-help-next { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+        .code-help-foot #code-help-next:disabled { opacity: .55; }
         .code-remaining { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
         .code-remaining-low { color: var(--danger); }
         .code-fontbox { display: inline-flex; gap: 6px; }
@@ -9897,6 +9917,49 @@ html, body {
             fontBox.appendChild(dec); fontBox.appendChild(inc);
             foot.appendChild(counter); foot.appendChild(fontBox);
 
+            // [مساعدة] «إيه الخطوة الجاية؟» — خطوة واحدة كل مرة من خطوات السؤال، من غير ما يدّيه كود
+            const _helpSteps = (q && Array.isArray(q.steps)) ? q.steps.filter(st => st && String(st.text || '').trim()) : [];
+            const helpBtn = document.createElement('button');
+            helpBtn.type = 'button'; helpBtn.id = 'code-help-btn'; helpBtn.className = 'code-help-btn';
+            helpBtn.innerHTML = '<i class="fa-solid fa-lightbulb"></i> إيه الخطوة الجاية؟';
+            const helpBox = document.createElement('div');
+            helpBox.id = 'code-help-box'; helpBox.className = 'code-help-box'; helpBox.style.display = 'none';
+            let _helpIdx = 0;
+            const _helpCode = () => String(_codeCurrentValue() || '');
+            // نبدأ من أول خطوة لسه مش متغطية في كوده؛ ولو مش متأكدين بنقف عند أول خطوة
+            const _helpStart = () => {
+                let i = 0;
+                for (; i < _helpSteps.length; i++) {
+                    const m = _helpSteps[i].match;
+                    if (!Array.isArray(m) || !m.length) break;
+                    if (m.every(k => _helpCode().indexOf(String(k)) >= 0)) continue;
+                    break;
+                }
+                return Math.min(i, Math.max(0, _helpSteps.length - 1));
+            };
+            const _helpRender = () => {
+                const st = _helpSteps[_helpIdx] || {};
+                const last = _helpIdx >= _helpSteps.length - 1;
+                helpBox.innerHTML =
+                    '<div class="code-help-head">الخطوة ' + _vbArNum(_helpIdx + 1) + ' من ' + _vbArNum(_helpSteps.length) + '</div>' +
+                    '<div class="code-help-text">' + esc(String(st.text || '')) + '</div>' +
+                    '<div class="code-help-foot">' +
+                        '<button type="button" id="code-help-next"' + (last ? ' disabled' : '') + '>' + (last ? 'دي آخر خطوة — كمّلها لوحدك' : 'الخطوة اللي بعدها') + '</button>' +
+                        '<button type="button" id="code-help-close">إغلاق</button>' +
+                    '</div>';
+                const nb = helpBox.querySelector('#code-help-next');
+                if (nb) nb.onclick = () => { if (_helpIdx < _helpSteps.length - 1) { _helpIdx++; _helpRender(); } };
+                const cb = helpBox.querySelector('#code-help-close');
+                if (cb) cb.onclick = () => { helpBox.style.display = 'none'; };
+                helpBox.style.display = 'block';
+            };
+            helpBtn.onclick = () => {
+                if (!_helpSteps.length) return;
+                if (helpBox.style.display === 'none') { _helpIdx = _helpStart(); _helpRender(); }
+                else if (_helpIdx < _helpSteps.length - 1) { _helpIdx++; _helpRender(); }
+            };
+            if (_helpSteps.length) foot.appendChild(helpBtn);
+
             const outPanel = document.createElement('div');
             outPanel.id = 'code-run-out'; outPanel.className = 'vb-output'; outPanel.style.display = 'none';
             const outTitle = document.createElement('div');
@@ -9941,6 +10004,7 @@ html, body {
             wrap.appendChild(statusBar);
             wrap.appendChild(tools);
             wrap.appendChild(foot);
+            wrap.appendChild(helpBox);
             wrap.appendChild(outPanel);
             wrap.appendChild(actions);
             wrap.appendChild(skip);
