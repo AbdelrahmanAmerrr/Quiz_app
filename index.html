@@ -5761,7 +5761,7 @@ html, body {
                         ...(d.figure ? { figure: d.figure } : {}),
                         ...(d.seconds ? { seconds: d.seconds } : {}),
                         ...(d.expectedOutput ? { expectedOutput: d.expectedOutput } : {}),
-                        ...(Array.isArray(d.listItems) && d.listItems.length ? { listItems: d.listItems } : {}),
+                        ...((d.listItems && (Array.isArray(d.listItems) ? d.listItems.length : Object.keys(d.listItems).length)) ? { listItems: d.listItems } : {}),
                         ...(d.formHints && typeof d.formHints === 'object' ? { formHints: d.formHints } : {}),
                         ...(d.answerType ? { answerType: d.answerType } : {}),
                         chapter: d.chapter || null, // ✅ [جديد] null = بدون فصل، بيظهر في "كل الفصول" فقط
