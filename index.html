@@ -100,6 +100,7 @@ html, body {
         }
         
         body.dark-mode {
+            color-scheme: dark;   /* [ليلي] عناصر المتصفح الأصلية (راديو/تشيك/سكرول) تطلع غامقة */
             --bg-main:        #0B111E;          /* أزرق نفطي عميق */
             --bg-gradient:    linear-gradient(135deg, #0B111E 0%, #0F1828 100%);
             --card-bg:        #162032;          /* أزرق أكسفورد */
@@ -739,6 +740,38 @@ html, body {
         .CodeMirror-hint-active .hint-d { opacity: .9; }
         .CodeMirror-gutters { background: var(--bg-gradient); border-left: 1px solid var(--border); }
         body.dark-mode .CodeMirror { background: var(--card-bg); color: var(--text-main); }
+        /* ═══ [ليلي] كويز الكود: شريط المحرر + الفورم الوهمي + محرر الكود ═══ */
+        body.dark-mode .vb-titlebar { background: #101A2B; border-color: var(--border); }
+        body.dark-mode .vb-tab { background: #162032; border-color: var(--border); color: #E2E8F0; }
+        body.dark-mode .vb-titlebar .vb-dot { background: #2A3B57; }
+        body.dark-mode .vb-form { background: #0F1828; border-color: #2A3B57; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+        body.dark-mode .vb-form-title { background: linear-gradient(180deg, #162032, #101A2B); color: #E2E8F0; border-bottom-color: #2A3B57; }
+        body.dark-mode .vb-form-name, body.dark-mode .vb-form-caret { color: #E2E8F0; }
+        body.dark-mode .vb-form-note { color: #8899AA; }
+        body.dark-mode .vb-form-body { background: #0F1828; }
+        body.dark-mode .vb-form-help { background: #162032; border-bottom-color: #2A3B57; color: #E2E8F0; }
+        body.dark-mode .vb-ctl-name { color: #CBD5E1; }
+        body.dark-mode .vb-ctl-cap, body.dark-mode .vb-ctl-desc { color: #9FB0C4; }
+        body.dark-mode .vb-ctl-input, body.dark-mode .vb-ctl-select { background: #0B111E; color: #E2E8F0; border-color: #2A3B57; }
+        body.dark-mode .vb-ctl-label { background: #162032; color: #E2E8F0; border-color: #2A3B57; }
+        body.dark-mode .vb-ctl-btn { background: linear-gradient(180deg, #1D2A40, #162032); color: #E2E8F0; border-color: #2A3B57; }
+        body.dark-mode .vb-ctl-btn:active { background: linear-gradient(180deg, #162032, #101A2B); }
+        body.dark-mode .vb-comp-tray { background: #101A2B; border-top-color: #2A3B57; }
+        body.dark-mode .vb-comp-chip { background: #162032; color: #CBD5E1; border-color: #2A3B57; }
+        body.dark-mode .vb-comp-title { color: #9FB0C4; }
+        body.dark-mode .vb-status { background: #101A2B; color: #9FB0C4; border-color: var(--border); }
+        body.dark-mode .code-area-wrap { background: #0B111E; border-color: #2A3B57; }
+        body.dark-mode .code-hl { color: #E2E8F0; }
+        body.dark-mode .code-hl .hl-kw { color: #7FB3FF; }
+        body.dark-mode .code-hl .hl-str { color: #F0A0A0; }
+        body.dark-mode .code-hl .hl-com { color: #7FBF8F; }
+        body.dark-mode .code-hl .hl-num { color: #E2E8F0; }
+        body.dark-mode .code-hl .hl-fn { color: #E7C07B; }
+        body.dark-mode .code-area-wrap .code-area { caret-color: #E2E8F0; }
+        body.dark-mode .vb-msgbox { background: #162032; border-color: #2A3B57; }
+        body.dark-mode .vb-msgbox-title { background: #101A2B; color: #E2E8F0; }
+        body.dark-mode .vb-msgbox-body { color: #E2E8F0; }
+        body.dark-mode .vb-error-row { background: rgba(220,38,38,.12); border-color: rgba(248,113,113,.35); }
         .code-block {
             direction: ltr; text-align: left; white-space: pre; overflow-x: auto;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.7;
