@@ -15596,8 +15596,8 @@ html, body {
         function startCodeQuizFromCard() {
             const quiz = cachedCodeQuiz || (cachedHomeQuizzes || []).find(q => q && q.mode === 'code');
             if (!quiz || !(quiz.questions || []).length) { showToast("تعذّر تحميل كويز الكود.", "error"); return; }
-            // [SR] نفس تنبيه جروب الواتس اللي بيظهر قبل الامتحان العادي
-            _showStartReminder(() => startCodeQuiz(quiz), true);
+            // [SR] نفس تنبيه جروب الواتس اللي بيظهر قبل الامتحان العادي، وبعده نفس شاشة الدعاء اللي في البنك
+            _showStartReminder(() => _showExamDhikr(() => startCodeQuiz(quiz)), true);
         }
 
         function startCodeQuiz(quiz) {
