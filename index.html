@@ -63,7 +63,9 @@ html, body {
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow-x: hidden !important; /* يمنع ظهور شريط التمرير العرضي نهائياً */
+    /* clip بدل hidden: بيقص الزيادة الأفقي زيها، بس مبيخلّيش الصفحة حاوية تمرير
+       فالعناصر اللي معاها position:sticky (شريط المحرر) بيلزق صح */
+    overflow-x: clip !important;
 }
 
 /* تعديل الـ Layout ليكون 100% عرضاً */
@@ -117,7 +119,9 @@ html, body {
             margin: 0; padding: 0;
             min-height: 100vh;
             transition: background 0.3s, color 0.3s;
-            overflow-x: hidden;
+            /* [لزق] clip مش hidden: بيقص الزيادة الأفقي زي hidden بالظبط، بس مبيخلّيش body حاوية تمرير
+               فاللي معاه position:sticky (شريط المحرر وزرار التخطي) بيلزق صح */
+            overflow-x: clip;
         }
 
         /* ═══ الهيدر ═══ */
@@ -509,6 +513,12 @@ html, body {
             width: auto; margin: 0; padding: 6px 12px; border-radius: 999px;
             font-size: 12px; line-height: 1.4; flex: 0 0 auto; margin-inline-start: auto;
         }
+        /* [تخطي] لما شريط المحرر يطلع فوق الشاشة، الزرار بيلزق فوق لوحده — على الشاشات القصيرة والوضع الأفقي */
+        .vb-titlebar .code-skip.code-skip-floating {
+            position: fixed; inset-inline-end: 10px; z-index: 90; margin: 0;
+            background: var(--card-bg); border-style: solid; border-color: var(--border);
+            box-shadow: 0 3px 12px rgba(15,26,44,.16);
+        }
         /* [مشغّل] زرار التشغيل + بانل الناتج + حكم المقارنة */
         .code-actions { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; }
         .code-actions .code-submit { flex: 1 1 auto; margin-top: 0; }
@@ -550,6 +560,7 @@ html, body {
         .code-self .cs-active { outline: 2px solid var(--primary); outline-offset: 1px; }
         /* ═══ [IDE] شكل نافذة VB.NET ═══ */
         .vb-titlebar {
+            position: sticky; top: 0; z-index: 40;   /* [تخطي] يفضل ظاهر والطالب بينزل في السؤال */
             display: flex; align-items: center; gap: 8px; background: #F3F4F6;
             border: 1px solid var(--border); border-bottom: none; border-radius: 10px 10px 0 0; padding: 6px 10px;
         }
@@ -10057,6 +10068,24 @@ html, body {
             skip.type = 'button'; skip.id = 'code-skip'; skip.className = 'code-skip'; skip.textContent = 'تخطي السؤال';
             // [تخطي] مكانه في شريط العنوان فوق — الطالب بيشوفه من غير سحب
             titlebar.appendChild(skip);
+            // [تخطي] الزرار يفضل ظاهر: لو شريط المحرر خرج من الشاشة بيلزق تحت الهيدر
+            let _skipSync = null;
+            try {
+                const _hdr = document.querySelector('header');
+                // الشريط بيلزق تحت الهيدر مباشرة
+                try { titlebar.style.top = Math.round(_hdr ? _hdr.getBoundingClientRect().height : 0) + 'px'; } catch (e) {}
+                _skipSync = () => {
+                    try {
+                        const hh = _hdr ? _hdr.getBoundingClientRect().height : 0;
+                        const off = titlebar.getBoundingClientRect().bottom < hh + 2;
+                        skip.classList.toggle('code-skip-floating', off);
+                        if (off) skip.style.top = Math.round(hh + 8) + 'px';
+                    } catch (e) {}
+                };
+                window.addEventListener('scroll', _skipSync, { passive: true });
+                window.addEventListener('resize', _skipSync);
+                setTimeout(_skipSync, 60);
+            } catch (e) {}
 
             wrap.appendChild(titlebar);
             // [مطلوب] وصف عربي للمطلوب — بيتعرض للطالب، ومش بيتقارن بيه ناتج
@@ -10229,6 +10258,7 @@ html, body {
                     vv.addEventListener('resize', onVV);
                     // scroll بتاع visualViewport بيحصل مع كل حركة إصبع — مش بنعمل عليه أي حاجة
                     _codeWrapCleanup = () => {
+                        try { if (_skipSync) { window.removeEventListener('scroll', _skipSync); window.removeEventListener('resize', _skipSync); } } catch (e) {}
                         try { vv.removeEventListener('resize', onVV); } catch (e) {}
                         clearTimeout(_vvTimer);
                         try { wrap.style.setProperty('--vv-top', '0px'); } catch (e) {}
