@@ -6130,7 +6130,7 @@ html, body {
         // (إغلاق تاب بالغلط، رجوع المتصفح، تعليق الجهاز...) بدون انتظار "حفظ وخروج" اليدوي
         function autoSaveQuizProgress() {
             if (isRetryRound) return;   // [RETRY] جولة تدريب مالهاش جلسة محفوظة
-            if (codeQuizMode) return;   // [كويز الكود] مالوش جلسة محفوظة ولا استكمال
+            if (codeQuizMode) { _codeSaveSession(); return; }   // [كويز الكود] جلسة في المتصفح بس
             if (!currentUser || currentQuestions.length === 0) return;
             try {
                 localStorage.setItem(`saved_quiz_${currentUser.uid}`, JSON.stringify(_buildQuizSaveState()));
@@ -6163,6 +6163,7 @@ html, body {
         function loadArenaQuestion(isResumedFirstLoad = false, direction = 'fwd') {
             try { if (typeof _wtClose === 'function') _wtClose(); } catch(e) {}
             if (qIndex >= currentQuestions.length) { finishQuizSession(); return; }
+            try { _codeSaveSession(); } catch (e) {}
             
             updateQuestionsNavigationDotsUI();
             
@@ -9431,6 +9432,40 @@ html, body {
         }
         function _codeSaveDraft(q, val) { try { localStorage.setItem(_codeDraftKey(q), _codeTruncate(val)); } catch (e) {} }
         function _codeClearDraft(q) { try { localStorage.removeItem(_codeDraftKey(q)); } catch (e) {} }
+        // [استكمال] جلسة كويز الكود في المتصفح بس — مفيش حسابات ولا سجلات، وبتتمسح لما يخلص ويخرج
+        const CODE_SESSION_KEY = 'aq_code_session_v1';
+        let _codeQuizFinished = false;
+        let _codeSessionQuiz = 'code';
+        function _codeSessionQuizId() { return String(_codeSessionQuiz || 'code'); }
+        function _codeSaveSession() {
+            if (typeof codeQuizMode === 'undefined' || !codeQuizMode) return;
+            const _ans = (userQuizAnswersLog || []).filter(x => x).length;
+            if (!_ans && !(qIndex > 0)) return;   // مفيش تقدم = مفيش جلسة
+            try {
+                localStorage.setItem(CODE_SESSION_KEY, JSON.stringify({
+                    quiz: _codeSessionQuizId(),
+                    index: qIndex,
+                    log: userQuizAnswersLog,
+                    at: Date.now()
+                }));
+            } catch (e) {}
+        }
+        function _codeReadSession() {
+            try {
+                const raw = localStorage.getItem(CODE_SESSION_KEY);
+                if (!raw) return null;
+                const st = JSON.parse(raw);
+                if (!st || st.quiz !== _codeSessionQuizId()) return null;
+                if (!Array.isArray(st.log) || typeof st.index !== 'number') return null;
+                const answered = st.log.filter(x => x).length;
+                if (!answered && !(st.index > 0)) return null;   // مفيش تقدم حقيقي يتكمّل
+                return st;
+            } catch (e) { return null; }
+        }
+        function _codeClearSession() { try { localStorage.removeItem(CODE_SESSION_KEY); } catch (e) {} }
+        function _codeClearAllDrafts() {
+            try { (currentQuestions || []).forEach(q => _codeClearDraft(q)); } catch (e) {}
+        }
         function _codeCurrentValue() {
             // [مساعدة] اللي بيتقرأ هو اللي على الشاشة دلوقتي — مش محرر اتشال ولا مسوّدة قديمة
             if (_codeEditor) {
@@ -11282,6 +11317,8 @@ html, body {
         function finishQuizSession() {
             // [كويز الكود] مفيش نقاط ولا إحصائيات ولا صفحة نتيجة — المراجعة النموذجية هي النهاية
             if (codeQuizMode) {
+                _codeQuizFinished = true;
+                try { _codeSaveSession(); } catch (e) {}
                 streakCount = 0;
                 const _sb = document.getElementById('streak-badge');
                 if (_sb) _sb.style.display = 'none';
@@ -15696,6 +15733,7 @@ html, body {
             const qs = ((quiz && quiz.questions) || []).filter(q => q && q.question);
             if (!qs.length) { showToast("الكويز ده مفيهوش أسئلة.", "error"); return; }
             codeQuizMode = true;
+            _codeSessionQuiz = String(quiz.uid || quiz.title || 'code');
             isPracticeMode = true;
             isRetryRound = false;
             activeCategory = (quiz.subject && fixedSubjects[quiz.subject]) ? quiz.subject : activeCategory;
@@ -15704,10 +15742,37 @@ html, body {
             pendingQuestionStats = {};
             hasAnsweredCurrent = false;
             try { clearInterval(timerInterval); } catch (e) {}
+            _codeQuizFinished = false;
+            const _saved = _codeReadSession();
+            if (_saved) {
+                const _n = Math.min(currentQuestions.length, (Number(_saved.index) || 0) + 1);
+                const _ans = (_saved.log || []).filter(x => x).length;
+                showModal({
+                    icon: '⏸️', title: 'عندك محاولة ناقصة',
+                    message: 'وقفت عند سؤال ' + _vbArNum(_n) + ' من ' + _vbArNum(currentQuestions.length) + '، وجاوبت ' + _vbArNum(_ans) + ' سؤال. تحب تكمّل من سؤال ' + _vbArNum(_n) + '، ولا تبدأ من الأول؟',
+                    confirmText: 'كمّل من سؤال ' + _vbArNum(_n), cancelText: 'ابدأ من الأول', type: 'warning',
+                    onConfirm: () => { _codeRestoreSession(_saved); },
+                    onCancel: () => { _codeClearSession(); _codeClearAllDrafts(); _enterArena(); }
+                });
+                return;
+            }
             _enterArena();
         }
 
+        // رجوع لجلسة محفوظة: نفس الأسئلة ونفس الإجابات ونفس مكانه
+        function _codeRestoreSession(st) {
+            const n = currentQuestions.length;
+            userQuizAnswersLog = new Array(n).fill(null);
+            (st.log || []).slice(0, n).forEach((v, i) => { if (v) userQuizAnswersLog[i] = v; });
+            _enterArena();
+            qIndex = Math.min(Math.max(0, Number(st.index) || 0), n - 1);
+            loadArenaQuestion(true);
+        }
+
         function exitCodeQuiz() {
+            // [استكمال] خلص وراجع وخرج = الجلسة والمسودات بتتمسح عشان اللي بعده على نفس الموبايل يبدأ نضيف
+            if (_codeQuizFinished) { _codeClearSession(); _codeClearAllDrafts(); }
+            _codeQuizFinished = false;
             codeQuizMode = false;
             isPracticeMode = false;
             try { clearInterval(timerInterval); } catch (e) {}
