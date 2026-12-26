@@ -235,6 +235,16 @@ html, body {
             pointer-events: none;
         }
         .home-quiz-card:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgba(220,38,38,0.45); }
+        /* [كويز الكود] هوية ذهبية هادية — كتابة كود مش سباق وقت */
+        .home-code-quiz-card {
+            display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; cursor: pointer;
+            background: linear-gradient(135deg, #C5A059, #a8843c); color: #fff;
+            box-shadow: 0 6px 16px rgba(197,160,89,0.35); transition: transform .15s, box-shadow .15s;
+        }
+        .home-code-quiz-card:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgba(197,160,89,0.5); }
+        .home-code-quiz-card:active { transform: scale(0.98); }
+        .home-code-quiz-icon { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.2);
+            display: flex; align-items: center; justify-content: center; font-size: 17px; }
         .home-quiz-card:active { transform: scale(0.98); }
         .home-quiz-card-icon {
             width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
@@ -2247,6 +2257,17 @@ html, body {
                     <!-- ثيم الموسم (فاينل/ميدترم..) — بيظهر بس لو الأدمن فعّله من تاب الأدوات -->
                     <div id="season-banner"></div>
 
+                    <!-- [كويز الكود] أسئلة الكود بقت كويز لوحدها برّه بنك الأسئلة -->
+                    <div id="home-code-quiz-section" style="display:none; margin-top:18px;">
+                        <div class="home-code-quiz-card" id="home-code-quiz-card" onclick="startCodeQuizFromCard()">
+                            <div class="home-code-quiz-icon"><i class="fa-solid fa-code"></i></div>
+                            <div class="home-quiz-card-body">
+                                <div class="home-quiz-card-title">كويز أسئلة الكود</div>
+                                <div class="home-quiz-card-meta" id="home-code-quiz-meta">اكتب الكود، وشوف الإجابة النموذجية والشرح</div>
+                            </div>
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </div>
+                    </div>
                     <!-- ✅ [جديد] كويزات خاطفة منشورة من الأدمن — منفصلة تماماً عن بنك الأسئلة، هوية بصرية عاجلة/حمراء -->
                     <div id="home-quizzes-section" style="display:none; margin-top:22px;">
                         <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
@@ -4551,6 +4572,9 @@ html, body {
         let currentUser = null;
         let activeCategory = "databases";
         let isPracticeMode = false;
+        // [كويز الكود] جلسة كويز أسئلة الكود — مفيش نقاط ومفيش محاولة رسمية ومفيش حفظ واستكمال
+        let codeQuizMode = false;
+        let cachedCodeQuiz = null;
         let bankXpSystemEnabled = true; // ✅ [جديد] مفتاح عام من الأدمن: البنك العادي شغال بنظام XP وحد المحاولات، ولا مفتوح للمراجعة الحرة (مراجعة أيام المذاكرة، XP وقت الامتحانات)
         // ═══ [HEADER-FIX] أيقونة الهيدر بتترسم من أول لحظة — مستند الإعدادات بيحدّث اللينك لما يوصل بس
         // (قبل كده كانت بتظهر متأخرة أو تختفي خالص لو القراءة اتفشلت أو المستخدم لسه مجهول)
@@ -6066,6 +6090,7 @@ html, body {
         // (إغلاق تاب بالغلط، رجوع المتصفح، تعليق الجهاز...) بدون انتظار "حفظ وخروج" اليدوي
         function autoSaveQuizProgress() {
             if (isRetryRound) return;   // [RETRY] جولة تدريب مالهاش جلسة محفوظة
+            if (codeQuizMode) return;   // [كويز الكود] مالوش جلسة محفوظة ولا استكمال
             if (!currentUser || currentQuestions.length === 0) return;
             try {
                 localStorage.setItem(`saved_quiz_${currentUser.uid}`, JSON.stringify(_buildQuizSaveState()));
@@ -6823,6 +6848,7 @@ html, body {
                        </div>
                        ${String(log.output || '').trim() ? `<div class="code-block-label">الناتج</div><pre class="code-run-pre">${esc(log.output)}</pre>` : ''}
                        ${_analysisBlock}
+                       <div class="code-model-form" data-model-form="1" data-qindex="${i}"></div>
                        <small dir="${_wtDir(log.explanation)}" style="color:var(--text-muted);display:block;margin-top:8px;">
                            💡 ${_wtExpHtml(log.explanation) || 'لا يوجد شرح متوفر.'}
                        </small>`
@@ -6879,6 +6905,16 @@ html, body {
                 html = codeHtml + (html ? `<hr style="border:none;border-top:1px dashed var(--border);margin:14px 0;">` + html : '');
             }
             container.innerHTML = html || "<p style='text-align:center;color:var(--text-muted);'>لم يتم تدوين إجابات للمراجعة.</p>";
+            // [كود] فورم الإجابة النموذجية بيتحط تحت كل سؤال كود في المراجعة، بنفس قيم السؤال
+            try {
+                container.querySelectorAll('[data-model-form]').forEach(host => {
+                    const idx = Number(host.getAttribute('data-qindex'));
+                    const qq = currentQuestions[idx];
+                    if (!qq) return;
+                    const res = _vbModelFormEl(qq, null, { onRun: (r) => _vbSetModelOut(host, (r && !r.error) ? r.output : '') });
+                    if (res && res.el) { host.appendChild(res.el); _vbSetModelOut(host, (res.run && !res.run.error) ? res.run.output : ''); }
+                });
+            } catch (e) {}
         }
 
         // بعد ما يخلص الطالب من مراجعة الأسئلة، يضغط "التالي" فينتقل لصفحة الإحصائيات
@@ -11112,6 +11148,25 @@ html, body {
         }
 
         function finishQuizSession() {
+            // [كويز الكود] مفيش نقاط ولا إحصائيات ولا صفحة نتيجة — المراجعة النموذجية هي النهاية
+            if (codeQuizMode) {
+                streakCount = 0;
+                const _sb = document.getElementById('streak-badge');
+                if (_sb) _sb.style.display = 'none';
+                try { clearInterval(timerInterval); } catch (e) {}
+                renderReviewCards();
+                showView('view-review');
+                const _frow = document.getElementById('review-filter-row');
+                if (_frow) _frow.style.display = 'none';   // [كويز الكود] مفيش صح/غلط/متروك في أسئلة الكود
+                const _sub = document.querySelector('#view-review p');
+                if (_sub) _sub.textContent = 'راجع الكود النموذجي والشرح لكل سؤال';
+                const _btn = document.querySelector('#view-review .btn-launch');
+                if (_btn) {
+                    _btn.innerHTML = '<i class="fa-solid fa-house"></i> خلاص، رجوع للرئيسية';
+                    _btn.onclick = exitCodeQuiz;
+                }
+                return;
+            }
             if (isRetryRound) { pendingQuestionStats = {}; }   // [RETRY] مفيش كتابة إحصائيات في جولة التدريب
             else flushQuestionStats(); // ✅ إرسال إحصائيات الاختبار الآن (كتابة batch واحدة)
             // ✅ [UX-2] تصفير الـ Streak عند انتهاء الاختبار
@@ -15455,10 +15510,22 @@ html, body {
             const listEl = document.getElementById('home-quizzes-list');
             if (!section || !listEl) return;
 
-            if (cachedHomeQuizzes.length === 0) { section.style.display = 'none'; return; }
+            // [كويز الكود] بيتعرض في كارت لوحده، مش مع الكويزات الخاطفة
+            cachedCodeQuiz = cachedHomeQuizzes.find(q => q && q.mode === 'code' && (q.questions || []).length) || null;
+            const _codeSection = document.getElementById('home-code-quiz-section');
+            if (_codeSection) {
+                if (cachedCodeQuiz) {
+                    _codeSection.style.display = 'block';
+                    const _meta = document.getElementById('home-code-quiz-meta');
+                    if (_meta) _meta.textContent = `${cachedCodeQuiz.questions.length} سؤال · اكتب الكود، وشوف الإجابة النموذجية والشرح`;
+                } else { _codeSection.style.display = 'none'; }
+            }
+            const _normalQuizzes = cachedHomeQuizzes.filter(q => q && q.mode !== 'code');
+
+            if (_normalQuizzes.length === 0) { section.style.display = 'none'; return; }
             section.style.display = 'block';
 
-            listEl.innerHTML = cachedHomeQuizzes.map(q => `
+            listEl.innerHTML = _normalQuizzes.map(q => `
                 <div class="home-quiz-card" onclick="startQuizFromCard('${q.uid}')">
                     <div class="home-quiz-card-icon"><i class="fa-solid fa-bolt"></i></div>
                     <div class="home-quiz-card-body">
@@ -15483,9 +15550,42 @@ html, body {
             return currentUser ? currentUser.uid : (auth.currentUser ? auth.currentUser.uid : null);
         }
 
+        // [كويز الكود] بيبدأ من كارت الرئيسية على طول — مفيش محاولة رسمية ولا XP
+        function startCodeQuizFromCard() {
+            const quiz = cachedCodeQuiz || (cachedHomeQuizzes || []).find(q => q && q.mode === 'code');
+            if (!quiz) { showToast("تعذّر تحميل كويز الكود.", "error"); return; }
+            startCodeQuiz(quiz);
+        }
+
+        function startCodeQuiz(quiz) {
+            const qs = ((quiz && quiz.questions) || []).filter(q => q && q.question);
+            if (!qs.length) { showToast("الكويز ده مفيهوش أسئلة.", "error"); return; }
+            codeQuizMode = true;
+            isPracticeMode = true;
+            isRetryRound = false;
+            activeCategory = (quiz.subject && fixedSubjects[quiz.subject]) ? quiz.subject : activeCategory;
+            currentQuestions = qs.map(q => Object.assign({}, q));
+            userQuizAnswersLog = new Array(currentQuestions.length).fill(null);
+            pendingQuestionStats = {};
+            hasAnsweredCurrent = false;
+            try { clearInterval(timerInterval); } catch (e) {}
+            _enterArena();
+        }
+
+        function exitCodeQuiz() {
+            codeQuizMode = false;
+            isPracticeMode = false;
+            try { clearInterval(timerInterval); } catch (e) {}
+            currentQuestions = []; qIndex = 0; hasAnsweredCurrent = false;
+            try { checkSubjectAttemptStatus(); } catch (e) {}
+            try { fetchSubjectQuestionCounts(); } catch (e) {}
+            showView('view-dashboard');
+        }
+
         function startQuizFromCard(quizId) {
             const quiz = cachedHomeQuizzes.find(q => q.uid === quizId);
             if (!quiz || !quiz.questions || quiz.questions.length === 0) { showToast("تعذّر تحميل الكويز.", "error"); return; }
+            if (quiz.mode === 'code') { startCodeQuiz(quiz); return; }
             if (quizStarting) return;
 
             const uid = _quizUid();
