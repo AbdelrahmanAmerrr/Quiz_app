@@ -14264,8 +14264,10 @@ html, body {
                         </div>
                         <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
                             <button onclick="toggleQuizPublish('${q.uid}', ${!q.published})" style="background:none; border:1px solid var(--border); border-radius:6px; padding:5px 10px; font-size:11.5px; cursor:pointer; color:var(--text-main);">${q.published ? 'إخفاء' : 'نشر'}</button>
-                            <button onclick="editQuizInBuilder('${q.uid}')" style="background:none; border:1px solid var(--border); border-radius:6px; padding:5px 10px; font-size:11.5px; cursor:pointer; color:var(--text-main);">تعديل</button>
-                            <button onclick="copyQuizQuestionsToBank('${q.uid}')" style="background:none; border:1px solid var(--primary); border-radius:6px; padding:5px 10px; font-size:11.5px; cursor:pointer; color:var(--primary);"><i class="fa-solid fa-copy"></i> نسخ للبنك العام</button>
+                            ${q.mode === 'code'
+                                ? '<span style="border:1px dashed var(--primary); border-radius:6px; padding:5px 10px; font-size:11.5px; color:var(--primary); font-weight:700;">كويز كود — بيتعدّل من البنك</span>'
+                                : `<button onclick="editQuizInBuilder('${q.uid}')" style="background:none; border:1px solid var(--border); border-radius:6px; padding:5px 10px; font-size:11.5px; cursor:pointer; color:var(--text-main);">تعديل</button>
+                            <button onclick="copyQuizQuestionsToBank('${q.uid}')" style="background:none; border:1px solid var(--primary); border-radius:6px; padding:5px 10px; font-size:11.5px; cursor:pointer; color:var(--primary);"><i class="fa-solid fa-copy"></i> نسخ للبنك العام</button>`}
                             <button onclick="deleteAdminQuiz('${q.uid}')" style="background:none; border:1px solid var(--danger); border-radius:6px; padding:5px 10px; font-size:11.5px; cursor:pointer; color:var(--danger);">حذف</button>
                         </div>
                     </div>
