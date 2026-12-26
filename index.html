@@ -622,7 +622,8 @@ html, body {
             font-weight: 700; padding: 4px 9px; }
         .vb-form.has-help .vb-form-body { max-height: calc(32vh - 23px); }
         .code-model-form { margin-top: 8px; }
-        .code-model-form .vb-form-body { max-height: none; }
+        .code-model-form .vb-form .vb-form-body,
+        .code-model-form .vb-form.has-help .vb-form-body { max-height: none; overflow-y: visible; }
         .vb-ctl-input { height: 36px; border: 1px solid #D1D5DB; border-radius: 7px; background: #fff; color: #111;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; padding: 0 8px; width: 100%; box-sizing: border-box; }
         .vb-ctl-check { width: 20px; height: 20px; accent-color: var(--primary); }
@@ -5763,6 +5764,8 @@ html, body {
                         ...(d.expectedOutput ? { expectedOutput: d.expectedOutput } : {}),
                         ...((d.listItems && (Array.isArray(d.listItems) ? d.listItems.length : Object.keys(d.listItems).length)) ? { listItems: d.listItems } : {}),
                         ...(d.formHints && typeof d.formHints === 'object' ? { formHints: d.formHints } : {}),
+                        ...(d.formExample && typeof d.formExample === 'object' ? { formExample: d.formExample } : {}),
+                        ...(d.inputExample && typeof d.inputExample === 'object' ? { inputExample: d.inputExample } : {}),
                         ...(d.answerType ? { answerType: d.answerType } : {}),
                         chapter: d.chapter || null, // ✅ [جديد] null = بدون فصل، بيظهر في "كل الفصول" فقط
                         // ✅ [تحسين] عشان نقدر نديله سياق اجتماعي في شات المراجعة ("أغلب زمايلك غلطوا فيه")
@@ -8245,22 +8248,57 @@ html, body {
         }
 
         // [نموذج] نفس نافذة الفورم لكن بعد تشغيل الإجابة النموذجية — بتتعرض في صفحة الإجابة الصح
+        // قيم المثال: بنملا الأدوات بقيم من السؤال نفسه، وبنشغل الإجابة النموذجية عشان الفورم يورّي ناتجها
         function _vbModelFormEl(q, iq) {
             try {
                 const st = _vbDefaultControls();
-                const queues = (iq && iq.queues) ? iq.queues : {};
-                const flat = (iq && iq.flat) ? iq.flat : [];
-                if (iq) _vbRun(String((q && q.answer) || ''), { form: st, inputs: flat, inputQueues: queues });
+                const ex = (q && q.formExample && typeof q.formExample === 'object') ? q.formExample : {};
+                Object.keys(ex).forEach(nm => {
+                    const c = st[nm]; if (!c || !c.kind) return;
+                    const v = ex[nm];
+                    if (c.kind === 'combobox' || c.kind === 'listbox') { c.SelectedItem = String(v); c.SelectedIndex = (c.Items || []).indexOf(String(v)); }
+                    else if (c.kind === 'checkbox' || c.kind === 'radiobutton') { c.Checked = !!v; }
+                    else c.Text = String(v == null ? '' : v);
+                });
+                const exQ = (q && q.inputExample && typeof q.inputExample === 'object') ? q.inputExample : {};
+                const queues = (iq && iq.queues) ? iq.queues : exQ;
+                const flat = [];
+                Object.keys(queues).forEach(k => (queues[k] || []).forEach(v => flat.push(v)));
+                const run = _vbRun(String((q && q.answer) || ''), { form: st, inputs: flat, inputQueues: queues });
                 const el = _vbBuildFormPanel(String((q && q.answer) || ''), q, { state: st, noGlobal: true });
-                if (el) { el.style.pointerEvents = 'none'; el.classList.add('vb-form-static'); }
-                return el;
-            } catch (e) { return null; }
+                if (el) {
+                    el.style.pointerEvents = 'none';
+                    el.classList.add('vb-form-static');
+                    // صناديق الإدخال بتتملا بقيم المثال كمان
+                    try {
+                        (st.__inputQueues || []).forEach(rec => {
+                            const vals = queues[String(rec.prompt || '').trim().toLowerCase()] || queues[rec.prompt] || [];
+                            if (rec.el && vals.length) rec.el.value = vals.join('\n');
+                        });
+                        (st.__inputQueues || []).forEach(rec => { if (rec.el) rec.el.dispatchEvent(new Event('input', { bubbles: true })); });
+                    } catch (e) {}
+                }
+                return { el: el, run: run };
+            } catch (e) { return { el: null, run: null }; }
         }
         function _vbMountModelForm(hostId, q, iq) {
             const host = document.getElementById(hostId);
             if (!host) return;
-            const el = _vbModelFormEl(q, iq);
-            if (el) { host.innerHTML = ''; host.appendChild(el); }
+            const res = _vbModelFormEl(q, iq);
+            if (!res || !res.el) return;
+            host.innerHTML = '';
+            host.appendChild(res.el);
+            const out = res.run && !res.run.error ? String(res.run.output || '').trim() : '';
+            if (out) {
+                const lbl = document.createElement('div');
+                lbl.className = 'code-block-label';
+                lbl.textContent = 'ناتج الإجابة النموذجية';
+                const pre = document.createElement('pre');
+                pre.className = 'code-run-pre';
+                pre.textContent = out;
+                host.appendChild(lbl);
+                host.appendChild(pre);
+            }
         }
 
         // عرض ناتج التشغيل: سطور الكونسول + صناديق MsgBox زي WinForms
@@ -10178,7 +10216,19 @@ html, body {
                 ${(logData && String(logData.output || '').trim()) ? `<div class="code-block-label">الناتج</div><pre class="code-run-pre">${esc(logData.output)}</pre>` : ''}`;
             try {
                 const host = div.querySelector('[data-model-form]');
-                if (host) { const el = _vbModelFormEl(q, null); if (el) host.appendChild(el); }
+                if (host) { const res = _vbModelFormEl(q, null); if (res && res.el) {
+                    host.appendChild(res.el);
+                    const out = res.run && !res.run.error ? String(res.run.output || '').trim() : '';
+                    if (out) {
+                        const lbl = document.createElement('div');
+                        lbl.className = 'code-block-label';
+                        lbl.textContent = 'ناتج الإجابة النموذجية';
+                        const pre = document.createElement('pre');
+                        pre.className = 'code-run-pre';
+                        pre.textContent = out;
+                        host.appendChild(lbl); host.appendChild(pre);
+                    }
+                } }
             } catch (e) {}
             return div;
         }
