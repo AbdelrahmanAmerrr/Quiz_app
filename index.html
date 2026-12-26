@@ -2271,7 +2271,7 @@ html, body {
                         <div class="home-code-quiz-card" id="home-code-quiz-card" onclick="startCodeQuizFromCard()">
                             <div class="home-code-quiz-icon"><i class="fa-solid fa-code"></i></div>
                             <div class="home-quiz-card-body">
-                                <div class="home-quiz-card-title">كويز أسئلة الكود</div>
+                                <div class="home-quiz-card-title">أسئلة عملي البرمجة</div>
                                 <div class="home-quiz-card-meta" id="home-code-quiz-meta">اكتب الكود، وشوف الإجابة النموذجية والشرح</div>
                             </div>
                             <i class="fa-solid fa-chevron-left"></i>
@@ -6915,7 +6915,7 @@ html, body {
                 regular.forEach(({ log, i }) => { html += buildCard(log, i, false); });
             }
             if (codeCards.length && reviewFilter === 'all') {
-                const codeHtml = `<div style="font-weight:800;color:var(--primary-dark);margin-bottom:10px;font-size:14px;">🧩 أسئلة الكود (${codeCards.length})</div>` +
+                const codeHtml = `<div style="font-weight:800;color:var(--primary-dark);margin-bottom:10px;font-size:14px;">🧩 أسئلة عملي البرمجة (${codeCards.length})</div>` +
                     codeCards.map(({ log, i }) => buildCard(log, i, false)).join('');
                 html = codeHtml + (html ? `<hr style="border:none;border-top:1px dashed var(--border);margin:14px 0;">` + html : '');
             }
