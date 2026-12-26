@@ -7597,14 +7597,17 @@ html, body {
                     const flush = () => {
                         if (!cur.length) return;
                         let j = 0;
-                        if (cur[j] && cur[j].t === 'id' && /^(byval|byref|optional|paramarray)$/i.test(cur[j].v)) j++;
+                        let variadic = false;
+                        while (cur[j] && /^(byval|byref|optional|paramarray)$/i.test(String(cur[j].v))) { if (/^paramarray$/i.test(String(cur[j].v))) variadic = true; j++; }
                         const pname = (cur[j] || {}).v;
                         let ptype = 'Object', optional = false;
                         for (let q = j + 1; q < cur.length; q++) {
                             if (cur[q].t === 'id' && cur[q].v.toLowerCase() === 'as' && cur[q + 1]) { ptype = cur[q + 1].v; q++; }
                             else if (cur[q].v === '=') optional = true;
                         }
-                        if (pname) params.push({ name: pname, type: ptype, optional: optional });
+                        // [ParamArray] آخر باراميتر بياخد أي عدد من القيم ويلمّها في مصفوفة
+                        if (variadic) ptype = 'Array';
+                        if (pname) params.push({ name: pname, type: ptype, optional: optional, variadic: variadic });
                         cur = [];
                     };
                     for (; i < t.length; i++) {
@@ -8491,6 +8494,10 @@ html, body {
 
         function _vbRun(src, opts) {
             opts = opts || {};
+            // [فئات] المشغّل مبيجريش الفئات — بنقولها للطالب بصراحة بدل ما يطلع له خطأ على كود صح
+            if (/^[ \t]*(public|private|friend|protected)?[ \t]*class[ \t]+[A-Za-z_]/im.test(String(src || ''))) {
+                return { output: '', messages: [], log: [], steps: 0, undeclared: [], error: null, line: null, noExec: 'class' };
+            }
             const form = opts.form || null;
             const inputs = Array.isArray(opts.inputs) ? opts.inputs.slice() : [];
             const queues = {};
@@ -8909,6 +8916,7 @@ html, body {
             function callProc(proc, argVals, wantValue) {
                 const frame = Object.create(null);
                 (proc.params || []).forEach((pm, idx) => {
+                    if (pm.variadic) { frame[pm.name] = { arr: argVals.slice(idx) }; return; }
                     const v = (idx < argVals.length) ? argVals[idx] : defFor(pm.type);
                     frame[pm.name] = { vtype: pm.type, v: v };
                 });
@@ -10399,11 +10407,13 @@ html, body {
             if (!box) return;
             const _printed = !run.error && String(run.output || '').trim();
             const _stuHtml = _vbControlsHtml(stuCtl, 'آخر قيمة في أدوات النموذج');
-            const outHtml = run.error
+            const outHtml = run.noExec === 'class'
+                ? '<div class="code-run-empty">الكود ده فيه فئة (Class)، والمشغّل مبيجريش الفئات — قارن كودك بالإجابة النموذجية والناتج المتوقع تحت.</div>'
+                : run.error
                 ? _vbErrorHtml(run.error)
                 : ((_printed ? '<pre class="code-run-pre">' + esc(run.output) + '</pre>' : '') + _stuHtml +
                    (!_printed && !(stuCtl && stuCtl.length) ? '<div class="code-run-empty">مفيش ناتج مطبوع من الكود ولا أدوات اتغيرت.</div>' : ''));
-            const analysisHtml = (analysis && analysis.length)
+            const analysisHtml = (analysis && analysis.length && run.noExec !== 'class')
                 ? '<div class="code-analysis"><div class="code-analysis-title">تحليل الناتج</div><ul>' +
                     analysis.map(a => '<li>' + esc(a.text) + (a.line ? ' <span class="code-analysis-line">(السطر ' + _vbArNum(a.line) + ')</span>' : '') + '</li>').join('') +
                   '</ul></div>'
