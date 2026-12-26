@@ -8761,6 +8761,9 @@ html, body {
                     if (!inputs.length) rerr('InputBox محتاج قيمة — اكتبها في لوحة الإدخال فوق المحرر وشغّل تاني');
                     return toStr(inputs.shift());
                 },
+                // [دوال] الوقت الحالي كنص HH:MM:SS — TimeOfDay في VB بترجع وقت بس
+                'timeofday': () => { const d0 = new Date(); return _pad2(d0.getHours()) + ':' + _pad2(d0.getMinutes()) + ':' + _pad2(d0.getSeconds()); },
+                'timeofday.now': () => { const d0 = new Date(); return _pad2(d0.getHours()) + ':' + _pad2(d0.getMinutes()) + ':' + _pad2(d0.getSeconds()); },
                 'len': (a) => toStr(a[0]).length,
                 'trim': (a) => toStr(a[0]).trim(),
                 'ltrim': (a) => toStr(a[0]).replace(/^\s+/, ''),
