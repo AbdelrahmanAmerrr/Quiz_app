@@ -238,10 +238,10 @@ html, body {
         /* [كويز الكود] هوية ذهبية هادية — كتابة كود مش سباق وقت */
         .home-code-quiz-card {
             display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; cursor: pointer;
-            background: linear-gradient(135deg, #C5A059, #a8843c); color: #fff;
-            box-shadow: 0 6px 16px rgba(197,160,89,0.35); transition: transform .15s, box-shadow .15s;
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: #fff;
+            box-shadow: 0 6px 18px rgba(220,38,38,0.32); transition: transform .15s, box-shadow .15s;
         }
-        .home-code-quiz-card:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgba(197,160,89,0.5); }
+        .home-code-quiz-card:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgba(220,38,38,0.45); }
         .home-code-quiz-card:active { transform: scale(0.98); }
         .home-code-quiz-icon { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.2);
             display: flex; align-items: center; justify-content: center; font-size: 17px; }
@@ -5452,11 +5452,13 @@ html, body {
             if (m) return { lead: m[1].trim(), rest: m[2].trim() };
             return { lead: t, rest: '' };
         }
-        function onStartExamClick() {
+        // [SR] رسالة التذكير قبل البدء — نفس الرسالة بالحرف للامتحان العادي وكويز أسئلة الكود
+        function _showStartReminder(next, force) {
             const c = startReminderCfg;
             const url = c ? _safeHttpUrl(c.url) : '';
             const text = c ? String(c.text || '').trim() : '';
-            if (startReminderShown || !c || c.enabled === false || (!text && !url)) { startQuizArena(); return; }
+            // force: كويز أسئلة الكود بيورّي التنبيه حتى لو المفتاح العام مقفول — من غير ما نغيّر سلوك الامتحان العادي
+            if (startReminderShown || !c || (c.enabled === false && !force) || (!text && !url)) { next(); return; }
             startReminderShown = true;
             const old = document.getElementById('start-reminder-overlay'); if (old) old.remove();
             const isWa = /(^|\.)whatsapp\.com\/|(^|\/\/)wa\.me\//i.test(url);
@@ -5480,7 +5482,7 @@ html, body {
             const goBtn = ov.querySelector('#sr-go-btn');
             // علامة X: رجوع للرئيسية كأنه ما داسش "بدء الامتحان" (والرسالة تظهر تاني لو داس مرة تانية)
             ov.querySelector('#sr-x-btn').onclick = () => { ov.remove(); startReminderShown = false; };
-            goBtn.onclick = () => { ov.remove(); startQuizArena(); };
+            goBtn.onclick = () => { ov.remove(); next(); };
             const linkBtn = ov.querySelector('#sr-link-btn');
             if (linkBtn) linkBtn.onclick = () => {
                 // بنفتح اللينك في نفس التبويب: فتح تبويب جديد (_blank) على سفاري الآيفون بيسيب تبويب فاضي about:blank بعد الرجوع من واتساب
@@ -5488,6 +5490,10 @@ html, body {
                 window.location.href = url;
                 goBtn.textContent = 'ابدأ الامتحان'; // الامتحان ما بيبدأش لحد ما يرجع ويدوس بنفسه
             };
+        }
+
+        function onStartExamClick() {
+            _showStartReminder(startQuizArena);
         }
 
         function startQuizArena() {
@@ -15555,8 +15561,9 @@ html, body {
         // [كويز الكود] بيبدأ من كارت الرئيسية على طول — مفيش محاولة رسمية ولا XP
         function startCodeQuizFromCard() {
             const quiz = cachedCodeQuiz || (cachedHomeQuizzes || []).find(q => q && q.mode === 'code');
-            if (!quiz) { showToast("تعذّر تحميل كويز الكود.", "error"); return; }
-            startCodeQuiz(quiz);
+            if (!quiz || !(quiz.questions || []).length) { showToast("تعذّر تحميل كويز الكود.", "error"); return; }
+            // [SR] نفس تنبيه جروب الواتس اللي بيظهر قبل الامتحان العادي
+            _showStartReminder(() => startCodeQuiz(quiz), true);
         }
 
         function startCodeQuiz(quiz) {
