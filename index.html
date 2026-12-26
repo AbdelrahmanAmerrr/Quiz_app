@@ -622,13 +622,14 @@ html, body {
             font-weight: 700; padding: 4px 9px; }
         .vb-form.has-help .vb-form-body { max-height: calc(32vh - 23px); }
         .code-model-form { margin-top: 8px; }
+        .code-run-pre.vb-model-out { max-height: none; }
         .code-model-form .vb-form .vb-form-body,
         .code-model-form .vb-form.has-help .vb-form-body { max-height: none; overflow-y: visible; }
         .vb-ctl-input { height: 36px; border: 1px solid #D1D5DB; border-radius: 7px; background: #fff; color: #111;
             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; padding: 0 8px; width: 100%; box-sizing: border-box; }
         .vb-ctl-check { width: 20px; height: 20px; accent-color: var(--primary); }
         .vb-ctl-checkbox, .vb-ctl-radiobutton { flex-direction: row; align-items: center; gap: 6px; }
-        .vb-ctl-label { font-size: 13px; font-weight: 700; color: #111; background: #fff; border: 1px dashed #D1D5DB; border-radius: 7px; padding: 4px 8px; min-height: 22px; }
+        .vb-ctl-label { font-size: 13px; font-weight: 700; color: #111; background: #fff; border: 1px dashed #D1D5DB; border-radius: 7px; padding: 4px 8px; min-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; text-align: right; }
         .vb-ctl-btn { cursor: pointer; touch-action: manipulation; }
         .vb-inputbox-row { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 8px; border-top: 1px dashed #D1D5DB; padding-top: 8px; }
         .vb-ctl-lines { height: auto; min-height: 76px; padding: 7px 8px; line-height: 1.8; resize: vertical; white-space: pre-wrap; }
@@ -8294,7 +8295,7 @@ html, body {
                 lbl.className = 'code-block-label';
                 lbl.textContent = 'ناتج الإجابة النموذجية';
                 const pre = document.createElement('pre');
-                pre.className = 'code-run-pre';
+                pre.className = 'code-run-pre vb-model-out';
                 pre.textContent = out;
                 host.appendChild(lbl);
                 host.appendChild(pre);
@@ -10224,7 +10225,7 @@ html, body {
                         lbl.className = 'code-block-label';
                         lbl.textContent = 'ناتج الإجابة النموذجية';
                         const pre = document.createElement('pre');
-                        pre.className = 'code-run-pre';
+                        pre.className = 'code-run-pre vb-model-out';
                         pre.textContent = out;
                         host.appendChild(lbl); host.appendChild(pre);
                     }
