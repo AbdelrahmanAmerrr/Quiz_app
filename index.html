@@ -645,6 +645,13 @@ html, body {
         .vb-ctl-label { font-size: 13px; font-weight: 700; color: #111; background: #fff; border: 1px dashed #D1D5DB; border-radius: 7px; padding: 4px 8px; min-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; text-align: right; }
         .vb-ctl-btn { cursor: pointer; touch-action: manipulation; }
         .vb-inputbox-row { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 8px; border-top: 1px dashed #D1D5DB; padding-top: 8px; }
+        /* [مكوّنات] أدوات مش بترسم على الشاشة (Timer / PictureBox / مربعات الحوار) — بتظهر كشرايط تحت الفورم */
+        .vb-comp-tray { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: #F7F7F7;
+            border-top: 1px dashed #D1D5DB; direction: rtl; }
+        .vb-comp-chip { font-size: 11px; font-weight: 700; color: #374151; background: #fff; border: 1px solid #D1D5DB;
+            border-radius: 999px; padding: 3px 9px; }
+        .vb-comp-chip b { font-family: ui-monospace, Menlo, Consolas, monospace; direction: ltr; font-weight: 800; }
+        .vb-comp-title { font-size: 10.5px; font-weight: 800; color: #4B5563; margin-bottom: 2px; }
         .vb-ctl-lines { height: auto; min-height: 76px; padding: 7px 8px; line-height: 1.8; resize: vertical; white-space: pre-wrap; }
         .vb-ctl-count { font-size: 10.5px; font-weight: 700; color: #6B7280; direction: rtl; text-align: right; }
         .vb-msgbox { margin: 8px 0; border: 1px solid #D1D5DB; border-radius: 8px; background: #fff; overflow: hidden; }
@@ -1286,7 +1293,9 @@ html, body {
             font-size: 17px; font-weight: 700; line-height: 1.55;
             margin-bottom: 13px; color: var(--text-main);
             word-break: break-word;
+            white-space: pre-wrap;   /* [نص] المسافات المتكررة في نص السؤال تبان زي ما هي */
         }
+        .review-q-text { white-space: pre-wrap; }
 
         /* الخيارات */
         .option-node {
@@ -6884,7 +6893,7 @@ html, body {
                         ${typeof log.timeSpentSec === 'number' ? `<span style="font-size:11px;color:var(--text-muted);font-weight:600;"><i class="fa-solid fa-stopwatch"></i> ${log.timeSpentSec}${typeof log.allowedSec === 'number' ? ' / ' + log.allowedSec : ''} ث</span>` : ''}
                     </div>
                     ${_figureHtml(currentQuestions[i])}
-                    <strong style="font-size:14px;">س${i+1}: <span dir="${_wtDir(log.question)}">${_wtMaybe(log.question, currentQuestions[i])}</span></strong>
+                    <strong style="font-size:14px;">س${i+1}: <span class="review-q-text" dir="${_wtDir(log.question)}">${_wtMaybe(log.question, currentQuestions[i])}</span></strong>
                     ${_answerBlock}
                     ${(currentQuestions[i] && currentQuestions[i].visual && !_vsValidate(currentQuestions[i].visual)) ? `<button type="button" class="vs-open-btn" onclick="_openVisualForIndex(${i})"><i class="fa-solid fa-wand-magic-sparkles"></i> شرح تفصيلي</button>` : ''}
                     ${(isFlag && aiChatEnabled) ? `<button class="review-chat-open-btn" onclick="openReviewChatPanel(${i})">
@@ -8119,7 +8128,9 @@ html, body {
             const reIn = /InputBox\s*\(\s*"([^"]*)"/gi;
             let mi;
             while ((mi = reIn.exec(String(src || '')))) prompts.push(mi[1]);
-            if (!names.length && !prompts.length) { _vbForm = null; return null; }
+            // [مكوّنات] لو السؤال أدواته مش بترسم على الشاشة بس (Timer/PictureBox/مربعات حوار) لازم الفورم يترسم عشان يعرضها
+            const _compsOnly = (q && Array.isArray(q.formComponents)) ? q.formComponents : [];
+            if (!names.length && !prompts.length && !_compsOnly.length) { _vbForm = null; return null; }
             const state = (opts && opts.state) ? opts.state : _vbDefaultControls();
             const _qItemsAll = (q && Array.isArray(q.listItems)) ? q.listItems.slice() : null;
             const _qItemsMap = (q && q.listItems && !Array.isArray(q.listItems) && typeof q.listItems === 'object') ? q.listItems : null;
@@ -8313,6 +8324,26 @@ html, body {
                 });
                 body.appendChild(ib);
             }
+            // [مكوّنات] الأدوات اللي مش بترسم على الشاشة بتتسرد تحت الفورم عشان الطالب يعرف إنها موجودة
+            try {
+                const _comps = (q && Array.isArray(q.formComponents)) ? q.formComponents : [];
+                if (_comps.length) {
+                    const tray = document.createElement('div');
+                    tray.className = 'vb-comp-tray';
+                    const tt = document.createElement('div');
+                    tt.className = 'vb-comp-title';
+                    tt.textContent = 'مكوّنات على النموذج (مش بترسم على الشاشة)';
+                    tray.appendChild(tt);
+                    _comps.forEach(nm0 => {
+                        const chip = document.createElement('span');
+                        chip.className = 'vb-comp-chip';
+                        const desc = (_qHints && _qHints[nm0]) ? _qHints[nm0] : '';
+                        chip.innerHTML = '<b>' + esc(String(nm0)) + '</b>' + (desc ? ' · ' + esc(String(desc)) : '');
+                        tray.appendChild(chip);
+                    });
+                    wrap.appendChild(tray);
+                }
+            } catch (e) {}
             state.__sync = () => { syncers.forEach(f => { try { f(); } catch (e) {} }); };
             state.__sync();
             if (!(opts && opts.noGlobal)) _vbForm = state;
