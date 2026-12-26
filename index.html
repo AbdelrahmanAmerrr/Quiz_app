@@ -9432,9 +9432,29 @@ html, body {
         function _codeSaveDraft(q, val) { try { localStorage.setItem(_codeDraftKey(q), _codeTruncate(val)); } catch (e) {} }
         function _codeClearDraft(q) { try { localStorage.removeItem(_codeDraftKey(q)); } catch (e) {} }
         function _codeCurrentValue() {
-            if (_codeEditor) { try { return _codeEditor.getValue(); } catch (e) {} }
+            // [مساعدة] اللي بيتقرأ هو اللي على الشاشة دلوقتي — مش محرر اتشال ولا مسوّدة قديمة
+            if (_codeEditor) {
+                try {
+                    const w = _codeEditor.getWrapperElement();
+                    if (w && w.isConnected) return _codeEditor.getValue();
+                } catch (e) {}
+            }
             const ta = document.getElementById('code-answer-input');
             return ta ? ta.value : '';
+        }
+        // [مساعدة] نشيل تعليقات VB قبل أي مطابقة — الكلمات اللي جوّا التعليق مش كود
+        function _codeStripComments(src) {
+            return String(src == null ? '' : src).split('\n').map(line => {
+                let inStr = false, cut = -1;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') { inStr = !inStr; continue; }
+                    if (!inStr && ch === "'") { cut = i; break; }
+                }
+                let t = cut >= 0 ? line.slice(0, cut) : line;
+                if (/^\s*REM\b/i.test(t)) t = '';
+                return t;
+            }).join('\n');
         }
         function _codeInsert(text) {
             if (_codeEditor) { try { _codeEditor.replaceSelection(text); _codeEditor.focus(); } catch (e) {} return; }
@@ -9930,9 +9950,11 @@ html, body {
             const helpBox = document.createElement('div');
             helpBox.id = 'code-help-box'; helpBox.className = 'code-help-box'; helpBox.style.display = 'none';
             let _helpIdx = 0;
-            const _helpCode = () => String(_codeCurrentValue() || '');
+            const _helpCode = () => _codeStripComments(_codeCurrentValue());
             // نبدأ من أول خطوة لسه مش متغطية في كوده؛ ولو مش متأكدين بنقف عند أول خطوة
             const _helpStart = () => {
+                // محرر فاضي = أول خطوة دايمًا
+                if (!String(_helpCode() || '').trim()) return 0;
                 let i = 0;
                 for (; i < _helpSteps.length; i++) {
                     const m = _helpSteps[i].match;
