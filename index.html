@@ -3098,12 +3098,19 @@ html, body {
         /* ═══════ اتجاهات تصميم للشريط (معاينة A / B / C) ═══════ */
         /* A — فخم: بانل كحلي بإطار ذهبي */
         .offers-block.of-a {
-            background: linear-gradient(160deg, #16223A 0%, #22314F 55%, #141C2E 100%);
-            border: 1px solid rgba(228,200,124,.55);
-            box-shadow: inset 0 0 0 1px rgba(228,200,124,.16), 0 12px 26px -14px rgba(22,34,58,.6);
-            border-radius: 16px; padding: 12px 12px 10px;
+            position: relative; overflow: hidden;
+            background:
+                radial-gradient(120% 90% at 88% -20%, rgba(228,200,124,.16) 0%, rgba(228,200,124,0) 60%),
+                linear-gradient(160deg, #16223A 0%, #22314F 55%, #141C2E 100%);
+            border: 1px solid rgba(228,200,124,.6);
+            box-shadow: inset 0 0 0 1px rgba(228,200,124,.14), 0 14px 30px -16px rgba(22,34,58,.7);
+            border-radius: 16px; padding: 12px 12px 9px;
         }
-        .of-a .offers-block-title { color: #F6F2E9; font-size: 13.5px; font-weight: 800; letter-spacing: .1px; }
+        .of-a .offers-block-head {
+            border-bottom: 1px solid rgba(228,200,124,.2);
+            padding-bottom: 9px; margin-bottom: 9px;
+        }
+        .of-a .offers-block-title { color: #F7F3EA; font-size: 13.5px; font-weight: 800; letter-spacing: .2px; }
         .of-a .offers-block-sub { color: #E4C87C; font-size: 10px; font-weight: 700; margin-top: 3px; }
         .of-a .offers-block-sub.is-urgency {
             display: inline-flex; align-items: center; gap: 5px; margin-top: 6px;
@@ -3112,14 +3119,22 @@ html, body {
         }
         .of-a .offers-block-close { border-color: rgba(228,200,124,.45); color: #E4C87C; }
         .of-a .offer-card {
-            background: rgba(255,255,255,.06); border: 1px solid rgba(228,200,124,.22);
-            border-radius: 11px; box-shadow: 0 10px 20px -12px rgba(0,0,0,.8);
+            background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
+            border: 1px solid rgba(228,200,124,.28);
+            border-radius: 11px; box-shadow: 0 12px 22px -12px rgba(0,0,0,.85);
         }
-        .of-a .offer-card-name { color: #EFE9DC; }
-        .of-a .offer-card-price b { color: #E4C87C; }
-        .of-a .offer-card-price s { color: rgba(239,233,220,.5); }
-        .of-a .offer-badge { background: linear-gradient(135deg,#E9D08A,#C9A227); color: #1A2337; }
-        .of-a .offers-block-foot { color: #E4C87C; }
+        .of-a .offer-card:hover { border-color: rgba(228,200,124,.6); }
+        .of-a .offer-card-name { color: #F0EADD; }
+        .of-a .offer-card-price b { color: #EBD79B; font-size: 11.5px; }
+        .of-a .offer-card-price s { color: rgba(240,234,221,.45); }
+        .of-a .offer-badge { background: linear-gradient(135deg,#F0DCA0,#C9A227); color: #16223A; letter-spacing: .2px; }
+        .of-a .offers-block-foot { color: #E4C87C; border-bottom: 1px solid rgba(228,200,124,.35); padding-bottom: 1px; }
+        body.dark-mode .offers-block.of-a {
+            background:
+                radial-gradient(120% 90% at 88% -20%, rgba(228,200,124,.18) 0%, rgba(228,200,124,0) 60%),
+                linear-gradient(160deg, #1C2A46 0%, #26375C 55%, #172138 100%);
+            border-color: rgba(228,200,124,.55);
+        }
 
         /* B — حركي وجذاب: تدرّج دافئ + زر واضح */
         .offers-block.of-b {
@@ -5038,7 +5053,7 @@ html, body {
             setT('dash-student-name', 'أحمد محمود'); setT('stat-xp', '340'); setT('stat-level', '5'); setT('stat-rank', '12');
             setT('progress-xp-text', '40 من 100 نقطة');
             try { renderHomeOffers(); } catch (e) {}
-            const st = new URLSearchParams(location.search).get('style');
+            const st = new URLSearchParams(location.search).get('style') || 'a';
             if (st && 'abc'.indexOf(st) !== -1) {
                 const blk = document.getElementById('home-offers-block');
                 if (blk) blk.classList.add('of-' + st);
