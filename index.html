@@ -2291,6 +2291,7 @@ html, body {
                 </div>
 
                 <div id="dash-subtab-container">
+
                     <!-- ✅ [إصلاح] بقى جوه تاب "الرئيسية" بس (كان قبل كده برّا الـ3 تابات فظهر في البروفايل واللوحة كمان) —
                          وبقى صندوق واحد مضغوط بدل صندوقين كبيرين فوق بعض (مكافأة + ستريك) -->
                     <div id="daily-combo-box" style="display:none; align-items:center; justify-content:space-between; gap:10px; background:var(--bg-gradient); border:1px solid var(--border); border-radius:12px; padding:9px 13px; margin-bottom:14px; flex-wrap:wrap;">
@@ -2334,6 +2335,25 @@ html, body {
 
                     <!-- ثيم الموسم (فاينل/ميدترم..) — بيظهر بس لو الأدمن فعّله من تاب الأدوات -->
                     <div id="season-banner"></div>
+
+                    <!-- ── شريط عروض Amer Shop (عنوان + منتجات بأسعارها الحقيقية) ── -->
+                    <div id="home-offers-block" class="offers-block" style="display:none;">
+                        <div class="offers-block-head">
+                            <div class="offers-block-title">
+                                <span id="home-offers-headline">عروض من Amer Shop</span>
+                                <span class="offers-block-sub" id="home-offers-sub">أسعار المتجر زي ما هي</span>
+                            </div>
+                            <button class="offers-block-close" onclick="dismissHomeOffers()" aria-label="إخفاء العروض" title="إخفاء">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                        <div class="offers-marquee" id="home-offers-marquee">
+                            <div class="offers-track" id="home-offers-cards"></div>
+                        </div>
+                        <a class="offers-block-foot" href="https://amershop.vercel.app/#/products" target="_blank" rel="noopener noreferrer">
+                            كل حاجة في المتجر <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                    </div>
 
                     <!-- [كويز الكود] أسئلة الكود بقت كويز لوحدها برّه بنك الأسئلة -->
                     <div id="home-code-quiz-section" style="display:none; margin-top:18px;">
@@ -2979,6 +2999,131 @@ html, body {
                         animation: none !important; transition: none !important;
                     }
                 }
+
+        /* ── شريط عروض Amer Shop: سطر واحد رفيع بهوية الموقع، مش بلوك ── */
+        .offers-strip {
+            display: flex; align-items: center; gap: 8px;
+            padding: 7px 12px; margin: 0 0 12px 0;
+            background: var(--primary-light);
+            border: 1px solid var(--border); border-radius: 99px;
+            color: var(--text-main); text-decoration: none;
+            font-size: 12.5px; font-weight: 700; line-height: 1.45;
+            transition: border-color .2s ease, background .2s ease;
+        }
+        .offers-strip:hover { border-color: var(--primary); }
+        .offers-strip .os-icon { color: var(--primary); font-size: 12.5px; flex-shrink: 0; }
+        .offers-strip .os-text {
+            flex: 1; min-width: 0;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .offers-strip .os-cta { flex-shrink: 0; color: var(--primary); font-size: 10px; }
+        body.dark-mode .offers-strip { background: rgba(212,175,55,0.10); }
+        @media (max-width: 359px) {
+            .offers-strip { font-size: 11.5px; padding: 6px 10px; gap: 6px; }
+        }
+
+
+        /* ── بلوك العروض في الرئيسية ── */
+        .offers-block {
+            margin: 18px 0 4px 0; padding: 13px 13px 11px;
+            background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+        .offers-block-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 11px; }
+        .offers-block-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 800; line-height: 1.55; color: var(--text-main); text-align: right; }
+        .offers-block-sub { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-top: 1px; }
+        .offers-block-close {
+            flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+            border: 1px solid var(--border); background: transparent; color: var(--text-muted);
+            font-size: 12px; line-height: 1; cursor: pointer;
+        }
+        .offers-marquee {
+            position: relative; overflow: hidden; padding: 2px 0 4px;
+            -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+            mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+        }
+        .offers-track {
+            display: flex; direction: ltr; width: max-content;
+            gap: 10px; animation-name: offersMarquee; animation-timing-function: linear;
+            animation-iteration-count: infinite; will-change: transform;
+        }
+        .offers-marquee:hover .offers-track,
+        .offers-marquee.paused .offers-track { animation-play-state: paused; }
+        @keyframes offersMarquee {
+            from { transform: translateX(0); }
+            to   { transform: translateX(-50%); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .offers-track { animation: none !important; }
+            .offers-marquee { overflow-x: auto; }
+        }
+        .offer-card {
+            flex: 0 0 112px; direction: rtl;
+            border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+            background: var(--bg-gradient); text-decoration: none; color: inherit;
+            transition: transform .18s ease, border-color .18s ease;
+        }
+        .offer-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+        .offer-card-thumb { position: relative; }
+        .offer-card img, .offer-card-noimg {
+            width: 100%; height: 92px; display: block; object-fit: cover; background: var(--border);
+        }
+        .offer-card-noimg { display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+        .offer-badge {
+            position: absolute; top: 6px; right: 6px;
+            background: var(--danger); color: #fff;
+            font-size: 10px; font-weight: 800; line-height: 1.6;
+            padding: 1px 7px; border-radius: 99px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+        }
+        .offer-card-body { padding: 7px 8px 9px; }
+        .offer-card-name {
+            font-size: 11.5px; font-weight: 700; line-height: 1.45; color: var(--text-main);
+            height: 33px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        }
+        .offer-card-price { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
+        .offer-card-price b { color: var(--primary); font-size: 12.5px; font-weight: 800; }
+        .offer-card-price s { color: var(--text-muted); font-size: 10.5px; font-weight: 600; }
+        .offers-block-sub.is-urgency { color: var(--primary); font-weight: 800; }
+        .offers-block-sub i { font-size: 10px; }
+        .offers-block-foot {
+            display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; text-align: right;
+            font-size: 11.5px; font-weight: 700; color: var(--primary); text-decoration: none;
+        }
+        .offers-block-foot i { font-size: 9px; }
+        .offers-block, .offers-block * { text-align: right; }
+        .offers-block-head { text-align: right; }
+
+        /* ── أدمن: اختيار منتجات العروض ── */
+        .offers-pick {
+            display: flex; align-items: center; gap: 9px; padding: 7px 10px;
+            border-bottom: 1px solid var(--border); cursor: pointer; font-size: 12.5px;
+        }
+        .offers-pick:last-child { border-bottom: none; }
+        .offers-pick.on { background: var(--primary-light); }
+        .offers-pick img, .offers-pick .op-noimg {
+            width: 34px; height: 34px; border-radius: 8px; object-fit: cover;
+            flex-shrink: 0; background: var(--border);
+            display: flex; align-items: center; justify-content: center; color: var(--text-muted);
+        }
+        .offers-pick .op-name {
+            flex: 1; min-width: 0; font-weight: 600; line-height: 1.4;
+            overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            text-align: right;
+        }
+        .offers-pick .op-price { flex-shrink: 0; font-weight: 800; color: var(--primary); font-size: 12px; text-align: left; }
+
+        /* ── أدمن: الأيام الخاصة ── */
+        .bonus-row {
+            display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+            border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px;
+            background: var(--card-bg);
+        }
+        .bonus-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .bonus-row-main strong { font-size: 13px; }
+        .bonus-row-main span { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+        .bonus-switch { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
+        .bonus-del { background: transparent; border: 1px solid var(--border); color: var(--danger); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; flex-shrink: 0; }
             </style>
 
             <div id="review-chat-overlay" onclick="if(event.target===this) closeReviewChatPanel();">
@@ -3026,6 +3171,13 @@ html, body {
                 </div>
 
                 <p id="result-xp-status" style="text-align: center; font-weight: bold; font-size: 15px; margin-bottom: 25px;"></p>
+
+                <!-- ── شريط عروض Amer Shop بعد ما الطالب يشوف درجته ── -->
+                <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 16px 0;">
+                    <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
+                    <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
+                    <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
+                </a>
 
                 <!-- ✅ [FIX] شريط تنبيه لو فشل حفظ النتيجة على السيرفر (انقطاع نت وقت التسليم) - مخفي افتراضياً -->
                 <div id="save-result-error-banner" style="display:none; background:#fef2f2; border:1.5px solid var(--danger); border-radius:10px; padding:14px; margin-bottom:20px; text-align:center;">
@@ -3487,6 +3639,72 @@ html, body {
                 <!-- ══════════ تبويب: الأدوات ══════════ -->
                 <div id="tab-tools" class="admin-tab-content hidden-tab">
                     <h3>⚙️ أدوات الإدارة والصيانة</h3>
+
+                    <details class="tools-sec" open>
+                        <summary><span class="ts-t"><i class="fa-solid fa-bag-shopping"></i> عروض الصفحة الرئيسية</span><span class="ts-d">عنوان + منتجات من متجر Amer Shop + مدة العرض</span></summary>
+                        <div class="tools-sec-body">
+                            <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px; line-height:1.8;">
+                                الشريط بيظهر فوق الكويزات في الرئيسية. الأسعار بتظهر زي ما هي في المتجر بالظبط — من غير خصم ولا سعر مشطوب ولا نسبة.
+                            </p>
+                            <label style="display:flex; align-items:center; gap:9px; font-weight:800; font-size:13.5px; background:var(--card-bg); border-radius:8px; padding:10px 14px; margin-bottom:14px; cursor:pointer;">
+                                <input type="checkbox" id="admin-offers-enabled" onchange="_refreshOffersEnabledLabel()" style="width:18px; height:18px; flex-shrink:0;">
+                                <span id="admin-offers-enabled-label" style="color:var(--text-muted);">الشريط متوقف</span>
+                            </label>
+
+                            <label style="font-size:13px; font-weight:700; display:block; margin-bottom:6px;">عنوان الشريط</label>
+                            <input id="admin-offers-headline" type="text" maxlength="90" placeholder="مثال: عطور وساعات جديدة في متجر عامر برستيج" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); margin-bottom:14px;">
+
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
+                                <div>
+                                    <label style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">من تاريخ</label>
+                                    <input id="admin-offers-start" type="date" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                                </div>
+                                <div>
+                                    <label style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">لحد تاريخ</label>
+                                    <input id="admin-offers-end" type="date" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                                </div>
+                            </div>
+
+                            <p style="font-size:11.5px; color:var(--text-muted); margin:-6px 0 14px; line-height:1.8;">
+                                الشريط بيختفي بعد «لحد تاريخ»، والعداد اللي تحت العنوان («العرض لحد …») بيقف على نفس التاريخ. سيب الحقل فاضي ومفيش عداد.
+                            </p>
+
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                <label style="font-size:13px; font-weight:700;">المنتجات المختارة (<span id="admin-offers-count">0</span>)</label>
+                                <span style="font-size:11px; color:var(--text-muted);">اضغط على المنتج لتحديده</span>
+                            </div>
+                            <input id="admin-offers-search" type="text" placeholder="ابحث باسم المنتج أو بالـ ID" oninput="renderAdminOffersPicker()" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); margin-bottom:8px;">
+                            <div id="admin-offers-picker" style="border:1px solid var(--border); border-radius:10px; max-height:280px; overflow:auto; background:var(--card-bg); margin-bottom:10px;"></div>
+                            <div id="admin-offers-selected" style="font-size:11.5px; color:var(--text-muted); margin-bottom:12px;">مفيش منتجات مختارة</div>
+
+                            <button class="btn-launch" onclick="saveHomeOffers()"><i class="fa-solid fa-floppy-disk"></i> حفظ العروض</button>
+                        </div>
+                    </details>
+
+                    <details class="tools-sec">
+                        <summary><span class="ts-t"><i class="fa-solid fa-gift"></i> أيام خاصة (تحضير)</span><span class="ts-d">XP مضاعف • فتح كل الأسئلة — متوقفة، مفيش أي تأثير على الطلاب</span></summary>
+                        <div class="tools-sec-body">
+                            <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px; line-height:1.8;">
+                                سجّل اليوم ونوعه هنا. الحفظ للتحضير بس — الميزة مش موصولة بأي شاشة للطلاب، وكل يوم بيتسجل «متوقف» افتراضياً لحد ما تتطلب تفعيلها.
+                            </p>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                                <div>
+                                    <label style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">التاريخ</label>
+                                    <input id="admin-bonus-date" type="date" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                                </div>
+                                <div>
+                                    <label style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">النوع</label>
+                                    <select id="admin-bonus-type" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                                        <option value="xp2">XP مضاعف</option>
+                                        <option value="allopen">فتح كل الأسئلة</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button class="btn-launch" style="background:var(--text-muted);" onclick="addBonusDay()"><i class="fa-solid fa-plus"></i> إضافة يوم</button>
+                            <div id="admin-bonus-list" style="margin:12px 0;"></div>
+                            <button class="btn-launch" onclick="saveBonusDays()"><i class="fa-solid fa-floppy-disk"></i> حفظ الأيام</button>
+                        </div>
+                    </details>
 
                     <details class="tools-sec" open>
                         <summary><span class="ts-t"><i class="fa-solid fa-square-root-variable"></i> مراجع ورقة القوانين</span><span class="ts-d">القوانين اللي الطالب بيشوفها + السؤال اللي كل قانون اتأخد منه (للأدمن بس)</span></summary>
@@ -4862,6 +5080,10 @@ html, body {
                     questionSecondsBySubject = (data.questionSeconds && typeof data.questionSeconds === 'object') ? data.questionSeconds : {};
                     figureQuestionSeconds = Number(data.figureQuestionSeconds) || 0;
                     startReminderCfg = (data.startReminder && typeof data.startReminder === 'object') ? data.startReminder : null;
+                    // [عروض] إعداد شريط العروض + الأيام الخاصة (تحضير بس)
+                    homeOffersCfg = (data.homeOffers && typeof data.homeOffers === 'object') ? data.homeOffers : null;
+                    bonusDaysCfg  = Array.isArray(data.bonusDays) ? data.bonusDays : [];
+                    renderHomeOffers();
                     renderSeason();
                     renderHomeSocialLink();
                     _applySubjectCounts();
@@ -12585,6 +12807,374 @@ html, body {
             if (el) el.innerHTML = socialLinksHtml();
         }
 
+        /* ═══════ عروض Amer Shop: شريط في الرئيسية + شريط في شاشة النتيجة ═══════
+           الأسعار بتظهر زي ما هي في المتجر — مفيش خصم ولا سعر مشطوب ولا نسبة. */
+        const SHOP_SITE_URL    = 'https://amershop.vercel.app';
+        const SHOP_OFFERS_URL  = SHOP_SITE_URL + '/#/products?offers=1';
+        const SHOP_SUPA_URL    = 'https://mcvfblcvczqhqhovwzik.supabase.co';
+        const SHOP_PRODUCTS_API = SHOP_SUPA_URL + '/rest/v1/products';
+        const SHOP_CAMPAIGNS_API = SHOP_SUPA_URL + '/rest/v1/campaigns';
+        const SHOP_SUPA_HEADERS = { apikey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jdmZibGN2Y3pxaHFob3Z3emlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjEwNDYsImV4cCI6MjA5OTc5NzA0Nn0.7S9uKKcU4tZtN2PXO7XJmVXjhV1MhOG7_3tsdMQoE0w', Authorization: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jdmZibGN2Y3pxaHFob3Z3emlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjEwNDYsImV4cCI6MjA5OTc5NzA0Nn0.7S9uKKcU4tZtN2PXO7XJmVXjhV1MhOG7_3tsdMQoE0w' };
+        const SHOP_PRODUCT_URL = (id) => SHOP_SITE_URL + '/#/product/' + id;
+        const SHOP_OFFER_FALLBACK       = 'عروض Amer Shop — خصومات على العطور والساعات';
+        const SHOP_OFFER_FALLBACK_SHORT = 'عروض Amer Shop — العطور والساعات';
+        const SHOP_OFFER_FALLBACK_TINY  = 'عروض Amer Shop — عطور وساعات';
+
+        let homeOffersCfg = null;          // { enabled, headline, productIds, startsAt, endsAt } من --metadata--
+        let bonusDaysCfg  = [];            // [{ id, date, type, enabled }] — تحضير بس، مفيش تأثير على الطلاب
+        const _offersProductsCache = {};   // id → منتج المتجر زي ما هو
+        let _shopCampaignsCache = null;    // حملات المتجر الحيّة (لحساب نفس خصم المتجر)
+        let _shopCampaignsAt = 0;
+        let _offersTickTimer = null;
+
+        function fmtShopPrice(v) {
+            const n = Number(v);
+            if (!isFinite(n)) return '';
+            return n.toLocaleString('ar-EG') + ' ج.م';
+        }
+
+        function _todayStr() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function _offersWindowOk(cfg) {
+            const t = _todayStr();
+            if (cfg.startsAt && t < cfg.startsAt) return false;
+            if (cfg.endsAt   && t > cfg.endsAt)   return false;
+            return true;
+        }
+
+        function _offersSignature(cfg) {
+            return [cfg.headline || '', (cfg.productIds || []).join(','), cfg.startsAt || '', cfg.endsAt || ''].join('|');
+        }
+
+        // ── شريط النتيجة الرفيع: بياخد نفس عنوان العروض ──
+        function _fitOfferText(span, variants) {
+            const list = (variants && variants.length) ? variants : [SHOP_OFFER_FALLBACK, SHOP_OFFER_FALLBACK_SHORT, SHOP_OFFER_FALLBACK_TINY, 'عروض Amer Shop'];
+            for (let k = 0; k < list.length; k++) {
+                span.textContent = list[k];
+                if (span.scrollWidth <= span.clientWidth + 1) return list[k];
+            }
+            span.textContent = list[list.length - 1];
+            return list[list.length - 1];
+        }
+
+        function _paintResultOfferStrip(headline) {
+            const el = document.getElementById('result-offers-strip');
+            if (!el) return;
+            const span = el.querySelector('[data-offer-text]');
+            const list = [];
+            if (headline) list.push(headline);
+            list.push(SHOP_OFFER_FALLBACK, SHOP_OFFER_FALLBACK_SHORT, SHOP_OFFER_FALLBACK_TINY, 'عروض Amer Shop');
+            if (span && span.clientWidth > 0) _fitOfferText(span, list);
+            else if (span) span.textContent = list[0];
+            el.setAttribute('href', SHOP_OFFERS_URL);
+        }
+
+        // ── بلوك العروض في الرئيسية ──
+        function renderHomeOffers() {
+            const block = document.getElementById('home-offers-block');
+            if (!block) return;
+            const cfg = homeOffersCfg;
+            const active = !!(cfg && cfg.enabled && _offersWindowOk(cfg) && (cfg.productIds || []).length);
+            if (!active) { block.style.display = 'none'; return; }
+            let dismissed = '';
+            try { dismissed = localStorage.getItem('aq_offers_dismiss') || ''; } catch (e) {}
+            if (dismissed === _offersSignature(cfg)) { block.style.display = 'none'; return; }
+            block.style.display = 'block';
+            const head = document.getElementById('home-offers-headline');
+            if (head) head.textContent = cfg.headline || 'عروض من Amer Shop';
+            _renderOffersUrgency(cfg);
+            _paintResultOfferStrip(cfg.headline || '');
+            loadOfferCards(cfg);
+        }
+
+        function dismissHomeOffers() {
+            const block = document.getElementById('home-offers-block');
+            if (block) block.style.display = 'none';
+            try { localStorage.setItem('aq_offers_dismiss', _offersSignature(homeOffersCfg || {})); } catch (e) {}
+        }
+
+        // ── نفس منطق المتجر بالحرف: الخصم المعروض هو اللي المتجر بيعرضه، مفيش أي حساب من عندنا ──
+        function _campLive(c) {
+            const n = Date.now();
+            return !!c && c.active === true && new Date(c.starts_at).getTime() <= n && new Date(c.ends_at).getTime() > n;
+        }
+        function _campApplies(c, p) {
+            if (c.scope === 'all') return true;
+            if (c.scope === 'categories') return (c.category_keys || []).some(k => p.category === k || (Array.isArray(p.extra_categories) && p.extra_categories.includes(k)));
+            if (c.scope === 'products') return (c.product_ids || []).includes(p.id);
+            return false;
+        }
+        function _shopPriced(p, campaigns) {
+            const q = Object.assign({}, p);
+            const live = (campaigns || []).filter(_campLive);
+            if (!live.length) return q;
+            const base = (q.old_price && Number(q.old_price) > Number(q.price)) ? Number(q.old_price) : Number(q.price);
+            if (!(base > 0)) return q;
+            let best = null;
+            live.forEach(c => { if (_campApplies(c, q) && (!best || Number(c.percent) > Number(best.percent))) best = c; });
+            if (!best) return q;
+            const cPrice = Math.round(base * (1 - Number(best.percent) / 100));
+            if (cPrice < Number(q.price)) { q.old_price = base; q.price = cPrice; q.offer_ends_at = best.ends_at; }
+            return q;
+        }
+        function _shopDiscountActive(p) {
+            if (!(p && p.old_price && Number(p.old_price) > Number(p.price))) return false;
+            if (p.offer_ends_at && new Date(p.offer_ends_at) <= new Date()) return false;
+            return true;
+        }
+        function _shopDiscPct(price, old) { return Math.round((1 - Number(price) / Number(old)) * 100); }
+
+        async function _shopLoadCampaigns() {
+            if (_shopCampaignsCache && (Date.now() - _shopCampaignsAt) < 300000) return _shopCampaignsCache;
+            try {
+                const r = await fetch(SHOP_CAMPAIGNS_API + '?select=*', { headers: SHOP_SUPA_HEADERS });
+                _shopCampaignsCache = r.ok ? await r.json() : (_shopCampaignsCache || []);
+            } catch (e) { _shopCampaignsCache = _shopCampaignsCache || []; }
+            _shopCampaignsAt = Date.now();
+            return _shopCampaignsCache;
+        }
+
+        function offerCardHtml(p) {
+            const img = (p.images && p.images[0]) || '';
+            const has = _shopDiscountActive(p);
+            const pct = has ? _shopDiscPct(p.price, p.old_price) : 0;
+            return '<a class="offer-card" href="' + SHOP_PRODUCT_URL(p.id) + '" target="_blank" rel="noopener noreferrer">' +
+                '<div class="offer-card-thumb">' +
+                    (img ? '<img src="' + esc(img) + '" alt="' + esc(p.name || '') + '" loading="lazy">'
+                         : '<span class="offer-card-noimg"><i class="fa-solid fa-image"></i></span>') +
+                    (has ? '<span class="offer-badge">خصم ' + pct.toLocaleString('ar-EG') + '٪</span>' : '') +
+                '</div>' +
+                '<div class="offer-card-body">' +
+                    '<div class="offer-card-name">' + esc(p.name || '') + '</div>' +
+                    '<div class="offer-card-price"><b>' + fmtShopPrice(p.price) + '</b>' +
+                        (has ? '<s>' + fmtShopPrice(p.old_price) + '</s>' : '') +
+                    '</div>' +
+                '</div></a>';
+        }
+
+        async function loadOfferCards(cfg) {
+            const track = document.getElementById('home-offers-cards');
+            const block = document.getElementById('home-offers-block');
+            if (!track || !block) return;
+            const ids = (cfg.productIds || []).slice(0, 12);
+            const missing = ids.filter(id => !_offersProductsCache[id]);
+            if (missing.length) {
+                track.innerHTML = '<div style="padding:10px 4px; font-size:12px; color:var(--text-muted);">جاري تحميل العروض…</div>';
+                try {
+                    const url = SHOP_PRODUCTS_API + '?select=id,name,price,old_price,offer_ends_at,images,category,extra_categories,archived&id=in.(' + missing.map(encodeURIComponent).join(',') + ')';
+                    const r = await fetch(url, { headers: SHOP_SUPA_HEADERS });
+                    const rows = r.ok ? await r.json() : [];
+                    (Array.isArray(rows) ? rows : []).forEach(p => { if (p && p.id) _offersProductsCache[p.id] = p; });
+                } catch (e) { /* المتجر مش متاح؟ منخليش الشريط يعطّل الصفحة */ }
+            }
+            const camps = await _shopLoadCampaigns();
+            const items = ids.map(id => _offersProductsCache[id])
+                             .filter(p => p && p.archived !== true)
+                             .map(p => _shopPriced(p, camps));
+            if (!items.length) { block.style.display = 'none'; return; }
+            const one = items.map(offerCardHtml).join('');
+            track.innerHTML = one + one;      // نسختين عشان اللف يبقى مفيش فيه قطع
+            _startOffersMarquee(track);
+            _startOffersTick();
+        }
+
+        function _startOffersMarquee(track) {
+            const box = document.getElementById('home-offers-marquee');
+            if (!box || !track) return;
+            // الشريط عريض أكتر من الشاشة، وmax-width العام بيقصّه — بنفكّه وندّي عرضه الحقيقي
+            track.style.setProperty('max-width', 'none', 'important');
+            const full = track.scrollWidth;
+            track.style.setProperty('width', full + 'px', 'important');
+            const half = full / 2;
+            const dur = Math.max(16, Math.round(half / 34));   // ~34 بكسل/ثانية: بطيء ومريح
+            track.style.animationDuration = dur + 's';
+            if (!box.dataset.mqBound) {
+                box.dataset.mqBound = '1';
+                const pause  = () => box.classList.add('paused');
+                const resume = () => box.classList.remove('paused');
+                ['pointerdown', 'touchstart', 'mouseenter'].forEach(ev => box.addEventListener(ev, pause, { passive: true }));
+                ['pointerup', 'pointercancel', 'touchend', 'mouseleave'].forEach(ev => box.addEventListener(ev, resume, { passive: true }));
+                box.addEventListener('touchend', () => setTimeout(resume, 1500), { passive: true });
+            }
+        }
+
+        function _renderOffersUrgency(cfg) {
+            const el = document.getElementById('home-offers-sub');
+            if (!el) return;
+            el.classList.remove('is-urgency');
+            if (!cfg || !cfg.endsAt) { el.textContent = 'أسعار المتجر زي ما هي'; return; }
+            const end = new Date(cfg.endsAt + 'T23:59:59');
+            const diff = end.getTime() - Date.now();
+            if (!(diff > 0)) { el.textContent = 'أسعار المتجر زي ما هي'; return; }
+            const d = Math.floor(diff / 86400000);
+            const h = Math.floor((diff % 86400000) / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            let left;
+            const ar = (n) => Number(n).toLocaleString('ar-EG');
+            if (d > 0)      left = 'باقي ' + ar(d) + (d === 1 ? ' يوم' : ' أيام') + (h ? ' و' + ar(h) + ' ساعة' : '');
+            else if (h > 0) left = 'باقي ' + ar(h) + ' ساعة' + (m ? ' و' + ar(m) + ' دقيقة' : '');
+            else            left = 'باقي ' + ar(m) + ' دقيقة';
+            const dateTxt = end.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+            el.innerHTML = '<i class="fa-solid fa-clock"></i> العرض لحد ' + esc(dateTxt) + ' — ' + esc(left);
+            el.classList.add('is-urgency');
+        }
+
+        function _startOffersTick() {
+            if (_offersTickTimer) return;
+            _offersTickTimer = setInterval(() => {
+                if (!homeOffersCfg) return;
+                if (!_offersWindowOk(homeOffersCfg)) { renderHomeOffers(); return; }
+                const block = document.getElementById('home-offers-block');
+                if (block && block.style.display !== 'none') _renderOffersUrgency(homeOffersCfg);
+            }, 30000);
+        }
+
+        /* ═══════ أدمن: عروض الرئيسية + أيام خاصة (تحضير) ═══════ */
+        let _adminShopProducts = null;
+        let _adminOfferPicked = [];
+        let _adminBonusDays = [];
+
+        function _refreshOffersEnabledLabel() {
+            const cb = document.getElementById('admin-offers-enabled');
+            const lb = document.getElementById('admin-offers-enabled-label');
+            if (cb && lb) {
+                lb.textContent = cb.checked ? 'الشريط مفعّل' : 'الشريط متوقف';
+                lb.style.color = cb.checked ? 'var(--success)' : 'var(--text-muted)';
+            }
+        }
+
+        async function loadAdminOffers() {
+            const cfg = homeOffersCfg || {};
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+            set('admin-offers-headline', cfg.headline);
+            set('admin-offers-start', cfg.startsAt);
+            set('admin-offers-end', cfg.endsAt);
+            const en = document.getElementById('admin-offers-enabled');
+            if (en) en.checked = !!cfg.enabled;
+            _refreshOffersEnabledLabel();
+            _adminOfferPicked = Array.isArray(cfg.productIds) ? cfg.productIds.slice() : [];
+            if (!_adminShopProducts) {
+                const box = document.getElementById('admin-offers-picker');
+                if (box) box.innerHTML = '<div style="padding:16px; text-align:center; color:var(--text-muted); font-size:12.5px;">جاري تحميل منتجات المتجر…</div>';
+                try {
+                    const r = await fetch(SHOP_PRODUCTS_API + '?select=id,name,price,images,archived&archived=eq.false&order=created_at.desc&limit=300', { headers: SHOP_SUPA_HEADERS });
+                    _adminShopProducts = r.ok ? await r.json() : [];
+                } catch (e) { _adminShopProducts = []; }
+            }
+            renderAdminOffersPicker();
+            renderAdminBonusDays();
+        }
+
+        function _adminOfferPickedNames() {
+            const names = _adminOfferPicked.map(id => {
+                const p = (_adminShopProducts || []).find(x => x.id === id) || _offersProductsCache[id];
+                return p ? p.name : id;
+            });
+            const el = document.getElementById('admin-offers-selected');
+            if (el) el.textContent = names.length ? names.join(' · ') : 'مفيش منتجات مختارة';
+        }
+
+        function renderAdminOffersPicker() {
+            const box = document.getElementById('admin-offers-picker');
+            if (!box) return;
+            const qEl = document.getElementById('admin-offers-search');
+            const q = (qEl && qEl.value || '').trim().toLowerCase();
+            const list = (_adminShopProducts || []).filter(p => !q || String(p.name || '').toLowerCase().includes(q) || String(p.id || '').toLowerCase().includes(q));
+            if (!list.length) {
+                box.innerHTML = '<div style="padding:16px; text-align:center; color:var(--text-muted); font-size:12.5px;">مفيش منتجات مطابقة — أو المتجر مش متاح دلوقتي.</div>';
+            } else {
+                box.innerHTML = list.slice(0, 80).map(p => {
+                    const on = _adminOfferPicked.includes(p.id);
+                    const img = (p.images && p.images[0]) || '';
+                    return '<label class="offers-pick' + (on ? ' on' : '') + '">' +
+                        '<input type="checkbox"' + (on ? ' checked' : '') + ' onchange="toggleOfferProduct(\'' + p.id + '\', this.checked)">' +
+                        (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '<span class="op-noimg"><i class="fa-solid fa-image"></i></span>') +
+                        '<span class="op-name">' + esc(p.name || '') + '</span>' +
+                        '<span class="op-price">' + fmtShopPrice(p.price) + '</span>' +
+                    '</label>';
+                }).join('');
+            }
+            const cnt = document.getElementById('admin-offers-count');
+            if (cnt) cnt.textContent = _adminOfferPicked.length;
+            _adminOfferPickedNames();
+        }
+
+        function toggleOfferProduct(id, on) {
+            const i = _adminOfferPicked.indexOf(id);
+            if (on && i === -1) _adminOfferPicked.push(id);
+            if (!on && i !== -1) _adminOfferPicked.splice(i, 1);
+            renderAdminOffersPicker();
+        }
+
+        function saveHomeOffers() {
+            const headline = (document.getElementById('admin-offers-headline').value || '').trim();
+            const startsAt = document.getElementById('admin-offers-start').value || '';
+            const endsAt   = document.getElementById('admin-offers-end').value || '';
+            const enabled  = document.getElementById('admin-offers-enabled').checked;
+            if (startsAt && endsAt && endsAt < startsAt) { showToast('❌ تاريخ النهاية قبل تاريخ البداية', 'error'); return; }
+            if (enabled && !headline) { showToast('❌ اكتب عنوان الشريط الأول', 'error'); return; }
+            if (enabled && !_adminOfferPicked.length) { showToast('❌ اختار منتج واحد على الأقل', 'error'); return; }
+            const cfg = { enabled, headline, startsAt, endsAt, productIds: _adminOfferPicked.slice(0, 12), updatedAt: Date.now() };
+            db.collection('questions').doc('--metadata--').set({ homeOffers: cfg }, { merge: true }).then(() => {
+                homeOffersCfg = cfg;
+                try { localStorage.removeItem('aq_offers_dismiss'); } catch (e) {}
+                renderHomeOffers();
+                showToast('✅ تم حفظ شريط العروض');
+                logAdminAction('تحديث عروض الرئيسية', (enabled ? 'مفعّل' : 'متوقف') + ' · ' + (headline || '—') + ' · ' + cfg.productIds.length + ' منتج');
+            }).catch(err => showToast('❌ فشل الحفظ: ' + err.message, 'error'));
+        }
+
+        const BONUS_TYPE_LABEL = { xp2: 'XP مضاعف', allopen: 'فتح كل الأسئلة' };
+
+        function renderAdminBonusDays() {
+            _adminBonusDays = Array.isArray(bonusDaysCfg) ? bonusDaysCfg.map(d => Object.assign({}, d)) : [];
+            paintAdminBonusDays();
+        }
+
+        function paintAdminBonusDays() {
+            const box = document.getElementById('admin-bonus-list');
+            if (!box) return;
+            if (!_adminBonusDays.length) {
+                box.innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-muted); font-size:12.5px;">مفيش أيام مضافة.</div>';
+                return;
+            }
+            box.innerHTML = _adminBonusDays.map((d, i) =>
+                '<div class="bonus-row">' +
+                    '<div class="bonus-row-main"><strong>' + esc(d.date || '') + '</strong><span>' + esc(BONUS_TYPE_LABEL[d.type] || d.type || '') + '</span></div>' +
+                    '<label class="bonus-switch" title="مفعّل / متوقف"><input type="checkbox"' + (d.enabled ? ' checked' : '') + ' onchange="toggleBonusDay(' + i + ', this.checked)"><span>' + (d.enabled ? 'مفعّل' : 'متوقف') + '</span></label>' +
+                    '<button class="bonus-del" onclick="removeBonusDay(' + i + ')" aria-label="حذف"><i class="fa-solid fa-trash"></i></button>' +
+                '</div>'
+            ).join('');
+        }
+
+        function addBonusDay() {
+            const dateEl = document.getElementById('admin-bonus-date');
+            const typeEl = document.getElementById('admin-bonus-type');
+            const date = dateEl ? dateEl.value : '';
+            const type = typeEl ? typeEl.value : 'xp2';
+            if (!date) { showToast('❌ اختار التاريخ الأول', 'error'); return; }
+            if (_adminBonusDays.some(d => d.date === date)) { showToast('❌ اليوم ده متسجل بالفعل', 'error'); return; }
+            _adminBonusDays.push({ id: 'bd' + Date.now(), date: date, type: type, enabled: false });
+            _adminBonusDays.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+            if (dateEl) dateEl.value = '';
+            paintAdminBonusDays();
+        }
+
+        function toggleBonusDay(i, on) { if (_adminBonusDays[i]) { _adminBonusDays[i].enabled = !!on; paintAdminBonusDays(); } }
+        function removeBonusDay(i) { _adminBonusDays.splice(i, 1); paintAdminBonusDays(); }
+
+        function saveBonusDays() {
+            const list = _adminBonusDays.map(d => ({ id: d.id, date: d.date, type: d.type, enabled: !!d.enabled }));
+            db.collection('questions').doc('--metadata--').set({ bonusDays: list }, { merge: true }).then(() => {
+                bonusDaysCfg = list;
+                showToast('✅ تم حفظ الأيام الخاصة');
+                logAdminAction('تحديث الأيام الخاصة', list.length ? list.map(d => d.date + ' ' + (BONUS_TYPE_LABEL[d.type] || d.type) + (d.enabled ? ' (مفعّل)' : '')).join(' · ') : 'مسح الكل');
+            }).catch(err => showToast('❌ فشل الحفظ: ' + err.message, 'error'));
+        }
+
         function saveQuestionSeconds() {
             const map = {};
             for (const k of Object.keys(fixedSubjects)) {
@@ -13119,6 +13709,7 @@ html, body {
             document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden-tab'));
             const target = document.getElementById(tabId);
             if (target) { target.classList.remove('hidden-tab'); _fadeInEl(target); }
+            if (tabId === 'tab-tools') { try { loadAdminOffers(); } catch (e) {} }
 
             // إزالة الكلاس النشط من كل أزرار التبويبات
             ['btn-tab-upload','btn-tab-students','btn-tab-stats','btn-tab-reports','btn-tab-tools','btn-tab-ai','btn-tab-logs','btn-tab-quizzes'].forEach(id => {
@@ -16309,6 +16900,9 @@ html, body {
             if (target) {
                 target.style.display = (viewId === 'view-loading' || viewId === 'view-register') ? "flex" : "block";
                 if (viewId === 'view-loading') _fadeInEl(target); else _pageIn(target);
+            }
+            if (viewId === 'view-result' || viewId === 'view-dashboard') {
+                try { _paintOfferStrips([]); } catch (e) {}
             }
             try { _accCalcSync(); } catch (e) {}
         }
