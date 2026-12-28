@@ -2353,6 +2353,7 @@ html, body {
                         <a class="offers-block-foot" href="https://amershop.vercel.app/#/products" target="_blank" rel="noopener noreferrer">
                             كل حاجة في المتجر <i class="fa-solid fa-chevron-left"></i>
                         </a>
+                        <div class="offers-block-trust">الدفع عند الاستلام · توصيل لكل المحافظات</div>
                     </div>
 
                     <!-- [كويز الكود] أسئلة الكود بقت كويز لوحدها برّه بنك الأسئلة -->
@@ -3047,9 +3048,14 @@ html, body {
             transition: transform .22s ease;
         }
         .offers-block:not(.collapsed) .offers-block-toggle { transform: rotate(180deg); }
+        .offers-block-trust {
+            font-size: 10px; font-weight: 600; line-height: 1.6;
+            text-align: center; margin-top: 6px; color: var(--text-muted);
+        }
         .offers-block.collapsed { padding-bottom: 10px; }
         .offers-block.collapsed .offers-marquee,
-        .offers-block.collapsed .offers-block-foot { display: none; }
+        .offers-block.collapsed .offers-block-foot,
+        .offers-block.collapsed .offers-block-trust { display: none; }
         .offers-block.collapsed .offers-block-head {
             margin-bottom: 0; padding-bottom: 0; border-bottom: none; align-items: center;
         }
@@ -3274,6 +3280,7 @@ html, body {
         }
         .of-ac .offers-block-foot:hover { background: rgba(201,162,39,.22); }
         .of-ac .offers-block-foot i { font-size: 9px; }
+        .of-ac .offers-block-trust { color: #8A7A5C; }
 
         body.dark-mode /* A — فخم: بانل كحلي بإطار ذهبي */ .offers-block.of-ac { position: relative; overflow: hidden;
             background:
@@ -3308,6 +3315,7 @@ html, body {
             color: #EBD79B; font-size: 11px; font-weight: 800; }
         body.dark-mode .of-ac .offers-block-foot:hover { background: rgba(228,200,124,.2); }
         body.dark-mode .of-ac .offers-block-foot i { font-size: 9px; }
+        body.dark-mode .of-ac .offers-block-trust { color: rgba(240,234,221,.58); }
         body.dark-mode .offers-block.of-ac { background:
                 radial-gradient(120% 90% at 88% -20%, rgba(228,200,124,.18) 0%, rgba(228,200,124,0) 60%),
                 linear-gradient(160deg, #1C2A46 0%, #26375C 55%, #172138 100%);
