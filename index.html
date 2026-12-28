@@ -3110,13 +3110,18 @@ html, body {
             border-bottom: 1px solid rgba(228,200,124,.2);
             padding-bottom: 9px; margin-bottom: 9px;
         }
-        .of-a .offers-block-title { color: #F7F3EA; font-size: 13.5px; font-weight: 800; letter-spacing: .2px; }
-        .of-a .offers-block-sub { color: #E4C87C; font-size: 10px; font-weight: 700; margin-top: 3px; }
-        .of-a .offers-block-sub.is-urgency {
-            display: inline-flex; align-items: center; gap: 5px; margin-top: 6px;
-            background: rgba(228,200,124,.14); border: 1px solid rgba(228,200,124,.45);
-            color: #EBD79B; border-radius: 99px; padding: 2px 9px; font-size: 9.5px; font-weight: 700;
+        .of-a .offers-block-title {
+            display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+            color: #F7F3EA; font-size: 12.5px; font-weight: 800; letter-spacing: .2px;
         }
+        .of-a #home-offers-headline { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .of-a .offers-block-sub { color: #E4C87C; font-size: 9px; font-weight: 700; margin-top: 0; flex: 0 0 auto; white-space: nowrap; }
+        .of-a .offers-block-sub.is-urgency {
+            display: inline-flex; align-items: center; gap: 4px; margin-top: 0;
+            background: rgba(228,200,124,.14); border: 1px solid rgba(228,200,124,.45);
+            color: #EBD79B; border-radius: 99px; padding: 2px 8px; font-size: 8.5px; font-weight: 700;
+        }
+        .of-a .offers-block-sub.is-urgency i { font-size: 8px; }
         .of-a .offers-block-close { border-color: rgba(228,200,124,.45); color: #E4C87C; }
         .of-a .offer-card {
             background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
@@ -3128,7 +3133,14 @@ html, body {
         .of-a .offer-card-price b { color: #EBD79B; font-size: 11.5px; }
         .of-a .offer-card-price s { color: rgba(240,234,221,.45); }
         .of-a .offer-badge { background: linear-gradient(135deg,#F0DCA0,#C9A227); color: #16223A; letter-spacing: .2px; }
-        .of-a .offers-block-foot { color: #E4C87C; border-bottom: 1px solid rgba(228,200,124,.35); padding-bottom: 1px; }
+        .of-a .offers-block-foot {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%; margin-top: 9px; padding: 7px 0; border-radius: 99px;
+            border: 1px solid rgba(228,200,124,.5); background: rgba(228,200,124,.12);
+            color: #EBD79B; font-size: 11px; font-weight: 800;
+        }
+        .of-a .offers-block-foot:hover { background: rgba(228,200,124,.2); }
+        .of-a .offers-block-foot i { font-size: 9px; }
         body.dark-mode .offers-block.of-a {
             background:
                 radial-gradient(120% 90% at 88% -20%, rgba(228,200,124,.18) 0%, rgba(228,200,124,0) 60%),
@@ -5056,7 +5068,10 @@ html, body {
             const st = new URLSearchParams(location.search).get('style') || 'a';
             if (st && 'abc'.indexOf(st) !== -1) {
                 const blk = document.getElementById('home-offers-block');
-                if (blk) blk.classList.add('of-' + st);
+                if (blk) {
+                    blk.classList.add('of-' + st);
+                    try { _renderOffersUrgency(homeOffersCfg); } catch (e) {}
+                }
                 if (st === 'b') {
                     const ft = blk && blk.querySelector('.offers-block-foot');
                     if (ft) ft.innerHTML = 'شوف كل العروض <i class="fa-solid fa-arrow-left"></i>';
@@ -12955,7 +12970,7 @@ html, body {
         const _AQ_PREVIEW_MODE = _AQ_PREVIEW_HOST && new URLSearchParams(location.search).get('preview') === '1';
         const PREVIEW_HOME_OFFERS = {
             enabled: true,
-            headline: 'عروض آخر السنة من متجر عامر',
+            headline: 'عروض آخر السنة',
             productIds: [
                 '895014c0-67f4-4e0f-b1de-a9fc72e8a723',
                 '2d923b56-af4b-4c7a-b9bf-7c1790f03966',
@@ -13208,7 +13223,16 @@ html, body {
             else if (h > 0) left = 'باقي ' + ar(h) + ' ساعة' + (m ? ' و' + ar(m) + ' دقيقة' : '');
             else            left = 'باقي ' + ar(m) + ' دقيقة';
             const dateTxt = end.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
-            el.innerHTML = '<i class="fa-solid fa-clock"></i> العرض لحد ' + esc(dateTxt) + ' — ' + esc(left);
+            const block = document.getElementById('home-offers-block');
+            const compact = block && block.classList.contains('of-a');
+            if (compact) {
+                const short = d > 0 ? (ar(d) + (d === 1 ? ' يوم' : ' أيام'))
+                            : h > 0 ? (ar(h) + ' ساعة')
+                            : (ar(m) + ' دقيقة');
+                el.innerHTML = '<i class="fa-solid fa-clock"></i> لحد ' + esc(dateTxt) + ' · باقي ' + esc(short);
+            } else {
+                el.innerHTML = '<i class="fa-solid fa-clock"></i> العرض لحد ' + esc(dateTxt) + ' — ' + esc(left);
+            }
             el.classList.add('is-urgency');
         }
 
