@@ -12836,7 +12836,7 @@ html, body {
         const SHOP_OFFER_FALLBACK_TINY  = 'عروض Amer Shop — عطور وساعات';
 
         // [PREVIEW-ONLY] معاينة على Vercel preview (فرع offers-preview) — مش بتشتغل على amerquiz.vercel.app
-        const _AQ_PREVIEW_HOST = /-git-[a-z0-9-]+\.vercel\.app$/i.test(location.hostname) || location.hostname === 'localhost';
+        const _AQ_PREVIEW_HOST = (/\.vercel\.app$/i.test(location.hostname) && location.hostname !== 'amerquiz.vercel.app') || location.hostname === 'localhost';
         const _AQ_PREVIEW_MODE = _AQ_PREVIEW_HOST && new URLSearchParams(location.search).get('preview') === '1';
         const PREVIEW_HOME_OFFERS = {
             enabled: true,
