@@ -2338,12 +2338,15 @@ html, body {
 
                     <!-- ── شريط عروض Amer Shop (عنوان + منتجات بأسعارها الحقيقية) ── -->
                     <div id="home-offers-block" class="offers-block" style="display:none;">
-                        <div class="offers-block-head">
+                        <div class="offers-block-head" onclick="toggleHomeOffers()" role="button" tabindex="0" aria-label="توسيع أو طي العروض">
                             <div class="offers-block-title">
                                 <span id="home-offers-headline">عروض من Amer Shop</span>
                                 <span class="offers-block-sub" id="home-offers-sub">أسعار المتجر زي ما هي</span>
                             </div>
-                            <button class="offers-block-close" onclick="dismissHomeOffers()" aria-label="إخفاء العروض" title="إخفاء">
+                            <button class="offers-block-toggle" id="home-offers-toggle" aria-label="توسيع أو طي العروض" aria-expanded="false" title="توسيع/طي">
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+                            <button class="offers-block-close" onclick="event.stopPropagation(); dismissHomeOffers();" aria-label="إخفاء العروض" title="إخفاء">
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
                         </div>
@@ -3037,6 +3040,35 @@ html, body {
             border: 1px solid var(--border); background: transparent; color: var(--text-muted);
             font-size: 11px; line-height: 1; cursor: pointer;
         }
+        /* الحالة المطوية: سطر واحد (عنوان + عداد) — الماركي وزر المتجر بيفتحوا بالضغط */
+        .offers-block-head { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .offers-block-toggle {
+            flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+            border: 1px solid var(--border); background: transparent; color: var(--text-muted);
+            font-size: 10px; line-height: 1; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: transform .22s ease;
+        }
+        .offers-block:not(.collapsed) .offers-block-toggle { transform: rotate(180deg); }
+        .offers-block.collapsed { padding-bottom: 10px; }
+        .offers-block.collapsed .offers-marquee,
+        .offers-block.collapsed .offers-block-foot { display: none; }
+        .offers-block.collapsed .offers-block-head {
+            margin-bottom: 0; padding-bottom: 0; border-bottom: none; align-items: center;
+        }
+        .offers-block.collapsed .offers-block-title {
+            display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0;
+        }
+        .offers-block.collapsed #home-offers-headline {
+            flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .offers-block.collapsed .offers-block-sub { margin-top: 0; flex: 0 0 auto; white-space: nowrap; }
+        /* الوضع الليلي (A) عنده هيدر بحد سفلي وزر متجر بعرض كامل — بنخفيهم في الطي */
+        body.dark-mode .offers-block.of-ac.collapsed { padding-bottom: 10px; }
+        body.dark-mode .offers-block.of-ac.collapsed .offers-block-head {
+            border-bottom: none; padding-bottom: 0; margin-bottom: 0;
+        }
+        body.dark-mode .offers-block.of-ac.collapsed .offers-block-foot { display: none; }
         .offers-marquee {
             position: relative; overflow: hidden; padding: 0;
             direction: ltr; /* الشريط يبدأ من أول منتج ويلف على الكل (الكروت نفسها rtl) */
@@ -3220,6 +3252,7 @@ html, body {
         .of-ac .offers-block-sub { color: #8A7A5C; font-size: 9.5px; font-weight: 600; margin-top: 3px; }
         .of-ac .offers-block-sub.is-urgency { color: #9A7B2E; font-weight: 700; }
         .of-ac .offers-block-close { border-color: rgba(42,33,24,.18); color: #8A7A5C; }
+        .of-ac .offers-block-toggle { border-color: rgba(42,33,24,.18); color: #8A7A5C; }
         .of-ac .offer-card { border: none; background: transparent; border-radius: 0; flex: 0 0 95px; position: relative; }
         .of-ac .offer-card::after { content: ''; position: absolute; top: 4px; bottom: 4px; inset-inline-end: -7px;
             width: 1px; background: rgba(201,162,39,.35); }
@@ -3249,6 +3282,7 @@ html, body {
             color: #EBD79B; border-radius: 99px; padding: 2px 8px; font-size: 8.5px; font-weight: 700; }
         body.dark-mode .of-ac .offers-block-sub.is-urgency i { font-size: 8px; }
         body.dark-mode .of-ac .offers-block-close { border-color: rgba(228,200,124,.45); color: #E4C87C; }
+        body.dark-mode .of-ac .offers-block-toggle { border-color: rgba(228,200,124,.45); color: #E4C87C; }
         body.dark-mode .of-ac .offer-card { background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
             border: 1px solid rgba(228,200,124,.28);
             border-radius: 11px; box-shadow: 0 12px 22px -12px rgba(0,0,0,.85); }
@@ -3845,7 +3879,7 @@ html, body {
 
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                                 <label style="font-size:13px; font-weight:700;">المنتجات المختارة (<span id="admin-offers-count">0</span>)</label>
-                                <span style="font-size:11px; color:var(--text-muted);">اضغط على المنتج لتحديده</span>
+                                <span style="font-size:11px; color:var(--text-muted);">اضغط على المنتج لتحديده — لحد 20</span>
                             </div>
                             <input id="admin-offers-search" type="text" placeholder="ابحث باسم المنتج أو بالـ ID" oninput="renderAdminOffersPicker()" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); margin-bottom:8px;">
                             <div id="admin-offers-picker" style="border:1px solid var(--border); border-radius:10px; max-height:280px; overflow:auto; background:var(--card-bg); margin-bottom:10px;"></div>
@@ -13076,6 +13110,7 @@ html, body {
         let _shopCampaignsCache = null;    // حملات المتجر الحيّة (لحساب نفس خصم المتجر)
         let _shopCampaignsAt = 0;
         let _offersTickTimer = null;
+        const OFFERS_MAX = 20;              // أقصى عدد منتجات في شريط العروض
 
         function fmtShopPrice(v) {
             const n = Number(v);
@@ -13122,6 +13157,37 @@ html, body {
             el.setAttribute('href', SHOP_OFFERS_URL);
         }
 
+        // ── طي/توسيع بلوك العروض — الافتراضي مطوي (سطر واحد) ويفتح بالضغط ──
+        const _OFFERS_COLLAPSE_KEY = 'aq_offers_collapsed';
+        function _offersCollapsedPref() {
+            try { const v = localStorage.getItem(_OFFERS_COLLAPSE_KEY); return v === null ? true : v === '1'; } catch (e) { return true; }
+        }
+        function _applyOffersCollapsed(collapsed) {
+            const block = document.getElementById('home-offers-block');
+            if (!block) return;
+            block.classList.toggle('collapsed', !!collapsed);
+            const tg = document.getElementById('home-offers-toggle');
+            if (tg) tg.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            try { _renderOffersUrgency(homeOffersCfg || {}); } catch (e) {}
+        }
+        function toggleHomeOffers() {
+            const block = document.getElementById('home-offers-block');
+            if (!block) return;
+            const next = !block.classList.contains('collapsed');
+            _applyOffersCollapsed(next);
+            try { localStorage.setItem(_OFFERS_COLLAPSE_KEY, next ? '1' : '0'); } catch (e) {}
+            if (!next) {
+                // لازم نقيس الماركي والأسماء بعد ما يبقى ظاهر — وإلا السرعة والعرض يطلعوا غلط
+                const remeasure = () => {
+                    const track = document.getElementById('home-offers-cards');
+                    if (!track || !track.children.length) return;
+                    try { _fitOfferNames(); } catch (e) {}
+                    try { _startOffersMarquee(track); } catch (e) {}
+                };
+                requestAnimationFrame(() => requestAnimationFrame(remeasure));
+            }
+        }
+
         // ── بلوك العروض في الرئيسية ──
         function renderHomeOffers() {
             const block = document.getElementById('home-offers-block');
@@ -13133,6 +13199,9 @@ html, body {
             try { dismissed = localStorage.getItem('aq_offers_dismiss') || ''; } catch (e) {}
             if (dismissed === _offersSignature(cfg)) { block.style.display = 'none'; return; }
             block.style.display = 'block';
+            // الهجين (C نهاري / A ليلي) هو الافتراضي في الموقع نفسه — المعاينة بتغيّر الكلاس بنفسها
+            if (!_AQ_PREVIEW_MODE && !/\bof-(a|b|c|ac)\b/.test(block.className)) block.classList.add('of-ac');
+            _applyOffersCollapsed(_offersCollapsedPref());
             const head = document.getElementById('home-offers-headline');
             if (head) head.textContent = cfg.headline || 'عروض من Amer Shop';
             _renderOffersUrgency(cfg);
@@ -13223,7 +13292,7 @@ html, body {
             const track = document.getElementById('home-offers-cards');
             const block = document.getElementById('home-offers-block');
             if (!track || !block) return;
-            const ids = (cfg.productIds || []).slice(0, 12);
+            const ids = (cfg.productIds || []).slice(0, OFFERS_MAX);
             const missing = ids.filter(id => !_offersProductsCache[id]);
             if (missing.length) {
                 track.innerHTML = '<div style="padding:10px 4px; font-size:12px; color:var(--text-muted);">جاري تحميل العروض…</div>';
@@ -13251,8 +13320,10 @@ html, body {
             const box = document.getElementById('home-offers-marquee');
             if (!box || !track) return;
             // الشريط عريض أكتر من الشاشة، وmax-width العام بيقصّه — بنفكّه وندّي عرضه الحقيقي
+            track.style.removeProperty('width');
             track.style.setProperty('max-width', 'none', 'important');
             const full = track.scrollWidth;
+            if (!full) return;   // مطوي؟ بنقيسه لما يتفتح
             track.style.setProperty('width', full + 'px', 'important');
             const half = full / 2;
             const dur = Math.max(16, Math.round(half / 34));   // ~34 بكسل/ثانية: بطيء ومريح
@@ -13285,7 +13356,8 @@ html, body {
             else            left = 'باقي ' + ar(m) + ' دقيقة';
             const dateTxt = end.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
             const block = document.getElementById('home-offers-block');
-            const compact = block && (block.classList.contains('of-a') ||
+            const compact = block && (block.classList.contains('collapsed') ||
+                block.classList.contains('of-a') ||
                 (block.classList.contains('of-ac') && document.body.classList.contains('dark-mode')));
             if (compact) {
                 const short = d > 0 ? (ar(d) + (d === 1 ? ' يوم' : ' أيام'))
@@ -13376,13 +13448,20 @@ html, body {
                 }).join('');
             }
             const cnt = document.getElementById('admin-offers-count');
-            if (cnt) cnt.textContent = _adminOfferPicked.length;
+            if (cnt) cnt.textContent = _adminOfferPicked.length + ' من ' + OFFERS_MAX;
             _adminOfferPickedNames();
         }
 
         function toggleOfferProduct(id, on) {
             const i = _adminOfferPicked.indexOf(id);
-            if (on && i === -1) _adminOfferPicked.push(id);
+            if (on && i === -1) {
+                if (_adminOfferPicked.length >= OFFERS_MAX) {
+                    showToast('⚠️ أقصى عدد ' + OFFERS_MAX + ' منتج — شيل منتج الأول', 'error');
+                    renderAdminOffersPicker();
+                    return;
+                }
+                _adminOfferPicked.push(id);
+            }
             if (!on && i !== -1) _adminOfferPicked.splice(i, 1);
             renderAdminOffersPicker();
         }
@@ -13395,7 +13474,8 @@ html, body {
             if (startsAt && endsAt && endsAt < startsAt) { showToast('❌ تاريخ النهاية قبل تاريخ البداية', 'error'); return; }
             if (enabled && !headline) { showToast('❌ اكتب عنوان الشريط الأول', 'error'); return; }
             if (enabled && !_adminOfferPicked.length) { showToast('❌ اختار منتج واحد على الأقل', 'error'); return; }
-            const cfg = { enabled, headline, startsAt, endsAt, productIds: _adminOfferPicked.slice(0, 12), updatedAt: Date.now() };
+            if (_adminOfferPicked.length > OFFERS_MAX) { showToast('❌ أقصى عدد ' + OFFERS_MAX + ' منتج', 'error'); return; }
+            const cfg = { enabled, headline, startsAt, endsAt, productIds: _adminOfferPicked.slice(), updatedAt: Date.now() };
             db.collection('questions').doc('--metadata--').set({ homeOffers: cfg }, { merge: true }).then(() => {
                 homeOffersCfg = cfg;
                 try { localStorage.removeItem('aq_offers_dismiss'); } catch (e) {}
