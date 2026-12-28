@@ -2346,9 +2346,6 @@ html, body {
                             <button class="offers-block-toggle" id="home-offers-toggle" aria-label="توسيع أو طي العروض" aria-expanded="false" title="توسيع/طي">
                                 <i class="fa-solid fa-chevron-down"></i>
                             </button>
-                            <button class="offers-block-close" onclick="event.stopPropagation(); dismissHomeOffers();" aria-label="إخفاء العروض" title="إخفاء">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
                         </div>
                         <div class="offers-marquee" id="home-offers-marquee">
                             <div class="offers-track" id="home-offers-cards"></div>
@@ -13160,7 +13157,7 @@ html, body {
         // ── طي/توسيع بلوك العروض — الافتراضي مطوي (سطر واحد) ويفتح بالضغط ──
         const _OFFERS_COLLAPSE_KEY = 'aq_offers_collapsed';
         function _offersCollapsedPref() {
-            try { const v = localStorage.getItem(_OFFERS_COLLAPSE_KEY); return v === null ? true : v === '1'; } catch (e) { return true; }
+            try { const v = localStorage.getItem(_OFFERS_COLLAPSE_KEY); return v === null ? false : v === '1'; } catch (e) { return false; }
         }
         function _applyOffersCollapsed(collapsed) {
             const block = document.getElementById('home-offers-block');
@@ -13195,9 +13192,6 @@ html, body {
             const cfg = homeOffersCfg;
             const active = !!(cfg && cfg.enabled && _offersWindowOk(cfg) && (cfg.productIds || []).length);
             if (!active) { block.style.display = 'none'; return; }
-            let dismissed = '';
-            try { dismissed = localStorage.getItem('aq_offers_dismiss') || ''; } catch (e) {}
-            if (dismissed === _offersSignature(cfg)) { block.style.display = 'none'; return; }
             block.style.display = 'block';
             // الهجين (C نهاري / A ليلي) هو الافتراضي في الموقع نفسه — المعاينة بتغيّر الكلاس بنفسها
             if (!_AQ_PREVIEW_MODE && !/\bof-(a|b|c|ac)\b/.test(block.className)) block.classList.add('of-ac');
@@ -13207,12 +13201,6 @@ html, body {
             _renderOffersUrgency(cfg);
             _paintResultOfferStrip(cfg.headline || '');
             loadOfferCards(cfg);
-        }
-
-        function dismissHomeOffers() {
-            const block = document.getElementById('home-offers-block');
-            if (block) block.style.display = 'none';
-            try { localStorage.setItem('aq_offers_dismiss', _offersSignature(homeOffersCfg || {})); } catch (e) {}
         }
 
         // ── نفس منطق المتجر بالحرف: الخصم المعروض هو اللي المتجر بيعرضه، مفيش أي حساب من عندنا ──
@@ -13478,7 +13466,6 @@ html, body {
             const cfg = { enabled, headline, startsAt, endsAt, productIds: _adminOfferPicked.slice(), updatedAt: Date.now() };
             db.collection('questions').doc('--metadata--').set({ homeOffers: cfg }, { merge: true }).then(() => {
                 homeOffersCfg = cfg;
-                try { localStorage.removeItem('aq_offers_dismiss'); } catch (e) {}
                 renderHomeOffers();
                 showToast('✅ تم حفظ شريط العروض');
                 logAdminAction('تحديث عروض الرئيسية', (enabled ? 'مفعّل' : 'متوقف') + ' · ' + (headline || '—') + ' · ' + cfg.productIds.length + ' منتج');
