@@ -3040,8 +3040,8 @@ html, body {
         .offers-marquee {
             position: relative; overflow: hidden; padding: 0;
             direction: ltr; /* الشريط يبدأ من أول منتج ويلف على الكل (الكروت نفسها rtl) */
-            -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
-            mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+            -webkit-mask-image: linear-gradient(to left, transparent 0, #000 34px, #000 calc(100% - 34px), transparent 100%);
+            mask-image: linear-gradient(to left, transparent 0, #000 34px, #000 calc(100% - 34px), transparent 100%);
         }
         .offers-track {
             display: flex; direction: ltr; width: max-content;
@@ -3220,7 +3220,7 @@ html, body {
         .of-ac .offers-block-sub { color: #8A7A5C; font-size: 9.5px; font-weight: 600; margin-top: 3px; }
         .of-ac .offers-block-sub.is-urgency { color: #9A7B2E; font-weight: 700; }
         .of-ac .offers-block-close { border-color: rgba(42,33,24,.18); color: #8A7A5C; }
-        .of-ac .offer-card { border: none; background: transparent; border-radius: 0; flex: 0 0 100px; position: relative; }
+        .of-ac .offer-card { border: none; background: transparent; border-radius: 0; flex: 0 0 95px; position: relative; }
         .of-ac .offer-card::after { content: ''; position: absolute; top: 4px; bottom: 4px; inset-inline-end: -7px;
             width: 1px; background: rgba(201,162,39,.35); }
         .of-ac .offer-card img, .of-ac .offer-card-noimg { height: 84px; border-radius: 8px; }
@@ -5126,6 +5126,7 @@ html, body {
                 if (blk) {
                     blk.classList.add('of-' + st);
                     try { _renderOffersUrgency(homeOffersCfg); } catch (e) {}
+                    try { _fitOfferNames(); } catch (e) {}
                 }
                 if (st === 'b') {
                     const ft = blk && blk.querySelector('.offers-block-foot');
@@ -17910,6 +17911,7 @@ html, body {
             try { localStorage.setItem('amer_quiz_theme', dark ? 'dark' : 'light'); } catch (e) {}
             _syncThemeIcon();
             try { if (typeof _renderOffersUrgency === 'function' && typeof homeOffersCfg !== 'undefined' && homeOffersCfg) _renderOffersUrgency(homeOffersCfg); } catch (e) {}
+            try { if (typeof _fitOfferNames === 'function') _fitOfferNames(); } catch (e) {}
             var b = document.getElementById('theme-toggle-btn');
             if (b) { b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); }
         }
