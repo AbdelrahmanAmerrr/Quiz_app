@@ -3213,6 +3213,61 @@ html, body {
         body.dark-mode .of-c .offer-card-name { color: #CFC6B4; }
         body.dark-mode .of-c .offers-block-close { border-color: rgba(237,231,218,.25); color: #A79A80; }
 
+        /* ── الهجين: C في النهاري و A في الوضع الليلي ── */
+        /* C — نضيف وأنيق: كريمي بدون صناديق */ .offers-block.of-ac { background: #FAF6EE; border: none; border-radius: 14px; padding: 14px 12px 11px;
+            box-shadow: inset 0 0 0 1px rgba(201,162,39,.2); }
+        .of-ac .offers-block-title { color: #2A2118; font-size: 12px; font-weight: 700; letter-spacing: .2px; }
+        .of-ac .offers-block-sub { color: #8A7A5C; font-size: 9.5px; font-weight: 600; margin-top: 3px; }
+        .of-ac .offers-block-sub.is-urgency { color: #9A7B2E; font-weight: 700; }
+        .of-ac .offers-block-close { border-color: rgba(42,33,24,.18); color: #8A7A5C; }
+        .of-ac .offer-card { border: none; background: transparent; border-radius: 0; flex: 0 0 100px; position: relative; }
+        .of-ac .offer-card::after { content: ''; position: absolute; top: 4px; bottom: 4px; inset-inline-end: -7px;
+            width: 1px; background: rgba(201,162,39,.35); }
+        .of-ac .offer-card img, .of-ac .offer-card-noimg { height: 84px; border-radius: 8px; }
+        .of-ac .offer-card-name { color: #4A3F2E; font-size: 9px; font-weight: 600; }
+        .of-ac .offer-card-price b { color: #8A6A1F; font-size: 10.5px; }
+        .of-ac .offer-card-price s { color: #A99B85; font-size: 9px; }
+        .of-ac .offer-badge { background: rgba(255,255,255,.9); color: #B33A1B; box-shadow: none;
+            font-size: 8.5px; padding: 0 5px; top: 5px; right: 5px; }
+        .of-ac .offers-block-foot { color: #8A6A1F; font-size: 9.5px; border-bottom: 1px solid rgba(201,162,39,.4); padding-bottom: 1px; }
+
+        body.dark-mode /* A — فخم: بانل كحلي بإطار ذهبي */ .offers-block.of-ac { position: relative; overflow: hidden;
+            background:
+                radial-gradient(120% 90% at 88% -20%, rgba(228,200,124,.16) 0%, rgba(228,200,124,0) 60%),
+                linear-gradient(160deg, #16223A 0%, #22314F 55%, #141C2E 100%);
+            border: 1px solid rgba(228,200,124,.6);
+            box-shadow: inset 0 0 0 1px rgba(228,200,124,.14), 0 14px 30px -16px rgba(22,34,58,.7);
+            border-radius: 16px; padding: 12px 12px 9px; }
+        body.dark-mode .of-ac .offers-block-head { border-bottom: 1px solid rgba(228,200,124,.2);
+            padding-bottom: 9px; margin-bottom: 9px; }
+        body.dark-mode .of-ac .offers-block-title { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+            color: #F7F3EA; font-size: 12.5px; font-weight: 800; letter-spacing: .2px; }
+        body.dark-mode .of-ac #home-offers-headline { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        body.dark-mode .of-ac .offers-block-sub { color: #E4C87C; font-size: 9px; font-weight: 700; margin-top: 0; flex: 0 0 auto; white-space: nowrap; }
+        body.dark-mode .of-ac .offers-block-sub.is-urgency { display: inline-flex; align-items: center; gap: 4px; margin-top: 0;
+            background: rgba(228,200,124,.14); border: 1px solid rgba(228,200,124,.45);
+            color: #EBD79B; border-radius: 99px; padding: 2px 8px; font-size: 8.5px; font-weight: 700; }
+        body.dark-mode .of-ac .offers-block-sub.is-urgency i { font-size: 8px; }
+        body.dark-mode .of-ac .offers-block-close { border-color: rgba(228,200,124,.45); color: #E4C87C; }
+        body.dark-mode .of-ac .offer-card { background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
+            border: 1px solid rgba(228,200,124,.28);
+            border-radius: 11px; box-shadow: 0 12px 22px -12px rgba(0,0,0,.85); }
+        body.dark-mode .of-ac .offer-card:hover { border-color: rgba(228,200,124,.6); }
+        body.dark-mode .of-ac .offer-card-name { color: #F0EADD; }
+        body.dark-mode .of-ac .offer-card-price b { color: #EBD79B; font-size: 11.5px; }
+        body.dark-mode .of-ac .offer-card-price s { color: rgba(240,234,221,.45); }
+        body.dark-mode .of-ac .offer-badge { background: linear-gradient(135deg,#F0DCA0,#C9A227); color: #16223A; letter-spacing: .2px; }
+        body.dark-mode .of-ac .offers-block-foot { display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%; margin-top: 9px; padding: 7px 0; border-radius: 99px;
+            border: 1px solid rgba(228,200,124,.5); background: rgba(228,200,124,.12);
+            color: #EBD79B; font-size: 11px; font-weight: 800; }
+        body.dark-mode .of-ac .offers-block-foot:hover { background: rgba(228,200,124,.2); }
+        body.dark-mode .of-ac .offers-block-foot i { font-size: 9px; }
+        body.dark-mode .offers-block.of-ac { background:
+                radial-gradient(120% 90% at 88% -20%, rgba(228,200,124,.18) 0%, rgba(228,200,124,0) 60%),
+                linear-gradient(160deg, #1C2A46 0%, #26375C 55%, #172138 100%);
+            border-color: rgba(228,200,124,.55); }
+
         /* ── أدمن: اختيار منتجات العروض ── */
         .offers-pick {
             display: flex; align-items: center; gap: 9px; padding: 7px 10px;
@@ -5065,8 +5120,8 @@ html, body {
             setT('dash-student-name', 'أحمد محمود'); setT('stat-xp', '340'); setT('stat-level', '5'); setT('stat-rank', '12');
             setT('progress-xp-text', '40 من 100 نقطة');
             try { renderHomeOffers(); } catch (e) {}
-            const st = new URLSearchParams(location.search).get('style') || 'a';
-            if (st && 'abc'.indexOf(st) !== -1) {
+            const st = new URLSearchParams(location.search).get('style') || 'ac';
+            if (['a','b','c','ac'].indexOf(st) !== -1) {
                 const blk = document.getElementById('home-offers-block');
                 if (blk) {
                     blk.classList.add('of-' + st);
@@ -13224,7 +13279,8 @@ html, body {
             else            left = 'باقي ' + ar(m) + ' دقيقة';
             const dateTxt = end.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
             const block = document.getElementById('home-offers-block');
-            const compact = block && block.classList.contains('of-a');
+            const compact = block && (block.classList.contains('of-a') ||
+                (block.classList.contains('of-ac') && document.body.classList.contains('dark-mode')));
             if (compact) {
                 const short = d > 0 ? (ar(d) + (d === 1 ? ' يوم' : ' أيام'))
                             : h > 0 ? (ar(h) + ' ساعة')
@@ -17848,6 +17904,7 @@ html, body {
             var dark = document.body.classList.toggle('dark-mode');
             try { localStorage.setItem('amer_quiz_theme', dark ? 'dark' : 'light'); } catch (e) {}
             _syncThemeIcon();
+            try { if (typeof _renderOffersUrgency === 'function' && typeof homeOffersCfg !== 'undefined' && homeOffersCfg) _renderOffersUrgency(homeOffersCfg); } catch (e) {}
             var b = document.getElementById('theme-toggle-btn');
             if (b) { b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); }
         }
