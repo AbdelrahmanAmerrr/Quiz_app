@@ -3025,27 +3025,27 @@ html, body {
 
         /* ── بلوك العروض في الرئيسية ── */
         .offers-block {
-            margin: 18px 0 4px 0; padding: 13px 13px 11px;
+            margin: 12px 0 2px 0; padding: 10px 10px 8px;
             background: var(--card-bg); border: 1px solid var(--border);
-            border-radius: 14px;
+            border-radius: 12px;
         }
-        .offers-block-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 11px; }
-        .offers-block-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 800; line-height: 1.55; color: var(--text-main); text-align: right; }
-        .offers-block-sub { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-top: 1px; }
+        .offers-block-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+        .offers-block-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; line-height: 1.45; color: var(--text-main); text-align: right; }
+        .offers-block-sub { display: block; font-size: 10.5px; font-weight: 600; color: var(--text-muted); margin-top: 0; }
         .offers-block-close {
-            flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+            flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
             border: 1px solid var(--border); background: transparent; color: var(--text-muted);
-            font-size: 12px; line-height: 1; cursor: pointer;
+            font-size: 11px; line-height: 1; cursor: pointer;
         }
         .offers-marquee {
-            position: relative; overflow: hidden; padding: 2px 0 4px;
+            position: relative; overflow: hidden; padding: 0;
             direction: ltr; /* الشريط يبدأ من أول منتج ويلف على الكل (الكروت نفسها rtl) */
             -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
             mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
         }
         .offers-track {
             display: flex; direction: ltr; width: max-content;
-            gap: 10px; animation-name: offersMarquee; animation-timing-function: linear;
+            gap: 8px; animation-name: offersMarquee; animation-timing-function: linear;
             animation-iteration-count: infinite; will-change: transform;
         }
         .offers-marquee:hover .offers-track,
@@ -3059,37 +3059,37 @@ html, body {
             .offers-marquee { overflow-x: auto; }
         }
         .offer-card {
-            flex: 0 0 112px; direction: rtl;
-            border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+            flex: 0 0 92px; direction: rtl;
+            border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
             background: var(--bg-gradient); text-decoration: none; color: inherit;
             transition: transform .18s ease, border-color .18s ease;
         }
         .offer-card:hover { transform: translateY(-2px); border-color: var(--primary); }
         .offer-card-thumb { position: relative; }
         .offer-card img, .offer-card-noimg {
-            width: 100%; height: 92px; display: block; object-fit: cover; background: var(--border);
+            width: 100%; height: 62px; display: block; object-fit: cover; background: var(--border);
         }
         .offer-card-noimg { display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
         .offer-badge {
-            position: absolute; top: 6px; right: 6px;
+            position: absolute; top: 4px; right: 4px;
             background: var(--danger); color: #fff;
-            font-size: 10px; font-weight: 800; line-height: 1.6;
-            padding: 1px 7px; border-radius: 99px;
+            font-size: 9px; font-weight: 800; line-height: 1.5;
+            padding: 0 5px; border-radius: 99px;
             box-shadow: 0 2px 6px rgba(0,0,0,0.18);
         }
-        .offer-card-body { padding: 7px 8px 9px; }
+        .offer-card-body { padding: 5px 6px 6px; }
         .offer-card-name {
-            font-size: 11.5px; font-weight: 700; line-height: 1.45; color: var(--text-main);
-            height: 33px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            font-size: 10px; font-weight: 700; line-height: 1.35; color: var(--text-main);
+            height: 27px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
         }
-        .offer-card-price { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
-        .offer-card-price b { color: var(--primary); font-size: 12.5px; font-weight: 800; }
-        .offer-card-price s { color: var(--text-muted); font-size: 10.5px; font-weight: 600; }
+        .offer-card-price { display: flex; align-items: baseline; gap: 5px; margin-top: 3px; }
+        .offer-card-price b { color: var(--primary); font-size: 11px; font-weight: 800; }
+        .offer-card-price s { color: var(--text-muted); font-size: 9.5px; font-weight: 600; }
         .offers-block-sub.is-urgency { color: var(--primary); font-weight: 800; }
         .offers-block-sub i { font-size: 10px; }
         .offers-block-foot {
-            display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; text-align: right;
-            font-size: 11.5px; font-weight: 700; color: var(--primary); text-decoration: none;
+            display: inline-flex; align-items: center; gap: 4px; margin-top: 7px; text-align: right;
+            font-size: 10.5px; font-weight: 700; color: var(--primary); text-decoration: none;
         }
         .offers-block-foot i { font-size: 9px; }
         .offers-block, .offers-block * { text-align: right; }
@@ -12840,13 +12840,13 @@ html, body {
         const _AQ_PREVIEW_MODE = _AQ_PREVIEW_HOST && new URLSearchParams(location.search).get('preview') === '1';
         const PREVIEW_HOME_OFFERS = {
             enabled: true,
-            headline: 'عروض آخر السنة — عطور وساعات من متجر عامر',
+            headline: 'عروض آخر السنة من متجر عامر',
             productIds: [
                 '895014c0-67f4-4e0f-b1de-a9fc72e8a723',
                 '2d923b56-af4b-4c7a-b9bf-7c1790f03966',
                 'a05c367a-5d8a-46bd-a701-78fc353f498c',
-                '8201b3a1-aef2-4eec-8fa8-4b2501667e28',
-                '1cc825ff-dbc6-48fb-ae45-8ada3fc493d8'
+                '45d3c24d-465c-4bb6-99e6-3534ee77ee88',
+                '54c9b490-6696-46c4-89fb-da8a25596a6d'
             ],
             startsAt: '',
             endsAt: '2027-01-02'
@@ -12855,6 +12855,33 @@ html, body {
         let homeOffersCfg = null;          // { enabled, headline, productIds, startsAt, endsAt } من --metadata--
         let bonusDaysCfg  = [];            // [{ id, date, type, enabled }] — تحضير بس، مفيش تأثير على الطلاب
         const _offersProductsCache = {};   // id → منتج المتجر زي ما هو
+        // ── [VISIBILITY] نفس منطق واجهة المتجر بالظبط: أقسام مخفية + غير متوفر + بدون سعر + مؤرشف
+        let _shopHiddenCats = null;        // أقسام مخفية من واجهة المتجر (بتتقري من كود المتجر نفسه)
+        let _shopHiddenAt = 0;
+        const SHOP_HIDDEN_FALLBACK = ['toys', 'men'];
+        async function _shopLoadHiddenCats() {
+            if (_shopHiddenCats && (Date.now() - _shopHiddenAt) < 600000) return _shopHiddenCats;
+            try {
+                const r = await fetch(SHOP_SITE_URL + '/', { cache: 'no-store' });
+                const html = r.ok ? await r.text() : '';
+                const m = html.match(/HIDDEN_CATS\s*=\s*\[([^\]]*)\]/);
+                const found = m ? (m[1].match(/['"]([^'"]+)['"]/g) || []).map(x => x.replace(/['"]/g, '')) : [];
+                if (found.length) _shopHiddenCats = found;
+            } catch (e) { /* لو المتجر مش متاح بنستخدم القايمة الاحتياطية */ }
+            if (!_shopHiddenCats) _shopHiddenCats = SHOP_HIDDEN_FALLBACK.slice();
+            _shopHiddenAt = Date.now();
+            return _shopHiddenCats;
+        }
+        // منتج بيظهر فعلاً في واجهة المتجر؟
+        function _shopFrontVisible(p, hidden) {
+            if (!p || p.archived === true) return false;
+            if (p.status === 'out') return false;
+            if (!(Number(p.price) > 0)) return false;
+            const cats = hidden || _shopHiddenCats || SHOP_HIDDEN_FALLBACK;
+            const keys = [p.category].concat(Array.isArray(p.extra_categories) ? p.extra_categories : []);
+            return !keys.some(k => k && cats.indexOf(k) !== -1);
+        }
+
         let _shopCampaignsCache = null;    // حملات المتجر الحيّة (لحساب نفس خصم المتجر)
         let _shopCampaignsAt = 0;
         let _offersTickTimer = null;
@@ -12996,15 +13023,16 @@ html, body {
             if (missing.length) {
                 track.innerHTML = '<div style="padding:10px 4px; font-size:12px; color:var(--text-muted);">جاري تحميل العروض…</div>';
                 try {
-                    const url = SHOP_PRODUCTS_API + '?select=id,name,price,old_price,offer_ends_at,images,category,extra_categories,archived&id=in.(' + missing.map(encodeURIComponent).join(',') + ')';
+                    const url = SHOP_PRODUCTS_API + '?select=id,name,price,old_price,offer_ends_at,images,category,extra_categories,archived,status&id=in.(' + missing.map(encodeURIComponent).join(',') + ')';
                     const r = await fetch(url, { headers: SHOP_SUPA_HEADERS });
                     const rows = r.ok ? await r.json() : [];
                     (Array.isArray(rows) ? rows : []).forEach(p => { if (p && p.id) _offersProductsCache[p.id] = p; });
                 } catch (e) { /* المتجر مش متاح؟ منخليش الشريط يعطّل الصفحة */ }
             }
             const camps = await _shopLoadCampaigns();
+            const hidden = await _shopLoadHiddenCats();
             const items = ids.map(id => _offersProductsCache[id])
-                             .filter(p => p && p.archived !== true)
+                             .filter(p => _shopFrontVisible(p, hidden))
                              .map(p => _shopPriced(p, camps));
             if (!items.length) { block.style.display = 'none'; return; }
             const one = items.map(offerCardHtml).join('');
@@ -13092,8 +13120,10 @@ html, body {
                 const box = document.getElementById('admin-offers-picker');
                 if (box) box.innerHTML = '<div style="padding:16px; text-align:center; color:var(--text-muted); font-size:12.5px;">جاري تحميل منتجات المتجر…</div>';
                 try {
-                    const r = await fetch(SHOP_PRODUCTS_API + '?select=id,name,price,images,archived&archived=eq.false&order=created_at.desc&limit=300', { headers: SHOP_SUPA_HEADERS });
-                    _adminShopProducts = r.ok ? await r.json() : [];
+                    const r = await fetch(SHOP_PRODUCTS_API + '?select=id,name,price,images,archived,status,category,extra_categories&archived=eq.false&order=created_at.desc&limit=300', { headers: SHOP_SUPA_HEADERS });
+                    const rows = r.ok ? await r.json() : [];
+                    const hidden = await _shopLoadHiddenCats();
+                    _adminShopProducts = (Array.isArray(rows) ? rows : []).filter(p => _shopFrontVisible(p, hidden));
                 } catch (e) { _adminShopProducts = []; }
             }
             renderAdminOffersPicker();
