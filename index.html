@@ -3079,8 +3079,8 @@ html, body {
         }
         .offer-card-body { padding: 5px 6px 6px; }
         .offer-card-name {
-            font-size: 10px; font-weight: 700; line-height: 1.35; color: var(--text-main);
-            height: 27px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            font-size: 9.5px; font-weight: 700; line-height: 1.3; color: var(--text-main);
+            height: 25px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
         }
         .offer-card-price { display: flex; align-items: baseline; gap: 5px; margin-top: 3px; }
         .offer-card-price b { color: var(--primary); font-size: 11px; font-weight: 800; }
@@ -3094,6 +3094,97 @@ html, body {
         .offers-block-foot i { font-size: 9px; }
         .offers-block, .offers-block * { text-align: right; }
         .offers-block-head { text-align: right; }
+
+        /* ═══════ اتجاهات تصميم للشريط (معاينة A / B / C) ═══════ */
+        /* A — فخم: بانل كحلي بإطار ذهبي */
+        .offers-block.of-a {
+            background: linear-gradient(160deg, #16223A 0%, #22314F 55%, #141C2E 100%);
+            border: 1px solid rgba(228,200,124,.55);
+            box-shadow: inset 0 0 0 1px rgba(228,200,124,.16), 0 12px 26px -14px rgba(22,34,58,.6);
+            border-radius: 16px; padding: 12px 12px 10px;
+        }
+        .of-a .offers-block-title { color: #F6F2E9; font-size: 13.5px; font-weight: 800; letter-spacing: .1px; }
+        .of-a .offers-block-sub { color: #E4C87C; font-size: 10px; font-weight: 700; margin-top: 3px; }
+        .of-a .offers-block-sub.is-urgency {
+            display: inline-flex; align-items: center; gap: 5px; margin-top: 6px;
+            background: rgba(228,200,124,.14); border: 1px solid rgba(228,200,124,.45);
+            color: #EBD79B; border-radius: 99px; padding: 2px 9px; font-size: 9.5px; font-weight: 700;
+        }
+        .of-a .offers-block-close { border-color: rgba(228,200,124,.45); color: #E4C87C; }
+        .of-a .offer-card {
+            background: rgba(255,255,255,.06); border: 1px solid rgba(228,200,124,.22);
+            border-radius: 11px; box-shadow: 0 10px 20px -12px rgba(0,0,0,.8);
+        }
+        .of-a .offer-card-name { color: #EFE9DC; }
+        .of-a .offer-card-price b { color: #E4C87C; }
+        .of-a .offer-card-price s { color: rgba(239,233,220,.5); }
+        .of-a .offer-badge { background: linear-gradient(135deg,#E9D08A,#C9A227); color: #1A2337; }
+        .of-a .offers-block-foot { color: #E4C87C; }
+
+        /* B — حركي وجذاب: تدرّج دافئ + زر واضح */
+        .offers-block.of-b {
+            border: none; border-radius: 18px; padding: 13px 12px 11px;
+            background:
+                radial-gradient(130% 120% at 12% 0%, rgba(255,214,150,.5) 0%, rgba(255,214,150,0) 58%),
+                linear-gradient(115deg, #7B1E3A 0%, #B33A1B 55%, #D98324 100%);
+            box-shadow: 0 16px 32px -20px rgba(123,30,58,.7);
+        }
+        .of-b .offers-block-title { color: #fff; font-size: 16px; font-weight: 900; line-height: 1.35; text-shadow: 0 1px 10px rgba(0,0,0,.28); }
+        .of-b .offers-block-sub { color: rgba(255,255,255,.9); font-size: 9.5px; font-weight: 700; margin-top: 4px; }
+        .of-b .offers-block-sub.is-urgency {
+            display: inline-flex; align-items: center; gap: 5px; margin-top: 6px;
+            background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.4);
+            color: #fff; border-radius: 99px; padding: 2px 9px; font-size: 9.5px; font-weight: 800;
+        }
+        .of-b .offers-block-close { border-color: rgba(255,255,255,.5); color: #fff; }
+        .of-b .offer-card {
+            background: #FFF7EE; border: none; border-radius: 10px;
+            box-shadow: 0 10px 20px -12px rgba(0,0,0,.55); position: relative; overflow: hidden;
+        }
+        .of-b .offer-card::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 20%;
+            background: linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,0)); pointer-events: none;
+        }
+        .of-b .offer-card-name { color: #3A1F14; }
+        .of-b .offer-card-price b { color: #B33A1B; }
+        .of-b .offer-card-price s { color: rgba(58,31,20,.45); }
+        .of-b .offer-badge { background: linear-gradient(135deg,#D98324,#B33A1B); color: #fff; }
+        .of-b .offers-block-foot {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%; margin-top: 10px; padding: 8px 0; border-radius: 99px;
+            background: #fff; color: #7B1E3A; font-size: 11.5px; font-weight: 900;
+            box-shadow: 0 8px 16px -10px rgba(0,0,0,.5);
+        }
+        .of-b .offers-block-foot i { font-size: 10px; }
+
+        /* C — نضيف وأنيق: كريمي بدون صناديق */
+        .offers-block.of-c {
+            background: #FAF6EE; border: none; border-radius: 14px; padding: 14px 12px 11px;
+            box-shadow: inset 0 0 0 1px rgba(201,162,39,.2);
+        }
+        .of-c .offers-block-title { color: #2A2118; font-size: 12px; font-weight: 700; letter-spacing: .2px; }
+        .of-c .offers-block-sub { color: #8A7A5C; font-size: 9.5px; font-weight: 600; margin-top: 3px; }
+        .of-c .offers-block-sub.is-urgency { color: #9A7B2E; font-weight: 700; }
+        .of-c .offers-block-close { border-color: rgba(42,33,24,.18); color: #8A7A5C; }
+        .of-c .offer-card { border: none; background: transparent; border-radius: 0; flex: 0 0 100px; position: relative; }
+        .of-c .offer-card::after {
+            content: ''; position: absolute; top: 4px; bottom: 4px; inset-inline-end: -7px;
+            width: 1px; background: rgba(201,162,39,.35);
+        }
+        .of-c .offer-card img, .of-c .offer-card-noimg { height: 84px; border-radius: 8px; }
+        .of-c .offer-card-name { color: #4A3F2E; font-size: 9px; font-weight: 600; }
+        .of-c .offer-card-price b { color: #8A6A1F; font-size: 10.5px; }
+        .of-c .offer-card-price s { color: #A99B85; font-size: 9px; }
+        .of-c .offer-badge {
+            background: rgba(255,255,255,.9); color: #B33A1B; box-shadow: none;
+            font-size: 8.5px; padding: 0 5px; top: 5px; right: 5px;
+        }
+        .of-c .offers-block-foot { color: #8A6A1F; font-size: 9.5px; border-bottom: 1px solid rgba(201,162,39,.4); padding-bottom: 1px; }
+        body.dark-mode .offers-block.of-c { background: #141A24; box-shadow: inset 0 0 0 1px rgba(201,162,39,.25); }
+        body.dark-mode .of-c .offers-block-title { color: #EDE7DA; }
+        body.dark-mode .of-c .offers-block-sub { color: #A79A80; }
+        body.dark-mode .of-c .offer-card-name { color: #CFC6B4; }
+        body.dark-mode .of-c .offers-block-close { border-color: rgba(237,231,218,.25); color: #A79A80; }
 
         /* ── أدمن: اختيار منتجات العروض ── */
         .offers-pick {
@@ -4947,6 +5038,15 @@ html, body {
             setT('dash-student-name', 'أحمد محمود'); setT('stat-xp', '340'); setT('stat-level', '5'); setT('stat-rank', '12');
             setT('progress-xp-text', '40 من 100 نقطة');
             try { renderHomeOffers(); } catch (e) {}
+            const st = new URLSearchParams(location.search).get('style');
+            if (st && 'abc'.indexOf(st) !== -1) {
+                const blk = document.getElementById('home-offers-block');
+                if (blk) blk.classList.add('of-' + st);
+                if (st === 'b') {
+                    const ft = blk && blk.querySelector('.offers-block-foot');
+                    if (ft) ft.innerHTML = 'شوف كل العروض <i class="fa-solid fa-arrow-left"></i>';
+                }
+            }
         }
 
         window.onload = function() {
@@ -12996,8 +13096,22 @@ html, body {
             return _shopCampaignsCache;
         }
 
+        // بنصغّر خط الاسم لحد ما يدخل كامل في سطرين — من غير قص ولا نقاط
+        function _fitOfferNames() {
+            const names = document.querySelectorAll('#home-offers-cards .offer-card-name');
+            for (let i = 0; i < names.length; i++) {
+                const el = names[i];
+                let size = 9.5;
+                el.style.fontSize = size + 'px';
+                let guard = 0;
+                while (el.scrollHeight > el.clientHeight + 1 && size > 7.5 && guard < 8) {
+                    size -= 0.5; el.style.fontSize = size + 'px'; guard++;
+                }
+            }
+        }
         function offerCardHtml(p) {
             const img = (p.images && p.images[0]) || '';
+            const dispName = p.name || '';
             const has = _shopDiscountActive(p);
             const pct = has ? _shopDiscPct(p.price, p.old_price) : 0;
             return '<a class="offer-card" href="' + SHOP_PRODUCT_URL(p.id) + '" target="_blank" rel="noopener noreferrer">' +
@@ -13007,7 +13121,7 @@ html, body {
                     (has ? '<span class="offer-badge">خصم ' + pct.toLocaleString('ar-EG') + '٪</span>' : '') +
                 '</div>' +
                 '<div class="offer-card-body">' +
-                    '<div class="offer-card-name">' + esc(p.name || '') + '</div>' +
+                    '<div class="offer-card-name" title="' + esc(p.name || '') + '">' + esc(dispName) + '</div>' +
                     '<div class="offer-card-price"><b>' + fmtShopPrice(p.price) + '</b>' +
                         (has ? '<s>' + fmtShopPrice(p.old_price) + '</s>' : '') +
                     '</div>' +
@@ -13037,6 +13151,7 @@ html, body {
             if (!items.length) { block.style.display = 'none'; return; }
             const one = items.map(offerCardHtml).join('');
             track.innerHTML = one + one;      // نسختين عشان اللف يبقى مفيش فيه قطع
+            _fitOfferNames();
             _startOffersMarquee(track);
             _startOffersTick();
         }
