@@ -3039,6 +3039,7 @@ html, body {
         }
         .offers-marquee {
             position: relative; overflow: hidden; padding: 2px 0 4px;
+            direction: ltr; /* الشريط يبدأ من أول منتج ويلف على الكل (الكروت نفسها rtl) */
             -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
             mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
         }
@@ -4935,6 +4936,19 @@ html, body {
         const MAX_XP_ATTEMPTS_PER_SUB = 3;
         const MASTERY_TARGET_XP       = 100;
 
+        // [PREVIEW-ONLY] بيانات تجريبية للمعاينة على preview — مفيش أي تسجيل دخول أو كتابة في قاعدة البيانات
+        function _aqStartPreviewDemo() {
+            currentUser = { uid: 'preview', name: 'أحمد محمود', xp: 340, completedCount: 7 };
+            subjectCounts = { databases: 120, structured_programming: 86, corporate_accounting: 54, operations_management: 61, economics_english: 38 };
+            homeOffersCfg = PREVIEW_HOME_OFFERS;
+            try { renderSubjects(); } catch (e) {}
+            showView('view-dashboard');
+            const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+            setT('dash-student-name', 'أحمد محمود'); setT('stat-xp', '340'); setT('stat-level', '5'); setT('stat-rank', '12');
+            setT('progress-xp-text', '40 من 100 نقطة');
+            try { renderHomeOffers(); } catch (e) {}
+        }
+
         window.onload = function() {
             // ✅ تحميل عدادات المواد من الكاش فوراً — يمنع رؤية الأصفار عند التحميل
             const cachedCounts = localStorage.getItem('aq_subject_counts');
@@ -4949,6 +4963,7 @@ html, body {
             if (cachedVersions) {
                 try { subjectVersions = JSON.parse(cachedVersions); } catch(e) {}
             }
+            if (_AQ_PREVIEW_MODE) { _aqStartPreviewDemo(); return; }
             fetchSubjectQuestionCounts(); // ثم تحديث من Firestore
             checkAuthenticationState();
         };
@@ -12819,6 +12834,23 @@ html, body {
         const SHOP_OFFER_FALLBACK       = 'عروض Amer Shop — خصومات على العطور والساعات';
         const SHOP_OFFER_FALLBACK_SHORT = 'عروض Amer Shop — العطور والساعات';
         const SHOP_OFFER_FALLBACK_TINY  = 'عروض Amer Shop — عطور وساعات';
+
+        // [PREVIEW-ONLY] معاينة على Vercel preview (فرع offers-preview) — مش بتشتغل على amerquiz.vercel.app
+        const _AQ_PREVIEW_HOST = /-git-[a-z0-9-]+\.vercel\.app$/i.test(location.hostname) || location.hostname === 'localhost';
+        const _AQ_PREVIEW_MODE = _AQ_PREVIEW_HOST && new URLSearchParams(location.search).get('preview') === '1';
+        const PREVIEW_HOME_OFFERS = {
+            enabled: true,
+            headline: 'عروض آخر السنة — عطور وساعات من متجر عامر',
+            productIds: [
+                '895014c0-67f4-4e0f-b1de-a9fc72e8a723',
+                '2d923b56-af4b-4c7a-b9bf-7c1790f03966',
+                'a05c367a-5d8a-46bd-a701-78fc353f498c',
+                '8201b3a1-aef2-4eec-8fa8-4b2501667e28',
+                '1cc825ff-dbc6-48fb-ae45-8ada3fc493d8'
+            ],
+            startsAt: '',
+            endsAt: '2027-01-02'
+        };
 
         let homeOffersCfg = null;          // { enabled, headline, productIds, startsAt, endsAt } من --metadata--
         let bonusDaysCfg  = [];            // [{ id, date, type, enabled }] — تحضير بس، مفيش تأثير على الطلاب
