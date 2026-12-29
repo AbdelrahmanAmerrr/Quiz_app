@@ -3479,25 +3479,6 @@ html, body {
 
         /* ══ عروض Amer Shop — نسخة مختصرة لشاشة النتيجة (نفس الكروت، أصغر) ══ */
         .result-offers-block { margin: 0 0 14px; animation: aqPaneIn .3s var(--m-ease) both; }
-        .ro-head { display: flex; align-items: center; gap: 6px; }
-        .ro-head .offers-strip { flex: 1; min-width: 0; }
-        .ro-close {
-            flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%;
-            display: inline-flex; align-items: center; justify-content: center;
-            background: var(--card-bg); border: 1px solid var(--border);
-            color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 0;
-            margin-bottom: 6px; transition: border-color .2s ease, color .2s ease;
-        }
-        .ro-close:hover { border-color: var(--primary); color: var(--primary); }
-        .ro-mini {
-            display: flex; align-items: center; gap: 6px; cursor: pointer;
-            padding: 6px 10px; margin: 0 0 8px; border-radius: 99px;
-            border: 1px dashed var(--border); background: transparent;
-            color: var(--text-muted); font-size: 11px; font-weight: 700;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .ro-mini i:first-child { color: var(--primary); font-size: 10px; }
-        .ro-mini .ro-mini-chev { font-size: 9px; margin-inline-start: auto; }
         .ro-row {
             display: flex; gap: 7px; direction: ltr;
             overflow-x: auto; overflow-y: hidden; padding: 1px 0;
@@ -3633,18 +3614,20 @@ html, body {
         .offers-block.of-ac .offers-block-toggle { border-color: rgba(15,26,44,.16); color: var(--text-muted); }
         body.dark-mode .offers-block.of-ac .offers-block-toggle { border-color: rgba(228,200,124,.28); color: rgba(240,234,221,.7); }
         .offers-block.of-ac .offers-block-foot {
-            display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px;
-            width: auto; margin-top: 6px; padding: 0; border: none; background: none;
-            color: var(--primary); font-size: 10.5px; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            width: auto; margin-top: 9px; padding: 5px 12px; border-radius: 99px;
+            border: 1px solid rgba(201,162,39,.55); background: rgba(201,162,39,.12);
+            color: #7A5D18; font-size: 10.5px; font-weight: 800;
         }
-        .offers-block.of-ac .offers-block-foot:hover { background: none; opacity: .8; }
+        .offers-block.of-ac .offers-block-foot:hover { background: rgba(201,162,39,.22); }
         .offers-block.of-ac .offers-block-trust { color: var(--text-muted); opacity: .8; margin-top: 4px; }
         body.dark-mode .offers-block.of-ac .offers-block-foot {
-            display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px;
-            width: auto; margin-top: 6px; padding: 0; border: none; background: none;
-            color: #EBD79B; font-size: 10.5px; font-weight: 700; border-radius: 0;
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            width: auto; margin-top: 9px; padding: 5px 12px; border-radius: 99px;
+            border: 1px solid rgba(228,200,124,.5); background: rgba(228,200,124,.12);
+            color: #EBD79B; font-size: 10.5px; font-weight: 800;
         }
-        body.dark-mode .offers-block.of-ac .offers-block-foot:hover { background: none; opacity: .8; }
+        body.dark-mode .offers-block.of-ac .offers-block-foot:hover { background: rgba(228,200,124,.2); }
 
         /* ══════════════════════════════════════════════════════════════════
            [LAYOUT] بدائل مكان كارت ليالي الفاينل — ?layout=1|2|3
@@ -3725,24 +3708,12 @@ html, body {
 
                 <!-- ── عروض Amer Shop بعد ما الطالب يشوف درجته — نسخة مختصرة (عنوان + صف كروت) ── -->
                 <div id="result-offers-block" class="result-offers-block" style="display:none;">
-                    <div class="ro-mini" id="result-offers-mini" role="button" tabindex="0" onclick="setResultOffersFolded(false)" style="display:none;">
-                        <i class="fa-solid fa-tag"></i>
-                        <span data-offer-mini-text>عروض السنة الجديدة</span>
-                        <i class="fa-solid fa-chevron-down ro-mini-chev"></i>
-                    </div>
-                    <div id="result-offers-body">
-                        <div class="ro-head">
-                            <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 6px 0; padding-top: 5px; padding-bottom: 5px;">
-                                <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
-                                <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
-                                <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
-                            </a>
-                            <button type="button" class="ro-close" id="result-offers-close" aria-label="طي العروض" title="طي العروض" onclick="setResultOffersFolded(true)">
-                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <div class="ro-row" id="result-offers-cards"></div>
-                    </div>
+                    <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 6px 0; padding-top: 5px; padding-bottom: 5px;">
+                        <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
+                        <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
+                        <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
+                    </a>
+                    <div class="ro-row" id="result-offers-cards"></div>
                 </div>
 
                 <!-- ✅ [FIX] شريط تنبيه لو فشل حفظ النتيجة على السيرفر (انقطاع نت وقت التسليم) - مخفي افتراضياً -->
@@ -5942,7 +5913,7 @@ html, body {
                         currentUser.uid = uid;
                         checkSubjectAttemptStatus();
                         checkSavedQuizSession();
-                        showView('view-dashboard');
+                        _aqBootView();
                         fetchSubjectQuestionCounts();
                         showToast("⚠️ يعمل التطبيق من الكاش المحلي مؤقتاً.", "error");
                         return;
@@ -6038,7 +6009,7 @@ html, body {
                     // ── الانتقال للوحة (يعمل دائماً حتى لو فشل تحديث الـ UI) ──
                     try { checkSubjectAttemptStatus(); } catch(e) {}
                     try { checkSavedQuizSession();     } catch(e) {}
-                    showView('view-dashboard');
+                    _aqBootView();
                     fetchSubjectQuestionCounts();
 
                 } else {
@@ -12329,6 +12300,7 @@ html, body {
 
             _updateRetryWrongButton();   // [RETRY] يظهر بس لو فيه أسئلة غلط
             window._aqResultReady = true;   // [RESULT-NAV] الشاشة بقت فيها نتيجة فعلية
+            setTimeout(() => { try { _aqSaveResultSnapshot(); } catch (e) {} }, 400);   // [RESULT-RESTORE]
             // [كود] أسئلة الكود برّه score و total — الإجمالي هو الأسئلة اللي بتتحسب بس
             const _scored = _scoredTotal();
             document.getElementById('result-score').innerText = `${score} / ${_scored}`;
@@ -13814,17 +13786,6 @@ html, body {
             return list[list.length - 1];
         }
 
-        // [RO-FOLD] طي/فتح صف العروض في شاشة النتيجة
-        function setResultOffersFolded(fold, silent) {
-            const body = document.getElementById('result-offers-body');
-            const mini = document.getElementById('result-offers-mini');
-            if (!body || !mini) return;
-            body.style.display = fold ? 'none' : 'block';
-            mini.style.display = fold ? 'flex' : 'none';
-            if (!silent) { try { localStorage.setItem('aq_result_offers_folded', fold ? '1' : '0'); } catch (e) {} }
-            if (!fold) { try { _fitResultOfferNames(); } catch (e) {} }
-        }
-
         // [RESULT-NAV] أي لينك للمتجر من شاشة النتيجة يتفتح في تاب جديد من غير ما الصفحة نفسها تسيب النتيجة.
         // كده لو رجع من المتجر بزرار الرجوع، لسه واقف على شاشة نتيجته مش على الرئيسية.
         function _openShopNewTab(url) {
@@ -13892,8 +13853,6 @@ html, body {
             if (home) ['of-a', 'of-b', 'of-c', 'of-ac'].forEach(c => block.classList.toggle(c, home.classList.contains(c)));
             row.innerHTML = list.map(offerCardHtml).join('');
             block.style.display = 'block';   // لازم يبقى ظاهر قبل ما نقيس الاسم — المخفي ارتفاعه صفر
-            // [RO-FOLD] لو الطالب طواها قبل كده، ترجع مطوية
-            try { setResultOffersFolded(localStorage.getItem('aq_result_offers_folded') === '1', true); } catch (e) {}
             // تصغير خط الاسم لحد ما يدخل في سطرين من غير قص (زي شريط الرئيسية)
             _fitResultOfferNames();
         }
@@ -17992,7 +17951,53 @@ html, body {
         }
 
         function showAdminLogin() { showView('view-admin-login'); }
+        // ══════════ [RESULT-RESTORE] استرجاع شاشة النتيجة بعد أي خروج/ريلود ══════════
+        // لما الطالب يفتح المتجر من شاشة النتيجة، بعض المتصفحات (إن-أب/بي دبليو إيه) بتفتحه في نفس
+        // التاب فتضيع الصفحة، والرجوع بيرجّع التطبيق من أوله = الرئيسية. فبنحفظ ملخّص النتيجة،
+        // وأول ما التطبيق يقوم تاني بنرجّعه لنفس شاشة النتيجة بنفس الأرقام.
+        function _aqSaveResultSnapshot() {
+            try {
+                const g = (id) => { const el = document.getElementById(id); return el ? el.innerText : ''; };
+                const retryEl = document.getElementById('btn-retry-wrong');
+                const snap = {
+                    ts: Date.now(),
+                    score: g('result-score'), xp: g('result-xp-gained'), pct: g('result-percent'),
+                    lvl: g('result-next-level'), avg: g('result-avg-time'),
+                    status: g('result-xp-status'), msg: g('result-motivational-msg'),
+                    retry: !!(retryEl && retryEl.style.display !== 'none')
+                };
+                localStorage.setItem('aq_last_result', JSON.stringify(snap));
+            } catch (e) {}
+        }
+        function _aqClearResultSnapshot() { try { localStorage.removeItem('aq_last_result'); } catch (e) {} }
+        function _aqRestoreResult() {
+            try {
+                const raw = localStorage.getItem('aq_last_result');
+                if (!raw) return false;
+                const s = JSON.parse(raw);
+                if (!s || !s.ts || (Date.now() - s.ts) > 3 * 60 * 60 * 1000) { _aqClearResultSnapshot(); return false; }
+                const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.innerText = v; };
+                set('result-score', s.score); set('result-xp-gained', s.xp); set('result-percent', s.pct);
+                set('result-next-level', s.lvl); set('result-avg-time', s.avg);
+                set('result-xp-status', s.status); set('result-motivational-msg', s.msg);
+                const b = document.getElementById('btn-retry-wrong');
+                if (b && s.retry) b.style.display = 'block';
+                window._aqResultReady = true;
+                try { _paintResultOffers(Object.values(typeof _offersProductsCache !== 'undefined' ? _offersProductsCache : {})); } catch (e) {}
+                showView('view-result');
+                // كروت العروض بتحتاج بيانات المتجر — بنعيد المحاولة بعد ما تحمّل
+                setTimeout(() => { try { renderHomeOffers(); } catch (e) {} }, 1500);
+                return true;
+            } catch (e) { return false; }
+        }
+        // الشاشة اللي التطبيق يفتح عليها بعد الدخول: النتيجة لو كان واقف عليها، وإلا الرئيسية
+        function _aqBootView() {
+            if (_aqRestoreResult()) return;
+            showView('view-dashboard');
+        }
+
         function backToDashboard() {
+            _aqClearResultSnapshot();
             currentQuestions = [];
             if (currentUser) {
                 checkSubjectAttemptStatus();
