@@ -4,8 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AmerQuiz - نظام الامتحانات والكويزات</title>
-    <!-- ✅ [UX-R3] أيقونة التاب — نفس علامة المنصة (A ذهبي على كحلي) بدل ما التاب يفضل فاضي ويرمي 404 -->
+    <!-- ✅ أيقونات الموقع: علامة A الذهبية (نفس الدائرة اللي في الهيدر) -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#0F1A2C">
+
+    <!-- ✅ معاينة الرابط في واتساب/فيسبوك/تويتر: صورة العلامة الذهبية -->
+    <meta name="description" content="بنك أسئلة وكويزات لمواد كلية التجارة — ذاكر، امتحن نفسك، وشوف مستواك.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="AmerQuiz">
+    <meta property="og:locale" content="ar_EG">
+    <meta property="og:url" content="https://amerquiz.vercel.app/">
+    <meta property="og:title" content="AmerQuiz - نظام الامتحانات والكويزات">
+    <meta property="og:description" content="بنك أسئلة وكويزات لمواد كلية التجارة — ذاكر، امتحن نفسك، وشوف مستواك.">
+    <meta property="og:image" content="https://amerquiz.vercel.app/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="AmerQuiz — علامة A الذهبية">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AmerQuiz - نظام الامتحانات والكويزات">
+    <meta name="twitter:description" content="بنك أسئلة وكويزات لمواد كلية التجارة — ذاكر، امتحن نفسك، وشوف مستواك.">
+    <meta name="twitter:image" content="https://amerquiz.vercel.app/og-image.png">
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- خطوط الهوية البصرية الجديدة -->
@@ -2315,20 +2338,6 @@ html, body {
                         <div class="dch-bar"><div id="progress-xp-fill" class="dch-fill"></div></div>
                         <span id="progress-xp-text">0 من 50 نقطة</span>
                     </div>
-
-                    <!-- ── تفاصيل التتابع (بتفتح من الشيب) ── -->
-                    <div id="streak-sheet" class="streak-sheet" style="display:none;" onclick="if(event.target===this) closeStreakSheet()">
-                        <div class="ss-card">
-                            <div class="ss-head"><i class="fa-solid fa-fire"></i> تتابع الدخول اليومي</div>
-                            <div class="ss-days"><span id="streak-sheet-days">0</span> <span>يوم متتالي</span></div>
-                            <div id="streak-sheet-milestone" class="ss-nudge ss-mile"></div>
-                            <div id="daily-streak-subtext" class="ss-nudge"></div>
-                            <button id="daily-claim-btn" class="ss-claim" onclick="claimDailyReward()" style="display:none;"><i class="fa-solid fa-fire"></i> استلام تتابع النهاردة</button>
-                            <div id="streak-sheet-claimed" class="ss-claimed" style="display:none;">✓ استلمت مكافأة النهاردة</div>
-                            <button class="ss-close" onclick="closeStreakSheet()">تمام</button>
-                        </div>
-                    </div>
-
                     <div id="resume-alert" class="resume-alert-box" style="display:none;">
                         <span>⏸️ عندك امتحان محفوظ في مادة <strong id="resume-subject-name">—</strong> — اضغط «استئناف من حيث توقفت» تحت عشان تكمّل.</span>
                     </div>
@@ -3062,8 +3071,11 @@ html, body {
         #progress-xp-text { font-size: 9.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
 
         /* ── شيت تفاصيل التتابع ── */
-        .streak-sheet { position: fixed; inset: 0; z-index: 9999; background: rgba(10,15,26,.55);
-            display: flex; align-items: flex-end; justify-content: center; }
+        .streak-sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+            width: 100vw; height: 100%; height: 100dvh;
+            z-index: 100000; background: rgba(10,15,26,.55);
+            display: flex; align-items: flex-end; justify-content: center;
+            overscroll-behavior: contain; }
         .ss-card { width: 100%; max-width: 430px; background: var(--card-bg);
             border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
             box-shadow: 0 -10px 30px rgba(0,0,0,.25); }
@@ -5905,12 +5917,16 @@ html, body {
             _syncStreakChip();
             const sh = document.getElementById('streak-sheet');
             if (!sh) return;
+            // لو أي أب اتحوّل (animation/transform) بيكسر position:fixed — نرفعه دايمًا لـ body
+            if (sh.parentElement !== document.body) document.body.appendChild(sh);
             sh.style.display = 'flex';
+            document.documentElement.style.overflow = 'hidden';
             document.body.style.overflow = 'hidden';
         }
         function closeStreakSheet() {
             const sh = document.getElementById('streak-sheet');
             if (sh) sh.style.display = 'none';
+            document.documentElement.style.overflow = '';
             document.body.style.overflow = '';
         }
 
@@ -18244,6 +18260,18 @@ html, body {
                 <button class="modal-btn modal-btn-confirm" id="modal-confirm-btn">تأكيد</button>
                 <button class="modal-btn modal-btn-cancel" id="modal-cancel-btn">إلغاء</button>
             </div>
+        </div>
+    </div>
+    <!-- ── شيت تفاصيل التتابع: برّه الكارت خالص عشان position:fixed يبقى مربوط بالشاشة مش بأي أب متحرّك ── -->
+    <div id="streak-sheet" class="streak-sheet" style="display:none;" onclick="if(event.target===this) closeStreakSheet()">
+        <div class="ss-card">
+            <div class="ss-head"><i class="fa-solid fa-fire"></i> تتابع الدخول اليومي</div>
+            <div class="ss-days"><span id="streak-sheet-days">0</span> <span>يوم متتالي</span></div>
+            <div id="streak-sheet-milestone" class="ss-nudge ss-mile"></div>
+            <div id="daily-streak-subtext" class="ss-nudge"></div>
+            <button id="daily-claim-btn" class="ss-claim" onclick="claimDailyReward()" style="display:none;"><i class="fa-solid fa-fire"></i> استلام تتابع النهاردة</button>
+            <div id="streak-sheet-claimed" class="ss-claimed" style="display:none;">✓ استلمت مكافأة النهاردة</div>
+            <button class="ss-close" onclick="closeStreakSheet()">تمام</button>
         </div>
     </div>
 </body>
