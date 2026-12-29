@@ -3479,6 +3479,16 @@ html, body {
 
         /* ══ عروض Amer Shop — نسخة مختصرة لشاشة النتيجة (نفس الكروت، أصغر) ══ */
         .result-offers-block { margin: 0 0 14px; animation: aqPaneIn .3s var(--m-ease) both; }
+        .ro-head { display: flex; align-items: center; gap: 6px; }
+        .ro-head .offers-strip { flex: 1; min-width: 0; }
+        .ro-close {
+            flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: var(--card-bg); border: 1px solid var(--border);
+            color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 0;
+            margin-bottom: 6px; transition: border-color .2s ease, color .2s ease;
+        }
+        .ro-close:hover { border-color: var(--primary); color: var(--primary); }
         .ro-row {
             display: flex; gap: 7px; direction: ltr;
             overflow-x: auto; overflow-y: hidden; padding: 1px 0;
@@ -3708,11 +3718,16 @@ html, body {
 
                 <!-- ── عروض Amer Shop بعد ما الطالب يشوف درجته — نسخة مختصرة (عنوان + صف كروت) ── -->
                 <div id="result-offers-block" class="result-offers-block" style="display:none;">
-                    <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 6px 0; padding-top: 5px; padding-bottom: 5px;">
-                        <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
-                        <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
-                        <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
-                    </a>
+                    <div class="ro-head">
+                        <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 6px 0; padding-top: 5px; padding-bottom: 5px;">
+                            <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
+                            <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
+                            <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
+                        </a>
+                        <button type="button" class="ro-close" id="result-offers-close" aria-label="إخفاء العروض" title="إخفاء العروض" onclick="dismissResultOffers()">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
                     <div class="ro-row" id="result-offers-cards"></div>
                 </div>
 
@@ -13784,6 +13799,13 @@ html, body {
             }
             span.textContent = list[list.length - 1];
             return list[list.length - 1];
+        }
+
+        // [RO-DISMISS] قفل صف العروض في شاشة النتيجة: بيختفي بالكامل من غير أي أثر،
+        // ومفيش حفظ — أول نتيجة جديدة (أو ريلود) بترجّع العروض تاني.
+        function dismissResultOffers() {
+            const block = document.getElementById('result-offers-block');
+            if (block) block.style.display = 'none';
         }
 
         // [RESULT-NAV] أي لينك للمتجر من شاشة النتيجة يتفتح في تاب جديد من غير ما الصفحة نفسها تسيب النتيجة.
