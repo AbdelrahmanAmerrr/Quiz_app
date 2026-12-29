@@ -5335,6 +5335,7 @@ html, body {
             if (['a','b','c','ac'].indexOf(st) !== -1) {
                 const blk = document.getElementById('home-offers-block');
                 if (blk) {
+                    blk.classList.remove('of-a', 'of-b', 'of-c', 'of-ac');
                     blk.classList.add('of-' + st);
                     try { _renderOffersUrgency(homeOffersCfg); } catch (e) {}
                     try { _fitOfferNames(); } catch (e) {}
@@ -5360,7 +5361,7 @@ html, body {
             if (cachedVersions) {
                 try { subjectVersions = JSON.parse(cachedVersions); } catch(e) {}
             }
-            if (_AQ_PREVIEW_MODE) { _aqStartPreviewDemo(); return; }
+            if (_AQ_PREVIEW_DEMO) { _aqStartPreviewDemo(); return; }
             fetchSubjectQuestionCounts(); // ثم تحديث من Firestore
             checkAuthenticationState();
         };
@@ -5493,7 +5494,7 @@ html, body {
                     figureQuestionSeconds = Number(data.figureQuestionSeconds) || 0;
                     startReminderCfg = (data.startReminder && typeof data.startReminder === 'object') ? data.startReminder : null;
                     // [عروض] إعداد شريط العروض + الأيام الخاصة (تحضير بس)
-                    homeOffersCfg = (data.homeOffers && typeof data.homeOffers === 'object') ? data.homeOffers : null;
+                    homeOffersCfg = (data.homeOffers && typeof data.homeOffers === 'object') ? data.homeOffers : OFFERS_DEFAULT_CFG;
                     bonusDaysCfg  = Array.isArray(data.bonusDays) ? data.bonusDays : [];
                     renderHomeOffers();
                     renderSeason();
@@ -13293,6 +13294,13 @@ html, body {
         const SHOP_CAMPAIGNS_API = SHOP_SUPA_URL + '/rest/v1/campaigns';
         const SHOP_SUPA_HEADERS = { apikey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jdmZibGN2Y3pxaHFob3Z3emlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjEwNDYsImV4cCI6MjA5OTc5NzA0Nn0.7S9uKKcU4tZtN2PXO7XJmVXjhV1MhOG7_3tsdMQoE0w', Authorization: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jdmZibGN2Y3pxaHFob3Z3emlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjEwNDYsImV4cCI6MjA5OTc5NzA0Nn0.7S9uKKcU4tZtN2PXO7XJmVXjhV1MhOG7_3tsdMQoE0w' };
         const SHOP_PRODUCT_URL = (id) => SHOP_SITE_URL + '/#/product/' + id;
+        // ── عنوان بلوك العروض: الاسم المعتمد «عروض السنة الجديدة» (وأي عنوان قديم بيتحوّل ليه) ──
+        const OFFERS_HEADLINE     = 'عروض السنة الجديدة';
+        const OFFERS_HEADLINE_OLD = 'عروض آخر السنة';
+        function _offersHeadline(cfg) {
+            const h = String((cfg && cfg.headline) || '').trim();
+            return (!h || h === OFFERS_HEADLINE_OLD) ? OFFERS_HEADLINE : h;
+        }
         const SHOP_OFFER_FALLBACK       = 'عروض Amer Shop — خصومات على العطور والساعات';
         const SHOP_OFFER_FALLBACK_SHORT = 'عروض Amer Shop — العطور والساعات';
         const SHOP_OFFER_FALLBACK_TINY  = 'عروض Amer Shop — عطور وساعات';
@@ -13300,9 +13308,12 @@ html, body {
         // [PREVIEW-ONLY] معاينة على Vercel preview (فرع offers-preview) — مش بتشتغل على amerquiz.vercel.app
         const _AQ_PREVIEW_HOST = (/\.vercel\.app$/i.test(location.hostname) && location.hostname !== 'amerquiz.vercel.app') || location.hostname === 'localhost';
         const _AQ_PREVIEW_MODE = _AQ_PREVIEW_HOST && new URLSearchParams(location.search).get('preview') === '1';
+        // [PREVIEW] الديمو (هيدر وهمي بأرقام ثابتة) بقى اختياري: ?preview=1&demo=1
+        // أما ?preview=1 لوحده فبيشغّل التطبيق الحقيقي (دخول + أسئلة من Firestore) عشان نقدر نجرّب الأسئلة على البريفيو.
+        const _AQ_PREVIEW_DEMO = _AQ_PREVIEW_MODE && new URLSearchParams(location.search).get('demo') === '1';
         const PREVIEW_HOME_OFFERS = {
             enabled: true,
-            headline: 'عروض آخر السنة',
+            headline: 'عروض السنة الجديدة',
             // حريمي/رجالي بالتبادل — أشهر العطور من الاتنين (كلهم ظاهرين فعلاً في المتجر)
             productIds: [
                 'ed64a367-763f-403b-bd79-8c4b6445f25f',   // حريمي · Valentino Donna Born In Roma
@@ -13322,6 +13333,22 @@ html, body {
             endsAt: '2027-01-02'
         };
 
+        // إعداد افتراضي لبلوك العروض: بيتستخدم لو مستند --metadata-- مفيهوش homeOffers خالص
+        // (الأدمن لسه ما حفظش إعدادات العروض) — من غير تاريخ نهاية مختلَق، فمفيش عدّاد وهمي.
+        const OFFERS_DEFAULT_CFG = {
+            enabled: true,
+            headline: 'عروض السنة الجديدة',
+            productIds: [
+                'ed64a367-763f-403b-bd79-8c4b6445f25f', '18dc51ee-5887-4709-a0b9-88a9c19e445b',
+                'ca19fc39-0ae9-4481-a7c0-09ef0f9f5a53', '776c7605-88b9-458b-b457-113b7ae6b58b',
+                '5ea744ae-09ab-4a5d-a7b2-d3d938df6326', '069560f7-db18-4f51-ae06-e80e1cbda8eb',
+                'b95b82c5-88ff-4083-998b-12f2b446477d', '75e11ebb-f4cf-4036-bcc5-923c104a0614',
+                'd7e0fe18-b7f6-4c29-a4dc-4b84dbfbcd51', '9a39e693-1b64-434c-93a2-0de665740751',
+                '0b943975-a41b-4273-beb2-e552b06c55ba', '45d3c24d-465c-4bb6-99e6-3534ee77ee88'
+            ],
+            startsAt: '',
+            endsAt: ''
+        };
         let homeOffersCfg = null;          // { enabled, headline, productIds, startsAt, endsAt } من --metadata--
         let bonusDaysCfg  = [];            // [{ id, date, type, enabled }] — تحضير بس، مفيش تأثير على الطلاب
         const _offersProductsCache = {};   // id → منتج المتجر زي ما هو
@@ -13477,12 +13504,13 @@ html, body {
             if (!active) { block.style.display = 'none'; return; }
             block.style.display = 'block';
             // الهجين (C نهاري / A ليلي) هو الافتراضي في الموقع نفسه — المعاينة بتغيّر الكلاس بنفسها
-            if (!_AQ_PREVIEW_MODE && !/\bof-(a|b|c|ac)\b/.test(block.className)) block.classList.add('of-ac');
+            if (!/\bof-(a|b|c|ac)\b/.test(block.className)) block.classList.add('of-ac');
             _applyOffersCollapsed(_offersCollapsedPref());
+            const _headline = _offersHeadline(cfg);
             const head = document.getElementById('home-offers-headline');
-            if (head) head.textContent = cfg.headline || 'عروض من Amer Shop';
+            if (head) head.textContent = _headline;
             _renderOffersUrgency(cfg);
-            _paintResultOfferStrip(cfg.headline || '');
+            _paintResultOfferStrip(_headline);
             loadOfferCards(cfg);
         }
 
