@@ -3477,6 +3477,23 @@ html, body {
                 animation: aqPaneIn .26s var(--m-ease) both;
             }
         }
+
+        /* ══ عروض Amer Shop — نسخة مختصرة لشاشة النتيجة (نفس الكروت، أصغر) ══ */
+        .result-offers-block { margin: 0 0 16px; animation: aqPaneIn .3s var(--m-ease) both; }
+        .ro-row {
+            display: flex; gap: 8px; direction: ltr;
+            overflow-x: auto; overflow-y: hidden; padding: 2px 0;
+            -webkit-overflow-scrolling: touch; scrollbar-width: none;
+            scroll-snap-type: x proximity;
+        }
+        .ro-row::-webkit-scrollbar { display: none; }
+        .ro-row .offer-card { flex: 0 0 88px; scroll-snap-align: start; }
+        .ro-row .offer-card img, .ro-row .offer-card-noimg { height: 70px; }
+        .ro-row .offer-card-body { padding: 4px 5px 5px; }
+        .ro-row .offer-card-name { font-size: 9px; height: 24px; }
+        .ro-row .offer-card-price b { font-size: 10px; }
+        .ro-row .offer-card-price s { font-size: 8.5px; }
+        .ro-row .offer-badge { font-size: 8px; padding: 0 4px; top: 4px; right: 4px; }
     </style>
 
             <div id="review-chat-overlay" onclick="if(event.target===this) closeReviewChatPanel();">
@@ -3525,12 +3542,15 @@ html, body {
 
                 <p id="result-xp-status" style="text-align: center; font-weight: bold; font-size: 15px; margin-bottom: 25px;"></p>
 
-                <!-- ── شريط عروض Amer Shop بعد ما الطالب يشوف درجته ── -->
-                <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 16px 0;">
-                    <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
-                    <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
-                    <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
-                </a>
+                <!-- ── عروض Amer Shop بعد ما الطالب يشوف درجته — نسخة مختصرة (عنوان + صف كروت) ── -->
+                <div id="result-offers-block" class="result-offers-block" style="display:none;">
+                    <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 8px 0;">
+                        <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
+                        <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
+                        <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
+                    </a>
+                    <div class="ro-row" id="result-offers-cards"></div>
+                </div>
 
                 <!-- ✅ [FIX] شريط تنبيه لو فشل حفظ النتيجة على السيرفر (انقطاع نت وقت التسليم) - مخفي افتراضياً -->
                 <div id="save-result-error-banner" style="display:none; background:#fef2f2; border:1.5px solid var(--danger); border-radius:10px; padding:14px; margin-bottom:20px; text-align:center;">
@@ -13380,6 +13400,28 @@ html, body {
             el.setAttribute('href', SHOP_OFFERS_URL);
         }
 
+        // ── نفس كروت العروض، بس صف مختصر تحت الدرجة في شاشة النتيجة ──
+        function _paintResultOffers(items) {
+            const block = document.getElementById('result-offers-block');
+            const row   = document.getElementById('result-offers-cards');
+            if (!block || !row) return;
+            const list = (items || []).slice(0, 8);
+            if (!list.length) { block.style.display = 'none'; return; }
+            // نفس ثيم بلوك الرئيسية (A في الليلي / C في النهاري) عشان الشكل يبقى واحد
+            const home = document.getElementById('home-offers-block');
+            if (home) ['of-a', 'of-b', 'of-c', 'of-ac'].forEach(c => block.classList.toggle(c, home.classList.contains(c)));
+            row.innerHTML = list.map(offerCardHtml).join('');
+            // تصغير خط الاسم لحد ما يدخل في سطرين من غير قص (زي شريط الرئيسية)
+            row.querySelectorAll('.offer-card-name').forEach(el => {
+                let size = 9, guard = 0;
+                el.style.fontSize = size + 'px';
+                while (el.scrollHeight > el.clientHeight + 1 && size > 7.5 && guard < 6) {
+                    size -= 0.5; el.style.fontSize = size + 'px'; guard++;
+                }
+            });
+            block.style.display = 'block';
+        }
+
         // ── طي/توسيع بلوك العروض — الافتراضي مطوي (سطر واحد) ويفتح بالضغط ──
         const _OFFERS_COLLAPSE_KEY = 'aq_offers_collapsed';
         function _offersCollapsedPref() {
@@ -13528,6 +13570,7 @@ html, body {
             _fitOfferNames();
             _startOffersMarquee(track);
             _startOffersTick();
+            _paintResultOffers(items);        // نفس الكروت في شاشة النتيجة (نسخة مختصرة)
         }
 
         function _startOffersMarquee(track) {
