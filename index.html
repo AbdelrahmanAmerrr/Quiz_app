@@ -4178,6 +4178,13 @@ html, body {
                     <details class="tools-sec" open>
                         <summary><span class="ts-t"><i class="fa-solid fa-bag-shopping"></i> عروض الصفحة الرئيسية</span><span class="ts-d">عنوان + منتجات من متجر Amer Shop + مدة العرض</span></summary>
                         <div class="tools-sec-body">
+                            <label style="display:flex; align-items:center; gap:9px; font-weight:800; font-size:13.5px; background:var(--card-bg); border-radius:8px; padding:10px 14px; margin-bottom:8px; cursor:pointer; border:1px solid var(--border);">
+                                <input type="checkbox" id="admin-home-blocks" onchange="toggleHomeBlocks(this.checked)" style="width:18px; height:18px; flex-shrink:0;">
+                                <span id="admin-home-blocks-label" style="color:var(--text-muted);">ظاهر في الرئيسية</span>
+                            </label>
+                            <p style="font-size:11.5px; color:var(--text-muted); margin:0 0 14px; line-height:1.8;">
+                                المفتاح ده بيخفي أو يظهر <b>بلوك العروض وكارت ليالي الفاينل مع بعض</b> من الصفحة الرئيسية للطلاب، وبيتحفظ فوراً من غير ما تحتاج تحفظ أي حاجة تانية.
+                            </p>
                             <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px; line-height:1.8;">
                                 الشريط بيظهر فوق الكويزات في الرئيسية، والسعر والخصم والسعر المشطوب بيتعرضوا زي ما هما في المتجر بالظبط — مفيش أي سعر بيتغيّر هنا.
                             </p>
@@ -5655,9 +5662,11 @@ html, body {
                     startReminderCfg = (data.startReminder && typeof data.startReminder === 'object') ? data.startReminder : null;
                     // [عروض] إعداد شريط العروض + الأيام الخاصة (تحضير بس)
                     homeOffersCfg = (data.homeOffers && typeof data.homeOffers === 'object') ? data.homeOffers : OFFERS_DEFAULT_CFG;
+                    homeHighlightsVisible = !(data.homeHighlights && data.homeHighlights.visible === false);
                     bonusDaysCfg  = Array.isArray(data.bonusDays) ? data.bonusDays : [];
                     renderHomeOffers();
                     renderSeason();
+                    applyHomeBlocksVisibility();
                     renderHomeSocialLink();
                     _applySubjectCounts();
                 } else {
@@ -13856,7 +13865,8 @@ html, body {
             const block = document.getElementById('home-offers-block');
             if (!block) return;
             const cfg = homeOffersCfg;
-            const active = !!(cfg && cfg.enabled && _offersWindowOk(cfg) && (cfg.productIds || []).length);
+            const active = !!(cfg && cfg.enabled && _offersWindowOk(cfg) && (cfg.productIds || []).length)
+                && (typeof homeHighlightsVisible === 'undefined' || homeHighlightsVisible !== false);
             if (!active) { block.style.display = 'none'; return; }
             block.style.display = 'block';
             // الهجين (C نهاري / A ليلي) هو الافتراضي في الموقع نفسه — المعاينة بتغيّر الكلاس بنفسها
@@ -14042,6 +14052,48 @@ html, body {
         let _adminOfferPicked = [];
         let _adminBonusDays = [];
 
+        // [HOME-BLOCKS] مفتاح واحد يخفي/يظهر بلوك العروض + كارت ليالي الفاينل مع بعض
+        let homeHighlightsVisible = true;
+
+        function applyHomeBlocksVisibility() {
+            const on = homeHighlightsVisible !== false;
+            const banner = document.getElementById('season-banner');
+            if (banner) {
+                banner.style.display = on ? '' : 'none';
+                if (on) { try { renderSeason(); } catch (e) {} }
+            }
+            if (!on) {
+                const offers = document.getElementById('home-offers-block');
+                if (offers) offers.style.display = 'none';
+            } else {
+                try { renderHomeOffers(); } catch (e) {}
+            }
+            const cb = document.getElementById('admin-home-blocks');
+            const lb = document.getElementById('admin-home-blocks-label');
+            if (cb) cb.checked = on;
+            if (lb) {
+                lb.textContent = on ? 'ظاهر في الرئيسية' : 'مخفي من الرئيسية';
+                lb.style.color = on ? 'var(--success)' : 'var(--text-muted)';
+            }
+        }
+
+        function toggleHomeBlocks(on) {
+            homeHighlightsVisible = !!on;
+            db.collection('questions').doc('--metadata--').set(
+                { homeHighlights: { visible: !!on, updatedAt: Date.now() } }, { merge: true }
+            ).then(() => {
+                applyHomeBlocksVisibility();
+                showToast(on ? '✅ العروض وكارت الفاينل ظهروا في الرئيسية' : '🙈 العروض وكارت الفاينل اتخفوا من الرئيسية');
+                logAdminAction('إظهار/إخفاء بلوك العروض وكارت الفاينل', on ? 'ظاهر' : 'مخفي');
+            }).catch(err => {
+                homeHighlightsVisible = !on;
+                applyHomeBlocksVisibility();
+                const cb = document.getElementById('admin-home-blocks');
+                if (cb) cb.checked = !on;
+                showToast('❌ فشل الحفظ: ' + err.message, 'error');
+            });
+        }
+
         function _refreshOffersEnabledLabel() {
             const cb = document.getElementById('admin-offers-enabled');
             const lb = document.getElementById('admin-offers-enabled-label');
@@ -14053,6 +14105,7 @@ html, body {
 
         async function loadAdminOffers() {
             const cfg = homeOffersCfg || {};
+            applyHomeBlocksVisibility();
             const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
             set('admin-offers-headline', cfg.headline);
             set('admin-offers-start', cfg.startsAt);
