@@ -3626,6 +3626,35 @@ html, body {
             color: #EBD79B; font-size: 10.5px; font-weight: 700; border-radius: 0;
         }
         body.dark-mode .offers-block.of-ac .offers-block-foot:hover { background: none; opacity: .8; }
+
+        /* ══════════════════════════════════════════════════════════════════
+           [LAYOUT] بدائل مكان كارت ليالي الفاينل — ?layout=1|2|3
+           1) شريط رفيع بالعداد بس، والتفاصيل تفتح بالضغط
+           2) العروض الأول، والكارت بعدها
+           3) العروض تطلع أول حاجة في الصفحة، والكارت مكانه
+           ══════════════════════════════════════════════════════════════════ */
+        .sbv-slim {
+            display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 9px 12px;
+            border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+            background: linear-gradient(135deg, #FCF8EF 0%, #F5EEDF 100%);
+            border: 1px solid rgba(201,162,39,.40);
+        }
+        .sbv-slim:active { transform: scale(.995); }
+        .sbv-slim-ico { font-size: 11.5px; color: #C9A227; }
+        .sbv-slim-txt { font-size: 12.5px; font-weight: 800; color: #0F1A2C; }
+        .sbv-slim-count { margin-inline-start: auto; font-size: 10.5px; font-weight: 800;
+            color: #8A6D1F; background: rgba(201,162,39,.16); border-radius: 99px; padding: 3px 9px; white-space: nowrap; }
+        .sbv-slim-chev { font-size: 9.5px; color: #C9A227; transition: transform .2s var(--m-ease, ease); }
+        .sbv-slim.open .sbv-slim-chev { transform: rotate(180deg); }
+        body.dark-mode .sbv-slim {
+            background: linear-gradient(135deg, #16223A 0%, #0F1A2C 100%);
+            border-color: rgba(228,200,124,.30);
+        }
+        body.dark-mode .sbv-slim-txt { color: #F3EAD8; }
+        body.dark-mode .sbv-slim-count { color: #EBD79B; background: rgba(228,200,124,.14); }
+        .sbv-detail { display: none; }
+        .sbv-detail.open { display: block; }
+        .offers-block.of-top { margin-top: 0; margin-bottom: 14px; }
         body.dark-mode .offers-block.of-ac .offers-block-trust { color: rgba(240,234,221,.5); }
     </style>
 
@@ -13429,6 +13458,8 @@ html, body {
             const _style = (_sv === '1' || _sv === '3') ? _sv : '2';   // الافتراضي: كارت «الحصّاد» بالشبح
             // ?figure=1 سيلويت متدرّج | 2 حفر بخطوط ذهبية (بيأثر على كارت «الحصّاد» بس)
             const _figure = new URLSearchParams(location.search).get('figure') === '2' ? '2' : '1';
+            // ?layout=1|2|3 — مكان كارت الفاينل بالنسبة للعروض
+            const _layout = new URLSearchParams(location.search).get('layout') || '0';
             const _countPill = count
                 ? `<span class="sbv-count"><i class="fa-regular fa-clock"></i>${esc(count)}</span>` : '';
             if (_style === '2') {
@@ -13462,6 +13493,46 @@ html, body {
                             ${_countPill}
                         </div>
                     </div>`;
+            }
+
+            // [LAYOUT=1] الكارت يتحول لشريط رفيع بالعداد، والتفاصيل تفتح بالضغط عليه
+            if (_layout === '1') {
+                const _fullCard = banner.innerHTML;
+                banner.innerHTML = `
+                    <div class="sbv-slim" id="sbv-slim" role="button" tabindex="0" aria-expanded="false" onclick="toggleSbvSlim()">
+                        <i class="fa-solid fa-hourglass-half sbv-slim-ico"></i>
+                        <span class="sbv-slim-txt">${esc(title)}</span>
+                        ${count ? `<span class="sbv-slim-count">${esc(count)}</span>` : ''}
+                        <i class="fa-solid fa-chevron-down sbv-slim-chev"></i>
+                    </div>
+                    <div class="sbv-detail" id="sbv-detail">${_fullCard}</div>`;
+            }
+            applyHomeLayout();
+        }
+
+        function toggleSbvSlim() {
+            const bar = document.getElementById('sbv-slim');
+            const det = document.getElementById('sbv-detail');
+            if (!bar || !det) return;
+            const open = det.classList.toggle('open');
+            bar.classList.toggle('open', open);
+            bar.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        // [LAYOUT] ترتيب بلوكات الرئيسية: العروض قبل الكارت (2) أو العروض أول الصفحة (3)
+        function applyHomeLayout() {
+            const q = new URLSearchParams(location.search).get('layout') || '0';
+            const banner = document.getElementById('season-banner');
+            const offers = document.getElementById('home-offers-block');
+            const shell = document.getElementById('dash-subtab-container');
+            if (!banner || !offers || !shell) return;
+            if (q === '2') {
+                if (banner.previousElementSibling !== offers && banner.parentNode === offers.parentNode) {
+                    offers.parentNode.insertBefore(banner, offers.nextSibling);
+                }
+            } else if (q === '3') {
+                offers.classList.add('of-top');
+                if (shell.firstElementChild !== offers) shell.insertBefore(offers, shell.firstElementChild);
             }
         }
 
@@ -13794,6 +13865,7 @@ html, body {
             _renderOffersUrgency(cfg);
             _paintResultOfferStrip(_headline);
             loadOfferCards(cfg);
+            try { applyHomeLayout(); } catch (e) {}
         }
 
         // ── نفس منطق المتجر بالحرف: الخصم المعروض هو اللي المتجر بيعرضه، مفيش أي حساب من عندنا ──
