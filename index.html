@@ -13238,33 +13238,108 @@ html, body {
             <circle cx="65" cy="14" r="1.2" fill="#EBD79B" opacity=".7"/>
             <circle cx="70" cy="34" r=".9"  fill="#EBD79B" opacity=".45"/>
         </svg>`;
-        const _SBV_REAPER_SVG = `<svg viewBox="0 0 116 134" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        // [SEASON-CARD] الشبح — نسختين: (1) سيلويت متدرّج بإضاءة ذهبية  (2) حفر بخطوط ذهبية رفيعة
+        const _SBV_REAPER_A_SVG = `<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
-                <linearGradient id="sbvRobe" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#4E2C36"/>
-                    <stop offset=".5" stop-color="#26111A"/>
+                <linearGradient id="sbvRobeA" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#5A3340"/>
+                    <stop offset=".38" stop-color="#331A24"/>
+                    <stop offset=".78" stop-color="#1B0F17"/>
                     <stop offset="1" stop-color="#140C14" stop-opacity="0"/>
                 </linearGradient>
-                <linearGradient id="sbvBlade" x1="0" y1="1" x2="1" y2="0">
-                    <stop offset="0" stop-color="#B8912B"/><stop offset="1" stop-color="#F4E3B4"/>
+                <linearGradient id="sbvHoodA" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#6B3E4B"/>
+                    <stop offset="1" stop-color="#2A1620"/>
                 </linearGradient>
-                <radialGradient id="sbvHalo" cx=".5" cy=".5" r=".5">
-                    <stop offset="0" stop-color="#F4E3B4" stop-opacity=".16"/>
+                <linearGradient id="sbvBladeA" x1="0" y1="1" x2="1" y2="0">
+                    <stop offset="0" stop-color="#A9822A"/><stop offset=".55" stop-color="#E8D199"/><stop offset="1" stop-color="#F7EBC8"/>
+                </linearGradient>
+                <radialGradient id="sbvVoidA" cx=".5" cy=".42" r=".62">
+                    <stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#120A10"/>
+                </radialGradient>
+                <radialGradient id="sbvHaloA" cx=".5" cy=".5" r=".5">
+                    <stop offset="0" stop-color="#F4E3B4" stop-opacity=".18"/>
+                    <stop offset="1" stop-color="#F4E3B4" stop-opacity="0"/>
+                </radialGradient>
+                <filter id="sbvMistA" x="-40%" y="-70%" width="180%" height="280%"><feGaussianBlur stdDeviation="4.5"/></filter>
+            </defs>
+            <circle cx="60" cy="52" r="44" fill="url(#sbvHaloA)"/>
+            <ellipse cx="60" cy="146" rx="40" ry="6" fill="#F4E3B4" opacity=".12" filter="url(#sbvMistA)"/>
+            <!-- scythe -->
+            <path d="M16 150 L 21 22" stroke="#231620" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M16 150 L 21 22" stroke="#E8DCC8" stroke-width=".65" opacity=".26" stroke-linecap="round"/>
+            <path d="M21 22 C 33 5 63 1 88 9 C 63 8 37 11 24 30 Z" fill="url(#sbvBladeA)"/>
+            <path d="M21 22 C 33 5 63 1 88 9" fill="none" stroke="#FBF3DA" stroke-width=".9" opacity=".65"/>
+            <rect x="17.5" y="84" width="9" height="10.5" rx="2.4" transform="rotate(2 22 89)" fill="#2A1620"/>
+            <rect x="17.5" y="84" width="9" height="10.5" rx="2.4" transform="rotate(2 22 89)" fill="none" stroke="#C9A227" stroke-width=".55" opacity=".5"/>
+            <!-- robe -->
+            <path d="M46 66 C 54 73 66 73 74 66 C 88 84 94 110 96 150 L 24 150 C 26 110 32 84 46 66 Z" fill="url(#sbvRobeA)"/>
+            <path d="M50 70 C 47 92 44 120 43 150" fill="none" stroke="#0E070C" stroke-width="1.5" opacity=".42"/>
+            <path d="M60 74 C 59 98 58 124 58 150" fill="none" stroke="#0E070C" stroke-width="1.3" opacity=".35"/>
+            <path d="M70 70 C 74 94 78 122 81 150" fill="none" stroke="#0E070C" stroke-width="1.5" opacity=".42"/>
+            <path d="M55 72 C 53 96 51 122 50 150" fill="none" stroke="#7A4A58" stroke-width=".9" opacity=".26"/>
+            <path d="M66 72 C 68 96 70 122 71 150" fill="none" stroke="#7A4A58" stroke-width=".9" opacity=".2"/>
+            <!-- sleeve + hand -->
+            <path d="M46 66 C 36 78 31 92 30 106 L 41 108 C 42 94 47 80 55 72 Z" fill="#2A1620"/>
+            <path d="M19 86 C 25 84 30 88 30 94 C 30 100 25 103 21 101 C 17 99 16 93 16 90 Z" fill="#3A2029"/>
+            <path d="M18 88 C 23 87 27 90 27 94" fill="none" stroke="#E8DCC8" stroke-width=".75" opacity=".28"/>
+            <!-- hood -->
+            <path d="M60 30 C 70 30 77 41 77 53 C 77 59 75 63 73 66 L 47 66 C 45 63 43 59 43 53 C 43 41 50 30 60 30 Z" fill="url(#sbvHoodA)"/>
+            <ellipse cx="60" cy="51" rx="8" ry="10" fill="url(#sbvVoidA)"/>
+            <path d="M44 64 C 46 56 50 50 56 47" fill="none" stroke="#0E070C" stroke-width="1.1" opacity=".45"/>
+            <!-- gold rim light -->
+            <path d="M77 53 C 77 41 70 30 60 30" fill="none" stroke="#F4E3B4" stroke-width="1.2" opacity=".4"/>
+            <path d="M73 66 C 88 84 94 110 96 150" fill="none" stroke="#F4E3B4" stroke-width="1.2" opacity=".28"/>
+            <path d="M60 30 C 50 30 43 41 43 53" fill="none" stroke="#8C5A68" stroke-width=".95" opacity=".32"/>
+        </svg>`;
+
+        const _SBV_REAPER_B_SVG = `<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <linearGradient id="sbvInkB" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#F4E3B4"/><stop offset="1" stop-color="#C9A227"/>
+                </linearGradient>
+                <linearGradient id="sbvWashB" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#F4E3B4" stop-opacity=".10"/>
+                    <stop offset="1" stop-color="#F4E3B4" stop-opacity="0"/>
+                </linearGradient>
+                <radialGradient id="sbvHaloB" cx=".5" cy=".5" r=".5">
+                    <stop offset="0" stop-color="#F4E3B4" stop-opacity=".12"/>
                     <stop offset="1" stop-color="#F4E3B4" stop-opacity="0"/>
                 </radialGradient>
             </defs>
-            <circle cx="46" cy="44" r="44" fill="url(#sbvHalo)"/>
-            <!-- scythe leaning behind the figure -->
-            <path d="M96 132 L 60 10" stroke="#E8DCC8" stroke-width="1.7" opacity=".38" stroke-linecap="round"/>
-            <path d="M60 10 C 74 1 96 3 108 16 C 92 11 74 14 62 24 Z" fill="url(#sbvBlade)" opacity=".92"/>
-            <!-- figure -->
-            <path d="M44 16 C 55 16 62 27 62 42 C 62 48 60 53 58 57
-                     C 68 70 72 88 72 134 L 16 134 C 16 88 20 70 30 57
-                     C 28 53 26 48 26 42 C 26 27 33 16 44 16 Z" fill="url(#sbvRobe)"/>
-            <ellipse cx="44" cy="44" rx="8" ry="10.5" fill="#05070C"/>
-            <path d="M30 57 C 35 65 53 65 58 57 C 62 66 60 74 55 78 L 33 78 C 28 74 26 66 30 57 Z" fill="#301B24"/>
-            <path d="M62 42 C 62 27 55 16 44 16" fill="none" stroke="#E8DCC8" stroke-width="1.2" opacity=".3"/>
+            <circle cx="60" cy="52" r="42" fill="url(#sbvHaloB)"/>
+            <g fill="url(#sbvWashB)" stroke="none">
+                <path d="M46 66 C 54 73 66 73 74 66 C 88 84 94 110 96 150 L 24 150 C 26 110 32 84 46 66 Z"/>
+                <path d="M60 26 L 73 50 C 76 58 74 63 71 67 L 49 67 C 46 63 44 58 47 50 Z"/>
+            </g>
+            <g fill="none" stroke="url(#sbvInkB)" stroke-width="1.1" stroke-linecap="round" opacity=".82">
+                <path d="M46 66 C 54 73 66 73 74 66 C 88 84 94 110 96 150"/>
+                <path d="M46 66 C 32 84 26 110 24 150"/>
+                <path d="M46 66 C 54 73 66 73 74 66"/>
+                <path d="M60 26 L 73 50 C 76 58 74 63 71 67"/>
+                <path d="M60 26 L 47 50 C 44 58 46 63 49 67"/>
+                <path d="M52 72 C 49 96 47 124 46 150" opacity=".5"/>
+                <path d="M60 76 C 59 102 58 126 58 150" opacity=".5"/>
+                <path d="M68 72 C 72 98 76 124 78 150" opacity=".5"/>
+                <path d="M46 66 C 36 78 31 92 30 106" opacity=".7"/>
+                <path d="M55 72 C 48 80 43 92 41 108" opacity=".5"/>
+                <path d="M30 106 C 35 108 39 108 41 108" opacity=".65"/>
+                <path d="M50 53 C 56 47 65 47 70 53" opacity=".75"/>
+                <path d="M54 60 C 57 58 63 58 66 60" opacity=".45"/>
+            </g>
+            <g fill="none" stroke="url(#sbvInkB)" stroke-linecap="round">
+                <path d="M16 150 L 21 22" stroke-width="1.5" opacity=".9"/>
+                <path d="M21 22 C 33 5 63 1 88 9 C 63 8 37 11 24 30 Z" stroke-width="1.15" opacity=".95"/>
+                <path d="M24 30 C 33 18 53 11 73 10" stroke-width=".8" opacity=".45"/>
+                <path d="M17 86 L 26 87" stroke-width="1" opacity=".75"/>
+                <path d="M17 94 L 26 95" stroke-width="1" opacity=".75"/>
+            </g>
+            <g fill="none" stroke="url(#sbvInkB)" stroke-width=".75" opacity=".3">
+                <path d="M18 150 C 20 134 21 122 23 114"/>
+                <path d="M96 150 C 95 134 93 122 90 112"/>
+            </g>
         </svg>`;
+
 
         function renderSeason() {
             const strip = document.getElementById('season-strip');
@@ -13291,12 +13366,14 @@ html, body {
             // [SEASON-CARD] ستايل الكارت: ?season=1 (كحلي/ذهبي) | 2 (الحصّاد) | 3 (كريمي تحريري)
             const _sv = new URLSearchParams(location.search).get('season');
             const _style = (_sv === '2' || _sv === '3') ? _sv : '1';
+            // ?figure=1 سيلويت متدرّج | 2 حفر بخطوط ذهبية (بيأثر على كارت «الحصّاد» بس)
+            const _figure = new URLSearchParams(location.search).get('figure') === '2' ? '2' : '1';
             const _countPill = count
                 ? `<span class="sbv-count"><i class="fa-regular fa-clock"></i>${esc(count)}</span>` : '';
             if (_style === '2') {
                 banner.innerHTML = `
                     <div class="sbv-card sb-v2">
-                        <span class="sbv-art">${_SBV_REAPER_SVG}</span>
+                        <span class="sbv-art">${_figure === '2' ? _SBV_REAPER_B_SVG : _SBV_REAPER_A_SVG}</span>
                         <div class="sbv-body">
                             <p class="sb-title">${esc(title)}</p>
                             <p class="sb-sub">${esc(sub)}</p>
