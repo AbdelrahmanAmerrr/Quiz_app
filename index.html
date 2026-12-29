@@ -13521,7 +13521,10 @@ html, body {
 
         // [LAYOUT] ترتيب بلوكات الرئيسية: العروض قبل الكارت (2) أو العروض أول الصفحة (3)
         function applyHomeLayout() {
-            const q = new URLSearchParams(location.search).get('layout') || '0';
+            // الافتراضي بقى 2: العروض الأول، وكارت ليالي الفاينل بعدها.
+            // ?layout=0 يرجّع الترتيب القديم (الكارت الأول)، و1/3 زي ما هما.
+            const _q = new URLSearchParams(location.search).get('layout');
+            const q = (_q === null || _q === '') ? '2' : _q;
             const banner = document.getElementById('season-banner');
             const offers = document.getElementById('home-offers-block');
             const shell = document.getElementById('dash-subtab-container');
