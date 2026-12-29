@@ -13900,8 +13900,11 @@ html, body {
 
         // ── طي/توسيع بلوك العروض — الافتراضي مطوي (سطر واحد) ويفتح بالضغط ──
         const _OFFERS_COLLAPSE_KEY = 'aq_offers_collapsed';
+        // [ALWAYS-OPEN] بلوك العروض في الرئيسية بيفتح دايمًا مع فتح المنصة.
+        // طي الطالب ليه في نفس الجلسة شغّال، بس مفيش حفظ — أول ما يرجع تاني يلاقيه مفتوح.
         function _offersCollapsedPref() {
-            try { const v = localStorage.getItem(_OFFERS_COLLAPSE_KEY); return v === null ? false : v === '1'; } catch (e) { return false; }
+            try { localStorage.removeItem(_OFFERS_COLLAPSE_KEY); } catch (e) {}
+            return false;
         }
         function _applyOffersCollapsed(collapsed) {
             const block = document.getElementById('home-offers-block');
@@ -13916,7 +13919,7 @@ html, body {
             if (!block) return;
             const next = !block.classList.contains('collapsed');
             _applyOffersCollapsed(next);
-            try { localStorage.setItem(_OFFERS_COLLAPSE_KEY, next ? '1' : '0'); } catch (e) {}
+            try { localStorage.removeItem(_OFFERS_COLLAPSE_KEY); } catch (e) {}   // [ALWAYS-OPEN] مفيش حفظ للطي
             if (!next) {
                 // لازم نقيس الماركي والأسماء بعد ما يبقى ظاهر — وإلا السرعة والعرض يطلعوا غلط
                 const remeasure = () => {
