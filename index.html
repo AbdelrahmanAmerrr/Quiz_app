@@ -3419,7 +3419,65 @@ html, body {
         .bonus-row-main span { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
         .bonus-switch { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
         .bonus-del { background: transparent; border: 1px solid var(--border); color: var(--danger); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; flex-shrink: 0; }
-            </style>
+        
+        /* ══════════════════════════════════════════════════════════════════
+           [Motion] تغذية راجعة لمسية — حركة بس. مفيش تغيير في ألوان أو خطوط
+           أو مقاسات أو ترتيب. كلها جوه no-preference فلو المستخدم طالب تقليل
+           الحركة مفيش أي حاجة منها بتشتغل.
+           ══════════════════════════════════════════════════════════════════ */
+        @media (prefers-reduced-motion: no-preference) {
+            :root { --m-ease: cubic-bezier(.22, 1, .36, 1); --m-tap: .13s; --m-slow: .26s; }
+
+            /* منحنى حركة واحد لكل عنصر بيتلمس */
+            .hdr-btn, .streak-chip, .offers-block-head, .offers-block-toggle,
+            .offers-block-foot, .tab-btn, .chapter-chip, .nav-tab-link, .arena-action-btn,
+            .picker-btn, .picker-next-btn, .picker-back-link, .btn-launch, .btn-back-to-dash,
+            .subject-card, .home-quiz-card, .home-code-quiz-card, .offer-card,
+            .ss-claim, .ss-close {
+                transition: transform var(--m-tap) var(--m-ease),
+                            box-shadow var(--m-slow) var(--m-ease),
+                            border-color var(--m-slow) var(--m-ease),
+                            background-color var(--m-slow) var(--m-ease),
+                            color var(--m-slow) var(--m-ease),
+                            opacity var(--m-tap) linear;
+            }
+
+            /* ضغطة: نزول بسيط جدًا — إحساس إن الزرار سمع الضغط */
+            .hdr-btn:active, .streak-chip:active, .offers-block-toggle:active,
+            .offers-block-head:active, .offers-block-foot:active, .tab-btn:active,
+            .chapter-chip:active, .nav-tab-link:active, .arena-action-btn:active,
+            .picker-btn:active, .picker-next-btn:active, .btn-launch:active,
+            .btn-back-to-dash:active, .ss-claim:active, .ss-close:active {
+                transform: scale(.97);
+            }
+            .subject-card:active, .home-quiz-card:active, .home-code-quiz-card:active,
+            .offer-card:active { transform: translateY(-1px) scale(.985); }
+
+            /* هوفر: رفعة خفيفة + ظل ناعم (الموبايل مالوش هوفر فمش بتأثر) */
+            @media (hover: hover) {
+                body:not(.dark-mode) .card:hover       { box-shadow: 0 10px 30px rgba(15,26,44,.10); }
+                body:not(.dark-mode) .subject-card:hover { box-shadow: 0 10px 24px rgba(15,26,44,.12); }
+                .offer-card:hover { transform: translateY(-3px); }
+                body:not(.dark-mode) .offer-card:hover { box-shadow: 0 6px 16px rgba(15,26,44,.12); }
+                body.dark-mode .offer-card:hover       { box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+            }
+
+            /* شيت التتابع: الخلفية بتظهر والشيت بيطلع من تحت */
+            .streak-sheet { opacity: 0; transition: opacity var(--m-slow) var(--m-ease); }
+            .streak-sheet.aq-open { opacity: 1; }
+            .streak-sheet .ss-card { transform: translateY(102%); transition: transform .32s var(--m-ease); }
+            .streak-sheet.aq-open .ss-card { transform: translateY(0); }
+
+            /* الألواح اللي بتظهر بعد ما كانت مخفية: تلاشي + رفعة 6px */
+            @keyframes aqPaneIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+            .aq-pane-in { animation: aqPaneIn .24s var(--m-ease); }
+            .offers-block:not(.collapsed) .offers-marquee,
+            .offers-block:not(.collapsed) .offers-block-foot,
+            .offers-block:not(.collapsed) .offers-block-trust {
+                animation: aqPaneIn .26s var(--m-ease) both;
+            }
+        }
+    </style>
 
             <div id="review-chat-overlay" onclick="if(event.target===this) closeReviewChatPanel();">
                 <div id="review-chat-panel">
@@ -5913,21 +5971,31 @@ html, body {
                 claimed.style.display = (!claimVisible && claimedToday) ? 'inline-block' : 'none';
             }
         }
+        function _aqMotionOK() {
+            try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; }
+        }
         function openStreakSheet() {
             _syncStreakChip();
             const sh = document.getElementById('streak-sheet');
             if (!sh) return;
             // لو أي أب اتحوّل (animation/transform) بيكسر position:fixed — نرفعه دايمًا لـ body
             if (sh.parentElement !== document.body) document.body.appendChild(sh);
+            clearTimeout(sh._aqHide);
             sh.style.display = 'flex';
+            void sh.offsetWidth; // إعادة تشغيل الانتقال حتى لو الشيت اتفتح قبله
+            sh.classList.add('aq-open');
             document.documentElement.style.overflow = 'hidden';
             document.body.style.overflow = 'hidden';
         }
         function closeStreakSheet() {
             const sh = document.getElementById('streak-sheet');
-            if (sh) sh.style.display = 'none';
             document.documentElement.style.overflow = '';
             document.body.style.overflow = '';
+            if (!sh) return;
+            sh.classList.remove('aq-open');
+            clearTimeout(sh._aqHide);
+            if (!_aqMotionOK()) { sh.style.display = 'none'; return; }
+            sh._aqHide = setTimeout(() => { sh.style.display = 'none'; }, 320);
         }
 
         function renderDailyStreakBadge() {
@@ -12734,6 +12802,14 @@ html, body {
             _setTab(mainBtn, which === 'main');
             _setTab(flagBtn, which === 'flagged');
             _setTab(mistBtn, which === 'mistakes');
+
+            // [Motion] التبديل بين تبويبات الملف الشخصي: تلاشي خفيف بدل القطع
+            const _pane = which === 'main' ? mainPane : (which === 'flagged' ? flagPane : mistPane);
+            try {
+                if (_pane && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    _pane.classList.remove('aq-pane-in'); void _pane.offsetWidth; _pane.classList.add('aq-pane-in');
+                }
+            } catch (e) {}
 
             if (which === 'flagged')  loadMyFlaggedQuestions();
             if (which === 'mistakes') loadMyMistakes();
