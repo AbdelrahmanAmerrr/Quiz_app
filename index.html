@@ -4,8 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AmerQuiz - نظام الامتحانات والكويزات</title>
-    <!-- ✅ [UX-R3] أيقونة التاب — نفس علامة المنصة (A ذهبي على كحلي) بدل ما التاب يفضل فاضي ويرمي 404 -->
+    <!-- ✅ أيقونات الموقع: علامة A الذهبية (نفس الدائرة اللي في الهيدر) -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#0F1A2C">
+
+    <!-- ✅ معاينة الرابط في واتساب/فيسبوك/تويتر: صورة العلامة الذهبية -->
+    <meta name="description" content="بنك أسئلة وكويزات لمواد كلية التجارة — ذاكر، امتحن نفسك، وشوف مستواك.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="AmerQuiz">
+    <meta property="og:locale" content="ar_EG">
+    <meta property="og:url" content="https://amerquiz.vercel.app/">
+    <meta property="og:title" content="AmerQuiz - نظام الامتحانات والكويزات">
+    <meta property="og:description" content="بنك أسئلة وكويزات لمواد كلية التجارة — ذاكر، امتحن نفسك، وشوف مستواك.">
+    <meta property="og:image" content="https://amerquiz.vercel.app/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="AmerQuiz — علامة A الذهبية">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AmerQuiz - نظام الامتحانات والكويزات">
+    <meta name="twitter:description" content="بنك أسئلة وكويزات لمواد كلية التجارة — ذاكر، امتحن نفسك، وشوف مستواك.">
+    <meta name="twitter:image" content="https://amerquiz.vercel.app/og-image.png">
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- خطوط الهوية البصرية الجديدة -->
@@ -2291,49 +2314,55 @@ html, body {
                 </div>
 
                 <div id="dash-subtab-container">
-                    <!-- ✅ [إصلاح] بقى جوه تاب "الرئيسية" بس (كان قبل كده برّا الـ3 تابات فظهر في البروفايل واللوحة كمان) —
-                         وبقى صندوق واحد مضغوط بدل صندوقين كبيرين فوق بعض (مكافأة + ستريك) -->
-                    <div id="daily-combo-box" style="display:none; align-items:center; justify-content:space-between; gap:10px; background:var(--bg-gradient); border:1px solid var(--border); border-radius:12px; padding:9px 13px; margin-bottom:14px; flex-wrap:wrap;">
-                        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                            <span style="font-size:19px; flex-shrink:0;">🔥</span>
-                            <div style="min-width:0;">
-                                <div style="font-weight:800; font-size:13px; white-space:nowrap;"><span id="daily-streak-value">0</span> يوم متتالي</div>
-                                <div id="daily-streak-subtext" style="font-size:10.5px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px;"></div>
+
+                    <!-- ── رأس مضغوط: أفاتار + اسم + شيب التتابع + تغيّر الترتيب، ثم 3 أرقام، ثم شريط مستوى رفيع ── -->
+                    <div class="dash-compact-head">
+                        <img id="dash-student-avatar" src="" class="dch-avatar" alt="">
+                        <div class="dch-main">
+                            <div class="dch-line1">
+                                <span id="dash-student-name" class="dch-name"></span>
+                                <button type="button" id="daily-combo-box" class="streak-chip" onclick="openStreakSheet()" style="display:none;" aria-label="تتابع الدخول">
+                                    <i class="fa-solid fa-fire"></i><span id="daily-streak-value">0</span><span class="sc-cta">استلم</span>
+                                </button>
+                                <span id="dash-rank-delta"></span>
+                            </div>
+                            <div class="dch-stats">
+                                <span><i class="fa-solid fa-bolt" style="color:var(--warning)"></i> <b id="stat-xp">0</b></span>
+                                <span><i class="fa-solid fa-award" style="color:var(--primary)"></i> مستوى <b id="stat-level">1</b></span>
+                                <span><i class="fa-solid fa-earth-americas" style="color:#0ea5e9"></i> #<b id="stat-rank">-</b></span>
+                                <span id="stat-completed" style="display:none;"></span>
                             </div>
                         </div>
-                        <button id="daily-claim-btn" onclick="claimDailyReward()" style="display:none; background:var(--primary); color:#fff; font-weight:800; font-size:12px; padding:7px 12px; border:none; border-radius:8px; white-space:nowrap; cursor:pointer; flex-shrink:0;">
-                            استلام تتابع النهاردة 🔥
-                        </button>
                     </div>
-
-                    <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
-                        <img id="dash-student-avatar" src="" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); display: none;">
-                        <h3>أهلاً بك: <span id="dash-student-name" style="color: var(--primary);"></span> <span id="dash-rank-delta" style="font-size:13px; margin-right:10px;"></span></h3>
+                    <div class="dch-progress">
+                        <div class="dch-bar"><div id="progress-xp-fill" class="dch-fill"></div></div>
+                        <span id="progress-xp-text">0 من 50 نقطة</span>
                     </div>
-                    
-                    <div class="stats-grid">
-                        <div class="stat-box"><i class="fa-solid fa-bolt" style="color:var(--warning)"></i><div id="stat-xp">0</div><span>إجمالي النقاط</span></div>
-                        <div class="stat-box"><i class="fa-solid fa-award"></i><div id="stat-level">1</div><span>المستوى</span></div>
-                        <div class="stat-box"><i class="fa-solid fa-earth-americas" style="color:#0ea5e9"></i><div id="stat-rank">-</div><span>الترتيب العام</span></div>
-                        <div id="stat-completed" style="display:none;"></div>
-                    </div>
-
-                    <div style="margin-top: 20px; background: var(--card-bg); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-                        <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 14px;">
-                            <span>🎯 تقدم المستوى الحالي:</span>
-                            <span id="progress-xp-text" style="color: var(--primary);">0 من 50 نقطة</span>
-                        </div>
-                        <div class="xp-progress-container">
-                            <div id="progress-xp-fill" class="xp-progress-bar"></div>
-                        </div>
-                    </div>
-
                     <div id="resume-alert" class="resume-alert-box" style="display:none;">
                         <span>⏸️ عندك امتحان محفوظ في مادة <strong id="resume-subject-name">—</strong> — اضغط «استئناف من حيث توقفت» تحت عشان تكمّل.</span>
                     </div>
 
                     <!-- ثيم الموسم (فاينل/ميدترم..) — بيظهر بس لو الأدمن فعّله من تاب الأدوات -->
                     <div id="season-banner"></div>
+
+                    <!-- ── شريط عروض Amer Shop (عنوان + منتجات بأسعارها الحقيقية) ── -->
+                    <div id="home-offers-block" class="offers-block" style="display:none;">
+                        <div class="offers-block-head" onclick="toggleHomeOffers()" role="button" tabindex="0" aria-label="توسيع أو طي العروض">
+                            <div class="offers-block-title">
+                                <span id="home-offers-headline">عروض من Amer Shop</span>
+                            </div>
+                            <button class="offers-block-toggle" id="home-offers-toggle" aria-label="توسيع أو طي العروض" aria-expanded="false" title="توسيع/طي">
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+                        </div>
+                        <div class="offers-marquee" id="home-offers-marquee">
+                            <div class="offers-track" id="home-offers-cards"></div>
+                        </div>
+                        <a class="offers-block-foot" href="https://amershop.vercel.app/#/products" target="_blank" rel="noopener noreferrer">
+                            كل حاجة في المتجر <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                        <div class="offers-block-trust">الدفع عند الاستلام · توصيل لكل المحافظات</div>
+                    </div>
 
                     <!-- [كويز الكود] أسئلة الكود بقت كويز لوحدها برّه بنك الأسئلة -->
                     <div id="home-code-quiz-section" style="display:none; margin-top:18px;">
@@ -2979,7 +3008,655 @@ html, body {
                         animation: none !important; transition: none !important;
                     }
                 }
-            </style>
+
+        /* ── شريط عروض Amer Shop: سطر واحد رفيع بهوية الموقع، مش بلوك ── */
+        .offers-strip {
+            display: flex; align-items: center; gap: 8px;
+            padding: 7px 12px; margin: 0 0 12px 0;
+            background: var(--primary-light);
+            border: 1px solid var(--border); border-radius: 99px;
+            color: var(--text-main); text-decoration: none;
+            font-size: 12.5px; font-weight: 700; line-height: 1.45;
+            transition: border-color .2s ease, background .2s ease;
+        }
+        .offers-strip:hover { border-color: var(--primary); }
+        .offers-strip .os-icon { color: var(--primary); font-size: 12.5px; flex-shrink: 0; }
+        .offers-strip .os-text {
+            flex: 1; min-width: 0;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .offers-strip .os-cta { flex-shrink: 0; color: var(--primary); font-size: 10px; }
+        body.dark-mode .offers-strip { background: rgba(212,175,55,0.10); }
+        @media (max-width: 359px) {
+            .offers-strip { font-size: 11.5px; padding: 6px 10px; gap: 6px; }
+        }
+
+
+        /* ═══════ الرأس المضغوط في الرئيسية ═══════ */
+        .dash-compact-head { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+        .dch-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+            border: 2px solid var(--primary); flex-shrink: 0; display: none; }
+        .dch-main { min-width: 0; flex: 1; }
+        .dch-line1 { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+        .dch-name { font-size: 14.5px; font-weight: 800; color: var(--text-main);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        #dash-rank-delta { font-size: 10.5px; font-weight: 800; white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .dch-stats { display: flex; align-items: center; gap: 11px; margin-top: 3px;
+            font-size: 10px; font-weight: 700; color: var(--text-muted); flex-wrap: wrap; }
+        .dch-stats span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .dch-stats i { font-size: 9px; }
+        .dch-stats b { color: var(--text-main); font-weight: 800; font-size: 10.5px; }
+        .streak-chip {
+            flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
+            border: 1px solid var(--border); background: rgba(245,158,11,.12); color: #B45309;
+            border-radius: 99px; padding: 2px 8px; font-size: 10.5px; font-weight: 800;
+            cursor: pointer; font-family: inherit; line-height: 1.5;
+        }
+        .streak-chip i { font-size: 9px; color: #EA580C; }
+        .streak-chip .sc-cta { display: none; }
+        .streak-chip.claimable { background: linear-gradient(135deg,#F0DCA0,#C9A227); border-color: transparent; color: #4A3608; }
+        .streak-chip.claimable i { color: #7A3E06; }
+        .streak-chip.claimable .sc-cta { display: inline; font-size: 9.5px; padding-inline-start: 3px;
+            border-inline-start: 1px solid rgba(74,54,8,.28); margin-inline-start: 1px; }
+        body.dark-mode .streak-chip { background: rgba(245,158,11,.18); color: #FBBF24; border-color: rgba(245,158,11,.35); }
+        body.dark-mode .streak-chip i { color: #F59E0B; }
+        body.dark-mode .streak-chip.claimable { background: linear-gradient(135deg,#F0DCA0,#C9A227);
+            color: #3A2A05; border-color: transparent; }
+        .dch-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+        .dch-bar { flex: 1; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+        .dch-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            border-radius: 99px; transition: width .45s ease; }
+        #progress-xp-text { font-size: 9.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+
+        /* ── شيت تفاصيل التتابع ── */
+        .streak-sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+            width: 100vw; height: 100%; height: 100dvh;
+            z-index: 100000; background: rgba(10,15,26,.55);
+            display: flex; align-items: flex-end; justify-content: center;
+            overscroll-behavior: contain; }
+        .ss-card { width: 100%; max-width: 430px; background: var(--card-bg);
+            border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+            box-shadow: 0 -10px 30px rgba(0,0,0,.25); }
+        .ss-head { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 800; color: var(--text-main); }
+        .ss-head i { color: #EA580C; }
+        .ss-days { margin: 10px 0 4px; font-size: 26px; font-weight: 900; color: var(--primary); }
+        .ss-days span:last-child { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+        .ss-nudge { font-size: 11.5px; color: var(--text-muted); line-height: 1.8; min-height: 18px; }
+        .ss-mile { color: var(--primary); font-weight: 700; }
+        .ss-claim i { font-size: 11px; margin-inline-end: 3px; }
+        .ss-claim { margin-top: 14px; width: 100%; background: var(--primary); color: #fff;
+            font-weight: 800; font-size: 13px; padding: 11px 0; border: none; border-radius: 10px; cursor: pointer; }
+        .ss-claimed { margin-top: 14px; width: 100%; text-align: center; font-size: 12px; font-weight: 800; color: var(--success); }
+        .ss-close { margin-top: 10px; width: 100%; background: transparent; border: 1px solid var(--border);
+            color: var(--text-muted); font-weight: 700; font-size: 12.5px; padding: 10px 0; border-radius: 10px; cursor: pointer; }
+
+        /* ── بلوك العروض في الرئيسية ── */
+        .offers-block {
+            margin: 12px 0 2px 0; padding: 10px 10px 8px;
+            background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        .offers-block-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+        .offers-block-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; line-height: 1.45; color: var(--text-main); text-align: right; }
+        .offers-block-sub { display: block; font-size: 10.5px; font-weight: 600; color: var(--text-muted); margin-top: 0; }
+        .offers-block-close {
+            flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+            border: 1px solid var(--border); background: transparent; color: var(--text-muted);
+            font-size: 11px; line-height: 1; cursor: pointer;
+        }
+        /* الحالة المطوية: سطر واحد (عنوان + عداد) — الماركي وزر المتجر بيفتحوا بالضغط */
+        .offers-block-head { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .offers-block-toggle {
+            flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+            border: 1px solid var(--border); background: transparent; color: var(--text-muted);
+            font-size: 10px; line-height: 1; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: transform .22s ease;
+        }
+        .offers-block:not(.collapsed) .offers-block-toggle { transform: rotate(180deg); }
+        .offers-block-trust {
+            font-size: 10px; font-weight: 600; line-height: 1.6;
+            text-align: center; margin-top: 6px; color: var(--text-muted);
+        }
+        .offers-block.collapsed { padding-bottom: 10px; }
+        .offers-block.collapsed .offers-marquee,
+        .offers-block.collapsed .offers-block-foot,
+        .offers-block.collapsed .offers-block-trust { display: none; }
+        .offers-block.collapsed .offers-block-head {
+            margin-bottom: 0; padding-bottom: 0; border-bottom: none; align-items: center;
+        }
+        .offers-block.collapsed .offers-block-title {
+            display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0;
+        }
+        .offers-block.collapsed #home-offers-headline {
+            flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .offers-block.collapsed .offers-block-sub { margin-top: 0; flex: 0 0 auto; white-space: nowrap; }
+        /* الوضع الليلي (A) عنده هيدر بحد سفلي وزر متجر بعرض كامل — بنخفيهم في الطي */
+        body.dark-mode .offers-block.of-ac.collapsed { padding-bottom: 10px; }
+        body.dark-mode .offers-block.of-ac.collapsed .offers-block-head {
+            border-bottom: none; padding-bottom: 0; margin-bottom: 0;
+        }
+        body.dark-mode .offers-block.of-ac.collapsed .offers-block-foot { display: none; }
+        .offers-marquee {
+            position: relative; overflow: hidden; padding: 0;
+            direction: ltr; /* الشريط يبدأ من أول منتج ويلف على الكل (الكروت نفسها rtl) */
+            -webkit-mask-image: linear-gradient(to left, transparent 0, #000 34px, #000 calc(100% - 34px), transparent 100%);
+            mask-image: linear-gradient(to left, transparent 0, #000 34px, #000 calc(100% - 34px), transparent 100%);
+        }
+        .offers-track {
+            display: flex; direction: ltr; width: max-content;
+            gap: 8px; animation-name: offersMarquee; animation-timing-function: linear;
+            animation-iteration-count: infinite; will-change: transform;
+        }
+        .offers-marquee:hover .offers-track,
+        .offers-marquee.paused .offers-track { animation-play-state: paused; }
+        @keyframes offersMarquee {
+            from { transform: translateX(0); }
+            to   { transform: translateX(-50%); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .offers-track { animation: none !important; }
+            .offers-marquee { overflow-x: auto; }
+        }
+        .offer-card {
+            flex: 0 0 92px; direction: rtl;
+            border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+            background: var(--bg-gradient); text-decoration: none; color: inherit;
+            transition: transform .18s ease, border-color .18s ease;
+        }
+        .offer-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+        .offer-card-thumb { position: relative; }
+        .offer-card img, .offer-card-noimg {
+            width: 100%; height: 62px; display: block; object-fit: cover; background: var(--border);
+        }
+        .offer-card-noimg { display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+        .offer-badge {
+            position: absolute; top: 4px; right: 4px;
+            background: var(--danger); color: #fff;
+            font-size: 9px; font-weight: 800; line-height: 1.5;
+            padding: 0 5px; border-radius: 99px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+        }
+        .offer-card-body { padding: 5px 6px 6px; }
+        .offer-card-name {
+            font-size: 9.5px; font-weight: 700; line-height: 1.3; color: var(--text-main);
+            height: 25px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        }
+        .offer-card-price { display: flex; align-items: baseline; gap: 5px; margin-top: 3px; }
+        .offer-card-price b { color: var(--primary); font-size: 11px; font-weight: 800; }
+        .offer-card-price s { color: var(--text-muted); font-size: 9.5px; font-weight: 600; }
+        .offers-block-sub.is-urgency { color: var(--primary); font-weight: 800; }
+        .offers-block-sub i { font-size: 10px; }
+        .offers-block-foot {
+            display: inline-flex; align-items: center; gap: 4px; margin-top: 7px; text-align: right;
+            font-size: 10.5px; font-weight: 700; color: var(--primary); text-decoration: none;
+        }
+        .offers-block-foot i { font-size: 9px; }
+        .offers-block, .offers-block * { text-align: right; }
+        .offers-block-head { text-align: right; }
+
+        /* ═══════ اتجاهات تصميم للشريط (معاينة A / B / C) ═══════ */
+        /* A — فخم: بانل كحلي بإطار ذهبي */
+        .offers-block.of-a {
+            position: relative; overflow: hidden;
+            background:
+                radial-gradient(120% 90% at 88% -20%, rgba(228,200,124,.16) 0%, rgba(228,200,124,0) 60%),
+                linear-gradient(160deg, #16223A 0%, #22314F 55%, #141C2E 100%);
+            border: 1px solid rgba(228,200,124,.6);
+            box-shadow: inset 0 0 0 1px rgba(228,200,124,.14), 0 14px 30px -16px rgba(22,34,58,.7);
+            border-radius: 16px; padding: 12px 12px 9px;
+        }
+        .of-a .offers-block-head {
+            border-bottom: 1px solid rgba(228,200,124,.2);
+            padding-bottom: 9px; margin-bottom: 9px;
+        }
+        .of-a .offers-block-title {
+            display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+            color: #F7F3EA; font-size: 12.5px; font-weight: 800; letter-spacing: .2px;
+        }
+        .of-a #home-offers-headline { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .of-a .offers-block-sub { color: #E4C87C; font-size: 9px; font-weight: 700; margin-top: 0; flex: 0 0 auto; white-space: nowrap; }
+        .of-a .offers-block-sub.is-urgency {
+            display: inline-flex; align-items: center; gap: 4px; margin-top: 0;
+            background: rgba(228,200,124,.14); border: 1px solid rgba(228,200,124,.45);
+            color: #EBD79B; border-radius: 99px; padding: 2px 8px; font-size: 8.5px; font-weight: 700;
+        }
+        .of-a .offers-block-sub.is-urgency i { font-size: 8px; }
+        .of-a .offers-block-close { border-color: rgba(228,200,124,.45); color: #E4C87C; }
+        .of-a .offer-card {
+            background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
+            border: 1px solid rgba(228,200,124,.28);
+            border-radius: 11px; box-shadow: 0 12px 22px -12px rgba(0,0,0,.85);
+        }
+        .of-a .offer-card:hover { border-color: rgba(228,200,124,.6); }
+        .of-a .offer-card-name { color: #F0EADD; }
+        .of-a .offer-card-price b { color: #EBD79B; font-size: 11.5px; }
+        .of-a .offer-card-price s { color: rgba(240,234,221,.45); }
+        .of-a .offer-badge { background: linear-gradient(135deg,#F0DCA0,#C9A227); color: #16223A; letter-spacing: .2px; }
+        .of-a .offers-block-foot {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%; margin-top: 9px; padding: 7px 0; border-radius: 99px;
+            border: 1px solid rgba(228,200,124,.5); background: rgba(228,200,124,.12);
+            color: #EBD79B; font-size: 11px; font-weight: 800;
+        }
+        .of-a .offers-block-foot:hover { background: rgba(228,200,124,.2); }
+        .of-a .offers-block-foot i { font-size: 9px; }
+        body.dark-mode .offers-block.of-a {
+            background:
+                radial-gradient(120% 90% at 88% -20%, rgba(228,200,124,.18) 0%, rgba(228,200,124,0) 60%),
+                linear-gradient(160deg, #1C2A46 0%, #26375C 55%, #172138 100%);
+            border-color: rgba(228,200,124,.55);
+        }
+
+        /* B — حركي وجذاب: تدرّج دافئ + زر واضح */
+        .offers-block.of-b {
+            border: none; border-radius: 18px; padding: 13px 12px 11px;
+            background:
+                radial-gradient(130% 120% at 12% 0%, rgba(255,214,150,.5) 0%, rgba(255,214,150,0) 58%),
+                linear-gradient(115deg, #7B1E3A 0%, #B33A1B 55%, #D98324 100%);
+            box-shadow: 0 16px 32px -20px rgba(123,30,58,.7);
+        }
+        .of-b .offers-block-title { color: #fff; font-size: 16px; font-weight: 900; line-height: 1.35; text-shadow: 0 1px 10px rgba(0,0,0,.28); }
+        .of-b .offers-block-sub { color: rgba(255,255,255,.9); font-size: 9.5px; font-weight: 700; margin-top: 4px; }
+        .of-b .offers-block-sub.is-urgency {
+            display: inline-flex; align-items: center; gap: 5px; margin-top: 6px;
+            background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.4);
+            color: #fff; border-radius: 99px; padding: 2px 9px; font-size: 9.5px; font-weight: 800;
+        }
+        .of-b .offers-block-close { border-color: rgba(255,255,255,.5); color: #fff; }
+        .of-b .offer-card {
+            background: #FFF7EE; border: none; border-radius: 10px;
+            box-shadow: 0 10px 20px -12px rgba(0,0,0,.55); position: relative; overflow: hidden;
+        }
+        .of-b .offer-card::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 20%;
+            background: linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,0)); pointer-events: none;
+        }
+        .of-b .offer-card-name { color: #3A1F14; }
+        .of-b .offer-card-price b { color: #B33A1B; }
+        .of-b .offer-card-price s { color: rgba(58,31,20,.45); }
+        .of-b .offer-badge { background: linear-gradient(135deg,#D98324,#B33A1B); color: #fff; }
+        .of-b .offers-block-foot {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%; margin-top: 10px; padding: 8px 0; border-radius: 99px;
+            background: #fff; color: #7B1E3A; font-size: 11.5px; font-weight: 900;
+            box-shadow: 0 8px 16px -10px rgba(0,0,0,.5);
+        }
+        .of-b .offers-block-foot i { font-size: 10px; }
+
+        /* C — نضيف وأنيق: كريمي بدون صناديق */
+        .offers-block.of-c {
+            background: #FAF6EE; border: none; border-radius: 14px; padding: 14px 12px 11px;
+            box-shadow: inset 0 0 0 1px rgba(201,162,39,.2);
+        }
+        .of-c .offers-block-title { color: #2A2118; font-size: 12px; font-weight: 700; letter-spacing: .2px; }
+        .of-c .offers-block-sub { color: #8A7A5C; font-size: 9.5px; font-weight: 600; margin-top: 3px; }
+        .of-c .offers-block-sub.is-urgency { color: #9A7B2E; font-weight: 700; }
+        .of-c .offers-block-close { border-color: rgba(42,33,24,.18); color: #8A7A5C; }
+        .of-c .offer-card { border: none; background: transparent; border-radius: 0; flex: 0 0 100px; position: relative; }
+        .of-c .offer-card::after {
+            content: ''; position: absolute; top: 4px; bottom: 4px; inset-inline-end: -7px;
+            width: 1px; background: rgba(201,162,39,.35);
+        }
+        .of-c .offer-card img, .of-c .offer-card-noimg { height: 84px; border-radius: 8px; }
+        .of-c .offer-card-name { color: #4A3F2E; font-size: 9px; font-weight: 600; }
+        .of-c .offer-card-price b { color: #8A6A1F; font-size: 10.5px; }
+        .of-c .offer-card-price s { color: #A99B85; font-size: 9px; }
+        .of-c .offer-badge {
+            background: rgba(255,255,255,.9); color: #B33A1B; box-shadow: none;
+            font-size: 8.5px; padding: 0 5px; top: 5px; right: 5px;
+        }
+        .of-c .offers-block-foot {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%; margin-top: 10px; padding: 7px 0; border-radius: 99px;
+            border: 1px solid rgba(201,162,39,.45); background: rgba(201,162,39,.10);
+            color: #8A6A1F; font-size: 11px; font-weight: 800;
+        }
+        .of-c .offers-block-foot:hover { background: rgba(201,162,39,.18); }
+        .of-c .offers-block-foot i { font-size: 9px; }
+        body.dark-mode .offers-block.of-c { background: #141A24; box-shadow: inset 0 0 0 1px rgba(201,162,39,.25); }
+        body.dark-mode .of-c .offers-block-title { color: #EDE7DA; }
+        body.dark-mode .of-c .offers-block-sub { color: #A79A80; }
+        body.dark-mode .of-c .offer-card-name { color: #CFC6B4; }
+        body.dark-mode .of-c .offers-block-close { border-color: rgba(237,231,218,.25); color: #A79A80; }
+
+        /* ── الهجين: C في النهاري و A في الوضع الليلي ── */
+        /* C — نضيف وأنيق: كريمي بدون صناديق */ .offers-block.of-ac { background: #FAF6EE; border: none; border-radius: 14px; padding: 14px 12px 11px;
+            box-shadow: inset 0 0 0 1px rgba(201,162,39,.2); }
+        .of-ac .offers-block-title { color: #2A2118; font-size: 12px; font-weight: 700; letter-spacing: .2px; }
+        .of-ac .offers-block-sub { color: #8A7A5C; font-size: 9.5px; font-weight: 600; margin-top: 3px; }
+        .of-ac .offers-block-sub.is-urgency { color: #9A7B2E; font-weight: 700; }
+        .of-ac .offers-block-close { border-color: rgba(42,33,24,.18); color: #8A7A5C; }
+        .of-ac .offers-block-toggle { border-color: rgba(42,33,24,.18); color: #8A7A5C; }
+        .of-ac .offer-card { border: none; background: transparent; border-radius: 0; flex: 0 0 95px; position: relative; }
+        .of-ac .offer-card::after { content: ''; position: absolute; top: 4px; bottom: 4px; inset-inline-end: -7px;
+            width: 1px; background: rgba(201,162,39,.35); }
+        .of-ac .offer-card img, .of-ac .offer-card-noimg { height: 84px; border-radius: 8px; }
+        .of-ac .offer-card-name { color: #4A3F2E; font-size: 9px; font-weight: 600; }
+        .of-ac .offer-card-price b { color: #8A6A1F; font-size: 10.5px; }
+        .of-ac .offer-card-price s { color: #A99B85; font-size: 9px; }
+        .of-ac .offer-badge { background: rgba(255,255,255,.9); color: #B33A1B; box-shadow: none;
+            font-size: 8.5px; padding: 0 5px; top: 5px; right: 5px; }
+        .of-ac .offers-block-foot {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%; margin-top: 10px; padding: 7px 0; border-radius: 99px;
+            border: 1px solid rgba(201,162,39,.55); background: rgba(201,162,39,.14);
+            color: #7A5D18; font-size: 11px; font-weight: 800;
+        }
+        .of-ac .offers-block-foot:hover { background: rgba(201,162,39,.22); }
+        .of-ac .offers-block-foot i { font-size: 9px; }
+        .of-ac .offers-block-trust { color: #8A7A5C; }
+
+        body.dark-mode /* A — فخم: بانل كحلي بإطار ذهبي */ .offers-block.of-ac { position: relative; overflow: hidden;
+            background:
+                radial-gradient(120% 90% at 88% -20%, rgba(228,200,124,.16) 0%, rgba(228,200,124,0) 60%),
+                linear-gradient(160deg, #16223A 0%, #22314F 55%, #141C2E 100%);
+            border: 1px solid rgba(228,200,124,.6);
+            box-shadow: inset 0 0 0 1px rgba(228,200,124,.14), 0 14px 30px -16px rgba(22,34,58,.7);
+            border-radius: 16px; padding: 12px 12px 9px; }
+        body.dark-mode .of-ac .offers-block-head { border-bottom: 1px solid rgba(228,200,124,.2);
+            padding-bottom: 9px; margin-bottom: 9px; }
+        body.dark-mode .of-ac .offers-block-title { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+            color: #F7F3EA; font-size: 12.5px; font-weight: 800; letter-spacing: .2px; }
+        body.dark-mode .of-ac #home-offers-headline { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        body.dark-mode .of-ac .offers-block-sub { color: #E4C87C; font-size: 9px; font-weight: 700; margin-top: 0; flex: 0 0 auto; white-space: nowrap; }
+        body.dark-mode .of-ac .offers-block-sub.is-urgency { display: inline-flex; align-items: center; gap: 4px; margin-top: 0;
+            background: rgba(228,200,124,.14); border: 1px solid rgba(228,200,124,.45);
+            color: #EBD79B; border-radius: 99px; padding: 2px 8px; font-size: 8.5px; font-weight: 700; }
+        body.dark-mode .of-ac .offers-block-sub.is-urgency i { font-size: 8px; }
+        body.dark-mode .of-ac .offers-block-close { border-color: rgba(228,200,124,.45); color: #E4C87C; }
+        body.dark-mode .of-ac .offers-block-toggle { border-color: rgba(228,200,124,.45); color: #E4C87C; }
+        body.dark-mode .of-ac .offer-card { background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
+            border: 1px solid rgba(228,200,124,.28);
+            border-radius: 11px; box-shadow: 0 12px 22px -12px rgba(0,0,0,.85); }
+        body.dark-mode .of-ac .offer-card:hover { border-color: rgba(228,200,124,.6); }
+        body.dark-mode .of-ac .offer-card-name { color: #F0EADD; }
+        body.dark-mode .of-ac .offer-card-price b { color: #EBD79B; font-size: 11.5px; }
+        body.dark-mode .of-ac .offer-card-price s { color: rgba(240,234,221,.45); }
+        body.dark-mode .of-ac .offer-badge { background: linear-gradient(135deg,#F0DCA0,#C9A227); color: #16223A; letter-spacing: .2px; }
+        body.dark-mode .of-ac .offers-block-foot { display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%; margin-top: 9px; padding: 7px 0; border-radius: 99px;
+            border: 1px solid rgba(228,200,124,.5); background: rgba(228,200,124,.12);
+            color: #EBD79B; font-size: 11px; font-weight: 800; }
+        body.dark-mode .of-ac .offers-block-foot:hover { background: rgba(228,200,124,.2); }
+        body.dark-mode .of-ac .offers-block-foot i { font-size: 9px; }
+        body.dark-mode .of-ac .offers-block-trust { color: rgba(240,234,221,.58); }
+        body.dark-mode .offers-block.of-ac { background:
+                radial-gradient(120% 90% at 88% -20%, rgba(228,200,124,.18) 0%, rgba(228,200,124,0) 60%),
+                linear-gradient(160deg, #1C2A46 0%, #26375C 55%, #172138 100%);
+            border-color: rgba(228,200,124,.55); }
+
+        /* ── أدمن: اختيار منتجات العروض ── */
+        .offers-pick {
+            display: flex; align-items: center; gap: 9px; padding: 7px 10px;
+            border-bottom: 1px solid var(--border); cursor: pointer; font-size: 12.5px;
+        }
+        .offers-pick:last-child { border-bottom: none; }
+        .offers-pick.on { background: var(--primary-light); }
+        .offers-pick img, .offers-pick .op-noimg {
+            width: 34px; height: 34px; border-radius: 8px; object-fit: cover;
+            flex-shrink: 0; background: var(--border);
+            display: flex; align-items: center; justify-content: center; color: var(--text-muted);
+        }
+        .offers-pick .op-name {
+            flex: 1; min-width: 0; font-weight: 600; line-height: 1.4;
+            overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            text-align: right;
+        }
+        .offers-pick .op-price { flex-shrink: 0; font-weight: 800; color: var(--primary); font-size: 12px; text-align: left; }
+
+        /* ── أدمن: الأيام الخاصة ── */
+        .bonus-row {
+            display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+            border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px;
+            background: var(--card-bg);
+        }
+        .bonus-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .bonus-row-main strong { font-size: 13px; }
+        .bonus-row-main span { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+        .bonus-switch { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
+        .bonus-del { background: transparent; border: 1px solid var(--border); color: var(--danger); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; flex-shrink: 0; }
+        
+        /* ══════════════════════════════════════════════════════════════════
+           [Motion] تغذية راجعة لمسية — حركة بس. مفيش تغيير في ألوان أو خطوط
+           أو مقاسات أو ترتيب. كلها جوه no-preference فلو المستخدم طالب تقليل
+           الحركة مفيش أي حاجة منها بتشتغل.
+           ══════════════════════════════════════════════════════════════════ */
+        @media (prefers-reduced-motion: no-preference) {
+            :root { --m-ease: cubic-bezier(.22, 1, .36, 1); --m-tap: .13s; --m-slow: .26s; }
+
+            /* منحنى حركة واحد لكل عنصر بيتلمس */
+            .hdr-btn, .streak-chip, .offers-block-head, .offers-block-toggle,
+            .offers-block-foot, .tab-btn, .chapter-chip, .nav-tab-link, .arena-action-btn,
+            .picker-btn, .picker-next-btn, .picker-back-link, .btn-launch, .btn-back-to-dash,
+            .subject-card, .home-quiz-card, .home-code-quiz-card, .offer-card,
+            .ss-claim, .ss-close {
+                transition: transform var(--m-tap) var(--m-ease),
+                            box-shadow var(--m-slow) var(--m-ease),
+                            border-color var(--m-slow) var(--m-ease),
+                            background-color var(--m-slow) var(--m-ease),
+                            color var(--m-slow) var(--m-ease),
+                            opacity var(--m-tap) linear;
+            }
+
+            /* ضغطة: نزول بسيط جدًا — إحساس إن الزرار سمع الضغط */
+            .hdr-btn:active, .streak-chip:active, .offers-block-toggle:active,
+            .offers-block-head:active, .offers-block-foot:active, .tab-btn:active,
+            .chapter-chip:active, .nav-tab-link:active, .arena-action-btn:active,
+            .picker-btn:active, .picker-next-btn:active, .btn-launch:active,
+            .btn-back-to-dash:active, .ss-claim:active, .ss-close:active {
+                transform: scale(.97);
+            }
+            .subject-card:active, .home-quiz-card:active, .home-code-quiz-card:active,
+            .offer-card:active { transform: translateY(-1px) scale(.985); }
+
+            /* هوفر: رفعة خفيفة + ظل ناعم (الموبايل مالوش هوفر فمش بتأثر) */
+            @media (hover: hover) {
+                body:not(.dark-mode) .card:hover       { box-shadow: 0 10px 30px rgba(15,26,44,.10); }
+                body:not(.dark-mode) .subject-card:hover { box-shadow: 0 10px 24px rgba(15,26,44,.12); }
+                .offer-card:hover { transform: translateY(-3px); }
+                body:not(.dark-mode) .offer-card:hover { box-shadow: 0 6px 16px rgba(15,26,44,.12); }
+                body.dark-mode .offer-card:hover       { box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+            }
+
+            /* شيت التتابع: الخلفية بتظهر والشيت بيطلع من تحت */
+            .streak-sheet { opacity: 0; transition: opacity var(--m-slow) var(--m-ease); }
+            .streak-sheet.aq-open { opacity: 1; }
+            .streak-sheet .ss-card { transform: translateY(102%); transition: transform .32s var(--m-ease); }
+            .streak-sheet.aq-open .ss-card { transform: translateY(0); }
+
+            /* الألواح اللي بتظهر بعد ما كانت مخفية: تلاشي + رفعة 6px */
+            @keyframes aqPaneIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+            .aq-pane-in { animation: aqPaneIn .24s var(--m-ease); }
+            .offers-block:not(.collapsed) .offers-marquee,
+            .offers-block:not(.collapsed) .offers-block-foot,
+            .offers-block:not(.collapsed) .offers-block-trust {
+                animation: aqPaneIn .26s var(--m-ease) both;
+            }
+        }
+
+        /* ══ عروض Amer Shop — نسخة مختصرة لشاشة النتيجة (نفس الكروت، أصغر) ══ */
+        .result-offers-block { margin: 0 0 14px; animation: aqPaneIn .3s var(--m-ease) both; }
+        .ro-row {
+            display: flex; gap: 7px; direction: ltr;
+            overflow-x: auto; overflow-y: hidden; padding: 1px 0;
+            -webkit-overflow-scrolling: touch; scrollbar-width: none;
+            scroll-snap-type: x proximity;
+        }
+        .ro-row::-webkit-scrollbar { display: none; }
+        .ro-row .offer-card { flex: 0 0 76px; scroll-snap-align: start; }
+        .ro-row .offer-card img, .ro-row .offer-card-noimg { height: 56px; border-radius: 7px; }
+        .ro-row .offer-card-body { padding: 3px 4px 4px; }
+        .ro-row .offer-card-name { font-size: 8.5px; line-height: 1.25; height: 22px; }
+        .ro-row .offer-card-price { gap: 3px; margin-top: 2px; }
+        .ro-row .offer-card-price b { font-size: 9.5px; }
+        .ro-row .offer-card-price s { font-size: 8px; }
+        .ro-row .offer-badge { font-size: 7.5px; padding: 0 4px; top: 3px; right: 3px; }
+        .ro-row .offer-card::after { top: 3px; bottom: 3px; inset-inline-end: -6px; }
+
+        /* ══════════════════════════════════════════════════════════════
+           [SEASON-CARD] كارت «ليالي الفاينل» — 3 اتجاهات احترافية.
+           نفس الكلام ونفس الوظيفة، الشكل بس. يتختار بالـ ?season=1|2|3
+           ══════════════════════════════════════════════════════════════ */
+        .sbv-card { position: relative; overflow: hidden; margin-top: 14px; border-radius: 16px;
+            font-family: inherit; }
+        .sbv-card .sbv-body { flex: 1; min-width: 0; text-align: right; }
+        .sbv-card .sb-title { margin: 0; line-height: 1.28; font-weight: 900;
+            font-family: 'Playfair Display', serif; }
+        .sbv-card .sb-sub { margin: 4px 0 0; }
+        .sbv-count { display: inline-flex; align-items: center; gap: 6px; font-weight: 800;
+            border-radius: 99px; padding: 5px 12px; font-size: 11.5px; }
+        .sbv-count i { font-size: 10px; }
+
+        /* ── 1) «ليل» — كحلي وذهبي، قمر وهلال، تكوين هادي ── */
+        .sb-v1 { padding: 17px 18px 15px; color: #F3EAD8;
+            background: linear-gradient(160deg, #0F1A2C 0%, #16223A 55%, #0B1424 100%);
+            border: 1px solid rgba(228,200,124,.42);
+            box-shadow: 0 16px 32px -20px rgba(11,20,36,.8); }
+        .sb-v1::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(120% 95% at 14% 16%, rgba(228,200,124,.17), rgba(228,200,124,0) 62%); }
+        .sb-v1 .sbv-art { position: absolute; left: 14px; top: 12px; width: 74px; height: 74px; opacity: .95; pointer-events: none; }
+        .sb-v1 .sb-title { font-size: 21px; color: #F6EEDC; }
+        .sb-v1 .sb-sub { font-size: 12px; color: rgba(240,234,221,.62); }
+        .sb-v1 .sbv-count { margin-top: 12px; color: #EBD79B; background: rgba(228,200,124,.10);
+            border: 1px solid rgba(228,200,124,.5); }
+
+        /* ── 2) «الحصّاد» — سينمائي: نبيتي لكحلي، سيلويت نضيف بقبضة ذهبية ── */
+        .sb-v2 { padding: 13px 14px 11px; color: #F3EAD8; min-height: 96px;
+            display: flex; align-items: flex-end; gap: 10px;
+            background: linear-gradient(118deg, #150D15 0%, #26111B 46%, #0F1A2C 100%);
+            border: 1px solid rgba(228,200,124,.34);
+            box-shadow: 0 14px 26px -20px rgba(20,8,12,.75); }
+        .sb-v2 .sbv-art { flex: 0 0 70px; height: 84px; align-self: flex-end; margin-bottom: -8px; opacity: .96; }
+        .sb-v2 .sbv-art svg { display: block; width: 100%; height: 100%; }
+        .sb-v2 .sb-title { font-size: 18px; color: #F6EEDC; }
+        .sb-v2 .sb-sub { font-size: 11.5px; color: rgba(240,234,221,.62); }
+        .sb-v2 .sbv-count { margin-top: 7px; padding: 4px 10px; font-size: 10.5px; color: #EBD79B; background: rgba(228,200,124,.10);
+            border: 1px solid rgba(228,200,124,.45); }
+
+        /* ── 3) «ورق» — كريمي تحريري، رقم العدّاد هو البطل ── */
+        .sb-v3 { padding: 16px 18px; display: flex; align-items: center; gap: 14px;
+            background: #FAF6EE; border: 1px solid rgba(201,162,39,.38); color: #1B2436; }
+        .sb-v3::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 2px;
+            background: linear-gradient(90deg, rgba(201,162,39,0), rgba(201,162,39,.8), rgba(201,162,39,0)); }
+        .sb-v3 .sb-title { font-size: 20px; color: #14203A; }
+        .sb-v3 .sb-sub { font-size: 12px; color: #6B6250; }
+        .sb-v3 .sbv-num { flex: 0 0 auto; text-align: center; padding-inline-start: 4px; }
+        .sb-v3 .sbv-num b { display: block; font-family: 'Playfair Display', serif; font-weight: 900;
+            font-size: 30px; line-height: 1.05; color: #B8912B; }
+        .sb-v3 .sbv-num span { display: block; margin-top: 2px; font-size: 10px; font-weight: 800; color: #8A7A5C; }
+        .sb-v3 .sbv-count { margin-top: 8px; color: #7A5D18; background: rgba(201,162,39,.12);
+            border: 1px solid rgba(201,162,39,.45); }
+        body.dark-mode .sb-v3 { background: linear-gradient(158deg, #101A2B 0%, #16223A 60%, #0E1728 100%);
+            border-color: rgba(228,200,124,.4); color: #F3EAD8; }
+        body.dark-mode .sb-v3 .sb-title { color: #F6EEDC; }
+        body.dark-mode .sb-v3 .sb-sub { color: rgba(240,234,221,.62); }
+        body.dark-mode .sb-v3 .sbv-num b { color: #EBD79B; }
+        body.dark-mode .sb-v3 .sbv-num span { color: rgba(240,234,221,.6); }
+        body.dark-mode .sb-v3 .sbv-count { color: #EBD79B; background: rgba(228,200,124,.1);
+            border-color: rgba(228,200,124,.45); }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .sbv-card { animation: aqPaneIn .34s var(--m-ease) both; }
+            .sb-v1::before { animation: sbvGlow 9s ease-in-out infinite; }
+            .sb-v2 .sbv-art { transform-origin: 50% 100%; animation: sbvSway 7.5s ease-in-out infinite; }
+            .sb-v3 .sbv-num b { animation: sbvNumIn .5s var(--m-ease) both; }
+        }
+        @keyframes sbvGlow { 0%,100% { opacity: .55; } 50% { opacity: .95; } }
+        @keyframes sbvSway { 0%,100% { transform: rotate(-.7deg); } 50% { transform: rotate(.7deg); } }
+        @keyframes sbvNumIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+        /* ══════════════════════════════════════════════════════════════════
+           [CALM] تخفيف الوزن البصري: لون واحد للتمييز (كحلي/ذهبي)، وكارت
+           ليالي الفاينل هو نقطة التركيز الوحيدة. مفيش حذف لأي ميزة أو نص.
+           ══════════════════════════════════════════════════════════════════ */
+        /* كارت كويز الكود: من الأحمر لكارت كريمي بحدّ ذهبي — كحلي في الدارك بس */
+        .home-code-quiz-card {
+            background: linear-gradient(135deg, #FCF8EF 0%, #F5EEDF 100%); color: #14203A;
+            border: 1px solid rgba(201,162,39,.40);
+            box-shadow: 0 4px 14px rgba(15,26,44,.06);
+        }
+        .home-code-quiz-card:hover { box-shadow: 0 8px 18px rgba(15,26,44,.10); }
+        .home-code-quiz-icon { background: #14203A; color: #EBD79B; }
+        .home-code-quiz-card .home-quiz-card-meta { color: rgba(20,32,58,.58); }
+        .home-code-quiz-card .home-quiz-card-title { color: #0F1A2C; }
+        body.dark-mode .home-code-quiz-card {
+            background: linear-gradient(135deg, #16223A 0%, #0F1A2C 100%); color: #F3EAD8;
+            border-color: rgba(228,200,124,.26);
+            box-shadow: 0 6px 18px rgba(0,0,0,.28);
+        }
+        body.dark-mode .home-code-quiz-icon { background: rgba(228,200,124,.16); color: #EBD79B; }
+        body.dark-mode .home-code-quiz-card .home-quiz-card-meta { color: rgba(240,234,221,.66); }
+        body.dark-mode .home-code-quiz-card .home-quiz-card-title { color: #F6EEDC; }
+        .home-quiz-card {
+            background: linear-gradient(135deg, #1B2B49 0%, #14203A 100%); color: #F3EAD8;
+            border: 1px solid rgba(228,200,124,.24);
+            box-shadow: 0 5px 16px rgba(15,26,44,.16);
+        }
+        .home-quiz-card:hover { box-shadow: 0 8px 20px rgba(15,26,44,.22); }
+        .home-quiz-card-icon { background: rgba(228,200,124,.18); box-shadow: inset 0 0 0 1.5px rgba(228,200,124,.3); color: #EBD79B; }
+
+        /* بلوك العروض: نفس المحتوى، بدون بانل ملوّن — أهدى من كارت الفاينل */
+        .offers-block.of-ac {
+            background: transparent; border: none; box-shadow: none;
+            padding: 4px 2px 0; border-radius: 0;
+            border-top: 1px solid rgba(15,26,44,.10);
+        }
+        body.dark-mode .offers-block.of-ac {
+            background: transparent; border: none; box-shadow: none;
+            border-top: 1px solid rgba(228,200,124,.18); border-radius: 0; padding: 4px 2px 0;
+        }
+        .offers-block.of-ac .offers-block-head { border-bottom: none; margin-bottom: 6px; }
+        .offers-block.of-ac .offers-block-title { color: var(--text-main); font-size: 11.5px; font-weight: 800; letter-spacing: .2px; }
+        body.dark-mode .offers-block.of-ac .offers-block-title { color: rgba(240,234,221,.86); }
+        .offers-block.of-ac .offers-block-toggle { border-color: rgba(15,26,44,.16); color: var(--text-muted); }
+        body.dark-mode .offers-block.of-ac .offers-block-toggle { border-color: rgba(228,200,124,.28); color: rgba(240,234,221,.7); }
+        .offers-block.of-ac .offers-block-foot {
+            display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px;
+            width: auto; margin-top: 6px; padding: 0; border: none; background: none;
+            color: var(--primary); font-size: 10.5px; font-weight: 700;
+        }
+        .offers-block.of-ac .offers-block-foot:hover { background: none; opacity: .8; }
+        .offers-block.of-ac .offers-block-trust { color: var(--text-muted); opacity: .8; margin-top: 4px; }
+        body.dark-mode .offers-block.of-ac .offers-block-foot {
+            display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px;
+            width: auto; margin-top: 6px; padding: 0; border: none; background: none;
+            color: #EBD79B; font-size: 10.5px; font-weight: 700; border-radius: 0;
+        }
+        body.dark-mode .offers-block.of-ac .offers-block-foot:hover { background: none; opacity: .8; }
+
+        /* ══════════════════════════════════════════════════════════════════
+           [LAYOUT] بدائل مكان كارت ليالي الفاينل — ?layout=1|2|3
+           1) شريط رفيع بالعداد بس، والتفاصيل تفتح بالضغط
+           2) العروض الأول، والكارت بعدها
+           3) العروض تطلع أول حاجة في الصفحة، والكارت مكانه
+           ══════════════════════════════════════════════════════════════════ */
+        .sbv-slim {
+            display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 9px 12px;
+            border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+            background: linear-gradient(135deg, #FCF8EF 0%, #F5EEDF 100%);
+            border: 1px solid rgba(201,162,39,.40);
+        }
+        .sbv-slim:active { transform: scale(.995); }
+        .sbv-slim-ico { font-size: 11.5px; color: #C9A227; }
+        .sbv-slim-txt { font-size: 12.5px; font-weight: 800; color: #0F1A2C; }
+        .sbv-slim-count { margin-inline-start: auto; font-size: 10.5px; font-weight: 800;
+            color: #8A6D1F; background: rgba(201,162,39,.16); border-radius: 99px; padding: 3px 9px; white-space: nowrap; }
+        .sbv-slim-chev { font-size: 9.5px; color: #C9A227; transition: transform .2s var(--m-ease, ease); }
+        .sbv-slim.open .sbv-slim-chev { transform: rotate(180deg); }
+        body.dark-mode .sbv-slim {
+            background: linear-gradient(135deg, #16223A 0%, #0F1A2C 100%);
+            border-color: rgba(228,200,124,.30);
+        }
+        body.dark-mode .sbv-slim-txt { color: #F3EAD8; }
+        body.dark-mode .sbv-slim-count { color: #EBD79B; background: rgba(228,200,124,.14); }
+        .sbv-detail { display: none; }
+        .sbv-detail.open { display: block; }
+        .offers-block.of-top { margin-top: 0; margin-bottom: 14px; }
+        body.dark-mode .offers-block.of-ac .offers-block-trust { color: rgba(240,234,221,.5); }
+    </style>
 
             <div id="review-chat-overlay" onclick="if(event.target===this) closeReviewChatPanel();">
                 <div id="review-chat-panel">
@@ -3026,6 +3703,16 @@ html, body {
                 </div>
 
                 <p id="result-xp-status" style="text-align: center; font-weight: bold; font-size: 15px; margin-bottom: 25px;"></p>
+
+                <!-- ── عروض Amer Shop بعد ما الطالب يشوف درجته — نسخة مختصرة (عنوان + صف كروت) ── -->
+                <div id="result-offers-block" class="result-offers-block" style="display:none;">
+                    <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 6px 0; padding-top: 5px; padding-bottom: 5px;">
+                        <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
+                        <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
+                        <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
+                    </a>
+                    <div class="ro-row" id="result-offers-cards"></div>
+                </div>
 
                 <!-- ✅ [FIX] شريط تنبيه لو فشل حفظ النتيجة على السيرفر (انقطاع نت وقت التسليم) - مخفي افتراضياً -->
                 <div id="save-result-error-banner" style="display:none; background:#fef2f2; border:1.5px solid var(--danger); border-radius:10px; padding:14px; margin-bottom:20px; text-align:center;">
@@ -3487,6 +4174,79 @@ html, body {
                 <!-- ══════════ تبويب: الأدوات ══════════ -->
                 <div id="tab-tools" class="admin-tab-content hidden-tab">
                     <h3>⚙️ أدوات الإدارة والصيانة</h3>
+
+                    <details class="tools-sec" open>
+                        <summary><span class="ts-t"><i class="fa-solid fa-bag-shopping"></i> عروض الصفحة الرئيسية</span><span class="ts-d">عنوان + منتجات من متجر Amer Shop + مدة العرض</span></summary>
+                        <div class="tools-sec-body">
+                            <label style="display:flex; align-items:center; gap:9px; font-weight:800; font-size:13.5px; background:var(--card-bg); border-radius:8px; padding:10px 14px; margin-bottom:8px; cursor:pointer; border:1px solid var(--border);">
+                                <input type="checkbox" id="admin-home-blocks" onchange="toggleHomeBlocks(this.checked)" style="width:18px; height:18px; flex-shrink:0;">
+                                <span id="admin-home-blocks-label" style="color:var(--text-muted);">ظاهر في الرئيسية</span>
+                            </label>
+                            <p style="font-size:11.5px; color:var(--text-muted); margin:0 0 14px; line-height:1.8;">
+                                المفتاح ده بيخفي أو يظهر <b>بلوك العروض وكارت ليالي الفاينل مع بعض</b> من الصفحة الرئيسية للطلاب، وبيتحفظ فوراً من غير ما تحتاج تحفظ أي حاجة تانية.
+                            </p>
+                            <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px; line-height:1.8;">
+                                الشريط بيظهر فوق الكويزات في الرئيسية، والسعر والخصم والسعر المشطوب بيتعرضوا زي ما هما في المتجر بالظبط — مفيش أي سعر بيتغيّر هنا.
+                            </p>
+                            <label style="display:flex; align-items:center; gap:9px; font-weight:800; font-size:13.5px; background:var(--card-bg); border-radius:8px; padding:10px 14px; margin-bottom:14px; cursor:pointer;">
+                                <input type="checkbox" id="admin-offers-enabled" onchange="_refreshOffersEnabledLabel()" style="width:18px; height:18px; flex-shrink:0;">
+                                <span id="admin-offers-enabled-label" style="color:var(--text-muted);">الشريط متوقف</span>
+                            </label>
+
+                            <label style="font-size:13px; font-weight:700; display:block; margin-bottom:6px;">عنوان الشريط</label>
+                            <input id="admin-offers-headline" type="text" maxlength="90" placeholder="مثال: عطور وساعات جديدة في متجر عامر برستيج" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); margin-bottom:14px;">
+
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
+                                <div>
+                                    <label style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">من تاريخ</label>
+                                    <input id="admin-offers-start" type="date" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                                </div>
+                                <div>
+                                    <label style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">لحد تاريخ</label>
+                                    <input id="admin-offers-end" type="date" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                                </div>
+                            </div>
+
+                            <p style="font-size:11.5px; color:var(--text-muted); margin:-6px 0 14px; line-height:1.8;">
+                                الشريط بيختفي بعد «لحد تاريخ»، والعداد اللي تحت العنوان («العرض لحد …») بيقف على نفس التاريخ. سيب الحقل فاضي ومفيش عداد.
+                            </p>
+
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                <label style="font-size:13px; font-weight:700;">المنتجات المختارة (<span id="admin-offers-count">0</span>)</label>
+                                <span style="font-size:11px; color:var(--text-muted);">اضغط على المنتج لتحديده — لحد 20</span>
+                            </div>
+                            <input id="admin-offers-search" type="text" placeholder="ابحث باسم المنتج أو بالـ ID" oninput="renderAdminOffersPicker()" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main); margin-bottom:8px;">
+                            <div id="admin-offers-picker" style="border:1px solid var(--border); border-radius:10px; max-height:280px; overflow:auto; background:var(--card-bg); margin-bottom:10px;"></div>
+                            <div id="admin-offers-selected" style="font-size:11.5px; color:var(--text-muted); margin-bottom:12px;">مفيش منتجات مختارة</div>
+
+                            <button class="btn-launch" onclick="saveHomeOffers()"><i class="fa-solid fa-floppy-disk"></i> حفظ العروض</button>
+                        </div>
+                    </details>
+
+                    <details class="tools-sec">
+                        <summary><span class="ts-t"><i class="fa-solid fa-gift"></i> أيام خاصة (تحضير)</span><span class="ts-d">XP مضاعف • فتح كل الأسئلة — متوقفة، مفيش أي تأثير على الطلاب</span></summary>
+                        <div class="tools-sec-body">
+                            <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px; line-height:1.8;">
+                                سجّل اليوم ونوعه هنا. الحفظ للتحضير بس — الميزة مش موصولة بأي شاشة للطلاب، وكل يوم بيتسجل «متوقف» افتراضياً لحد ما تتطلب تفعيلها.
+                            </p>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                                <div>
+                                    <label style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">التاريخ</label>
+                                    <input id="admin-bonus-date" type="date" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                                </div>
+                                <div>
+                                    <label style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">النوع</label>
+                                    <select id="admin-bonus-type" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text-main);">
+                                        <option value="xp2">XP مضاعف</option>
+                                        <option value="allopen">فتح كل الأسئلة</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button class="btn-launch" style="background:var(--text-muted);" onclick="addBonusDay()"><i class="fa-solid fa-plus"></i> إضافة يوم</button>
+                            <div id="admin-bonus-list" style="margin:12px 0;"></div>
+                            <button class="btn-launch" onclick="saveBonusDays()"><i class="fa-solid fa-floppy-disk"></i> حفظ الأيام</button>
+                        </div>
+                    </details>
 
                     <details class="tools-sec" open>
                         <summary><span class="ts-t"><i class="fa-solid fa-square-root-variable"></i> مراجع ورقة القوانين</span><span class="ts-d">القوانين اللي الطالب بيشوفها + السؤال اللي كل قانون اتأخد منه (للأدمن بس)</span></summary>
@@ -4717,6 +5477,43 @@ html, body {
         const MAX_XP_ATTEMPTS_PER_SUB = 3;
         const MASTERY_TARGET_XP       = 100;
 
+        // [PREVIEW-ONLY] بيانات تجريبية للمعاينة على preview — مفيش أي تسجيل دخول أو كتابة في قاعدة البيانات
+        function _aqStartPreviewDemo() {
+            currentUser = { uid: 'preview', name: 'أحمد محمود', xp: 340, completedCount: 7 };
+            subjectCounts = { databases: 120, structured_programming: 86, corporate_accounting: 54, operations_management: 61, economics_english: 38 };
+            homeOffersCfg = PREVIEW_HOME_OFFERS;
+            try { renderSubjects(); } catch (e) {}
+            showView('view-dashboard');
+            const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+            setT('dash-student-name', 'أحمد محمود'); setT('stat-xp', '340'); setT('stat-level', '5'); setT('stat-rank', '12');
+            setT('progress-xp-text', '40 من 100 نقطة');
+            // رأس مضغوط واقعي: أفاتار + تغيّر ترتيب + تتابع فيه استلام متاح النهاردة
+            const _pvAv = document.getElementById('dash-student-avatar');
+            if (_pvAv) { _pvAv.src = 'https://www.gstatic.com/images/branding/product/2x/avatar_square_blue_120dp.png'; _pvAv.style.display = 'block'; }
+            const _pvFill = document.getElementById('progress-xp-fill');
+            if (_pvFill) _pvFill.style.width = '40%';
+            const _pvDelta = document.getElementById('dash-rank-delta');
+            if (_pvDelta) _pvDelta.innerHTML = '<span style="color:var(--success)"><i class="fa-solid fa-circle-arrow-up"></i> صعدت ٣ مراكز!</span>';
+            currentUser.dailyStreak = 5;
+            currentUser.lastDailyClaimedDate = new Date(Date.now() - 86400000).toDateString();
+            try { renderDailyStreakBadge(); checkDailyRewardStatus(); } catch (e) {}
+            try { renderHomeOffers(); } catch (e) {}
+            const st = new URLSearchParams(location.search).get('style') || 'ac';
+            if (['a','b','c','ac'].indexOf(st) !== -1) {
+                const blk = document.getElementById('home-offers-block');
+                if (blk) {
+                    blk.classList.remove('of-a', 'of-b', 'of-c', 'of-ac');
+                    blk.classList.add('of-' + st);
+                    try { _renderOffersUrgency(homeOffersCfg); } catch (e) {}
+                    try { _fitOfferNames(); } catch (e) {}
+                }
+                if (st === 'b') {
+                    const ft = blk && blk.querySelector('.offers-block-foot');
+                    if (ft) ft.innerHTML = 'شوف كل العروض <i class="fa-solid fa-arrow-left"></i>';
+                }
+            }
+        }
+
         window.onload = function() {
             // ✅ تحميل عدادات المواد من الكاش فوراً — يمنع رؤية الأصفار عند التحميل
             const cachedCounts = localStorage.getItem('aq_subject_counts');
@@ -4731,6 +5528,7 @@ html, body {
             if (cachedVersions) {
                 try { subjectVersions = JSON.parse(cachedVersions); } catch(e) {}
             }
+            if (_AQ_PREVIEW_DEMO) { _aqStartPreviewDemo(); return; }
             fetchSubjectQuestionCounts(); // ثم تحديث من Firestore
             checkAuthenticationState();
         };
@@ -4862,7 +5660,13 @@ html, body {
                     questionSecondsBySubject = (data.questionSeconds && typeof data.questionSeconds === 'object') ? data.questionSeconds : {};
                     figureQuestionSeconds = Number(data.figureQuestionSeconds) || 0;
                     startReminderCfg = (data.startReminder && typeof data.startReminder === 'object') ? data.startReminder : null;
+                    // [عروض] إعداد شريط العروض + الأيام الخاصة (تحضير بس)
+                    homeOffersCfg = (data.homeOffers && typeof data.homeOffers === 'object') ? data.homeOffers : OFFERS_DEFAULT_CFG;
+                    homeHighlightsVisible = !(data.homeHighlights && data.homeHighlights.visible === false);
+                    bonusDaysCfg  = Array.isArray(data.bonusDays) ? data.bonusDays : [];
+                    renderHomeOffers();
                     renderSeason();
+                    applyHomeBlocksVisibility();
                     renderHomeSocialLink();
                     _applySubjectCounts();
                 } else {
@@ -5330,6 +6134,62 @@ html, body {
         // ✅ [جديد] عرض شارة تتابع الدخول اليومي بشكل دائم بالداشبورد (مش بس جوه صندوق المكافأة)
         // ✅ [إعادة تصميم] صندوق واحد مضغوط بدل صندوقين — الدالتين لسه منفصلتين (بينداوا حالتين مختلفتين:
         // الستريك نفسه، وتوفر مكافأة النهاردة)، لكن الاتنين بيتحكموا في ظهور نفس الصندوق سوا عبر _updateDailyComboVisibility
+        // ── شيب التتابع: بيعرض الأيام، ذهبي لما فيه استلام متاح، ويفتح شيت التفاصيل ──
+        function _syncStreakChip() {
+            const chip = document.getElementById('daily-combo-box');
+            const cb   = document.getElementById('daily-claim-btn');
+            if (!chip) return;
+            const claimVisible = !!(cb && cb.style.display !== 'none');
+            chip.classList.toggle('claimable', claimVisible);
+            const streakNow = (currentUser && currentUser.dailyStreak) || 0;
+            const arNum = (n) => Number(n).toLocaleString('ar-EG');
+            const chipNum = document.getElementById('daily-streak-value');
+            if (chipNum) chipNum.textContent = arNum(streakNow);
+            const days = document.getElementById('streak-sheet-days');
+            if (days) days.textContent = arNum(streakNow);
+            const mile = document.getElementById('streak-sheet-milestone');
+            if (mile) {
+                const medal  = '<i class="fa-solid fa-medal" style="font-size:10px"></i>';
+                const trophy = '<i class="fa-solid fa-trophy" style="font-size:10px"></i>';
+                const flame  = '<i class="fa-solid fa-fire" style="font-size:10px"></i>';
+                if (streakNow < 1)       mile.textContent = 'لسه مفيش تتابع — استلم مكافأة النهاردة وابدأ';
+                else if (streakNow < 7)  mile.innerHTML = 'كمان ' + arNum(7 - streakNow) + ' يوم لإنجاز «أسبوع متتالي» ' + medal;
+                else if (streakNow < 30) mile.innerHTML = 'كمان ' + arNum(30 - streakNow) + ' يوم لإنجاز «شهر متتالي» ' + trophy;
+                else                     mile.innerHTML = 'إنجاز رائع — استمر! ' + flame;
+            }
+            const claimed = document.getElementById('streak-sheet-claimed');
+            if (claimed && currentUser) {
+                const claimedToday = currentUser.lastDailyClaimedDate === new Date().toDateString();
+                claimed.style.display = (!claimVisible && claimedToday) ? 'inline-block' : 'none';
+            }
+        }
+        function _aqMotionOK() {
+            try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; }
+        }
+        function openStreakSheet() {
+            _syncStreakChip();
+            const sh = document.getElementById('streak-sheet');
+            if (!sh) return;
+            // لو أي أب اتحوّل (animation/transform) بيكسر position:fixed — نرفعه دايمًا لـ body
+            if (sh.parentElement !== document.body) document.body.appendChild(sh);
+            clearTimeout(sh._aqHide);
+            sh.style.display = 'flex';
+            void sh.offsetWidth; // إعادة تشغيل الانتقال حتى لو الشيت اتفتح قبله
+            sh.classList.add('aq-open');
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+        }
+        function closeStreakSheet() {
+            const sh = document.getElementById('streak-sheet');
+            document.documentElement.style.overflow = '';
+            document.body.style.overflow = '';
+            if (!sh) return;
+            sh.classList.remove('aq-open');
+            clearTimeout(sh._aqHide);
+            if (!_aqMotionOK()) { sh.style.display = 'none'; return; }
+            sh._aqHide = setTimeout(() => { sh.style.display = 'none'; }, 320);
+        }
+
         function renderDailyStreakBadge() {
             const valueEl = document.getElementById('daily-streak-value');
             const subEl = document.getElementById('daily-streak-subtext');
@@ -5380,7 +6240,8 @@ html, body {
             const claimBtn = document.getElementById('daily-claim-btn');
             const claimVisible = claimBtn && claimBtn.style.display !== 'none';
             const streak = currentUser.dailyStreak || 0;
-            box.style.display = (streak >= 1 || claimVisible) ? 'flex' : 'none';
+            box.style.display = (streak >= 1 || claimVisible) ? 'inline-flex' : 'none';
+            _syncStreakChip();
         }
 
         function claimDailyReward() {
@@ -12134,6 +12995,14 @@ html, body {
             _setTab(flagBtn, which === 'flagged');
             _setTab(mistBtn, which === 'mistakes');
 
+            // [Motion] التبديل بين تبويبات الملف الشخصي: تلاشي خفيف بدل القطع
+            const _pane = which === 'main' ? mainPane : (which === 'flagged' ? flagPane : mistPane);
+            try {
+                if (_pane && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    _pane.classList.remove('aq-pane-in'); void _pane.offsetWidth; _pane.classList.add('aq-pane-in');
+                }
+            } catch (e) {}
+
             if (which === 'flagged')  loadMyFlaggedQuestions();
             if (which === 'mistakes') loadMyMistakes();
         }
@@ -12360,7 +13229,7 @@ html, body {
         // ─── ثيم الموسم الدراسي ───
         let seasonCfg = null;   // {theme,title,subtitle,examDate}
         const SEASON_THEMES = {
-            final:   { emoji: '🔥', title: 'ليالي الفاينل',      subtitle: 'ذاكر دلوقتي وافرح يوم النتيجة',   grad: 'linear-gradient(90deg,#7f1d1d,#dc2626,#f97316,#dc2626,#7f1d1d)', glow: 'rgba(220,38,38,.35)', accent: '#ef4444', tint: 'rgba(239,68,68,.12)' },
+            final:   { emoji: '🔥', title: 'ليالي الفاينل',      subtitle: 'ذاكر دلوقتي وافرح يوم النتيجة',   grad: 'linear-gradient(90deg,#0F1A2C,#1B2B49,#C9A227,#1B2B49,#0F1A2C)', glow: 'rgba(201,162,39,.16)', accent: '#C9A227', tint: 'rgba(201,162,39,.10)' },
             midterm: { emoji: '⚡', title: 'أجواء الميدترم',     subtitle: 'خطوة خطوة وهتعدّيها بإذن الله',   grad: 'linear-gradient(90deg,#1e3a8a,#6d28d9,#0ea5e9,#6d28d9,#1e3a8a)', glow: 'rgba(109,40,217,.35)', accent: '#8b5cf6', tint: 'rgba(139,92,246,.12)' },
             results: { emoji: '🎓', title: 'مبروك للناجحين',     subtitle: 'ربنا يوفّق الجميع في الترم الجاي', grad: 'linear-gradient(90deg,#065f46,#059669,#d4a017,#059669,#065f46)', glow: 'rgba(5,150,105,.35)', accent: '#10b981', tint: 'rgba(16,185,129,.12)' }
         };
@@ -12447,6 +13316,129 @@ html, body {
             </g>
         </svg>`;
 
+
+        // [SEASON-CARD] فن الكارت: قمر وهلال (1) + سيلويت نضيف (2)
+        const _SBV_MOON_SVG = `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <linearGradient id="sbvMoonG" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#F4E3B4"/><stop offset="1" stop-color="#C9A227"/>
+                </linearGradient>
+                <mask id="sbvMoonM">
+                    <rect width="80" height="80" fill="#000"/>
+                    <circle cx="33" cy="41" r="23" fill="#fff"/>
+                    <circle cx="45" cy="34" r="20" fill="#000"/>
+                </mask>
+            </defs>
+            <circle cx="33" cy="41" r="23" fill="url(#sbvMoonG)" mask="url(#sbvMoonM)"/>
+            <circle cx="14" cy="15" r="1.5" fill="#EBD79B" opacity=".85"/>
+            <circle cx="25" cy="7"  r="1"   fill="#EBD79B" opacity=".6"/>
+            <circle cx="9"  cy="30" r="1.1" fill="#EBD79B" opacity=".5"/>
+            <circle cx="65" cy="14" r="1.2" fill="#EBD79B" opacity=".7"/>
+            <circle cx="70" cy="34" r=".9"  fill="#EBD79B" opacity=".45"/>
+        </svg>`;
+        // [SEASON-CARD] الشبح — نسختين: (1) سيلويت متدرّج بإضاءة ذهبية  (2) حفر بخطوط ذهبية رفيعة
+        const _SBV_REAPER_A_SVG = `<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <linearGradient id="sbvRobeA" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#5A3340"/>
+                    <stop offset=".38" stop-color="#331A24"/>
+                    <stop offset=".78" stop-color="#1B0F17"/>
+                    <stop offset="1" stop-color="#140C14" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="sbvHoodA" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#6B3E4B"/>
+                    <stop offset="1" stop-color="#2A1620"/>
+                </linearGradient>
+                <linearGradient id="sbvBladeA" x1="0" y1="1" x2="1" y2="0">
+                    <stop offset="0" stop-color="#A9822A"/><stop offset=".55" stop-color="#E8D199"/><stop offset="1" stop-color="#F7EBC8"/>
+                </linearGradient>
+                <radialGradient id="sbvVoidA" cx=".5" cy=".42" r=".62">
+                    <stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#120A10"/>
+                </radialGradient>
+                <radialGradient id="sbvHaloA" cx=".5" cy=".5" r=".5">
+                    <stop offset="0" stop-color="#F4E3B4" stop-opacity=".18"/>
+                    <stop offset="1" stop-color="#F4E3B4" stop-opacity="0"/>
+                </radialGradient>
+                <filter id="sbvMistA" x="-40%" y="-70%" width="180%" height="280%"><feGaussianBlur stdDeviation="4.5"/></filter>
+            </defs>
+            <circle cx="60" cy="52" r="44" fill="url(#sbvHaloA)"/>
+            <ellipse cx="60" cy="146" rx="40" ry="6" fill="#F4E3B4" opacity=".12" filter="url(#sbvMistA)"/>
+            <!-- scythe -->
+            <path d="M16 150 L 21 22" stroke="#231620" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M16 150 L 21 22" stroke="#E8DCC8" stroke-width=".65" opacity=".26" stroke-linecap="round"/>
+            <path d="M21 22 C 33 5 63 1 88 9 C 63 8 37 11 24 30 Z" fill="url(#sbvBladeA)"/>
+            <path d="M21 22 C 33 5 63 1 88 9" fill="none" stroke="#FBF3DA" stroke-width=".9" opacity=".65"/>
+            <rect x="17.5" y="84" width="9" height="10.5" rx="2.4" transform="rotate(2 22 89)" fill="#2A1620"/>
+            <rect x="17.5" y="84" width="9" height="10.5" rx="2.4" transform="rotate(2 22 89)" fill="none" stroke="#C9A227" stroke-width=".55" opacity=".5"/>
+            <!-- robe -->
+            <path d="M46 66 C 54 73 66 73 74 66 C 88 84 94 110 96 150 L 24 150 C 26 110 32 84 46 66 Z" fill="url(#sbvRobeA)"/>
+            <path d="M50 70 C 47 92 44 120 43 150" fill="none" stroke="#0E070C" stroke-width="1.5" opacity=".42"/>
+            <path d="M60 74 C 59 98 58 124 58 150" fill="none" stroke="#0E070C" stroke-width="1.3" opacity=".35"/>
+            <path d="M70 70 C 74 94 78 122 81 150" fill="none" stroke="#0E070C" stroke-width="1.5" opacity=".42"/>
+            <path d="M55 72 C 53 96 51 122 50 150" fill="none" stroke="#7A4A58" stroke-width=".9" opacity=".26"/>
+            <path d="M66 72 C 68 96 70 122 71 150" fill="none" stroke="#7A4A58" stroke-width=".9" opacity=".2"/>
+            <!-- sleeve + hand -->
+            <path d="M46 66 C 36 78 31 92 30 106 L 41 108 C 42 94 47 80 55 72 Z" fill="#2A1620"/>
+            <path d="M19 86 C 25 84 30 88 30 94 C 30 100 25 103 21 101 C 17 99 16 93 16 90 Z" fill="#3A2029"/>
+            <path d="M18 88 C 23 87 27 90 27 94" fill="none" stroke="#E8DCC8" stroke-width=".75" opacity=".28"/>
+            <!-- hood -->
+            <path d="M60 30 C 70 30 77 41 77 53 C 77 59 75 63 73 66 L 47 66 C 45 63 43 59 43 53 C 43 41 50 30 60 30 Z" fill="url(#sbvHoodA)"/>
+            <ellipse cx="60" cy="51" rx="8" ry="10" fill="url(#sbvVoidA)"/>
+            <path d="M44 64 C 46 56 50 50 56 47" fill="none" stroke="#0E070C" stroke-width="1.1" opacity=".45"/>
+            <!-- gold rim light -->
+            <path d="M77 53 C 77 41 70 30 60 30" fill="none" stroke="#F4E3B4" stroke-width="1.2" opacity=".4"/>
+            <path d="M73 66 C 88 84 94 110 96 150" fill="none" stroke="#F4E3B4" stroke-width="1.2" opacity=".28"/>
+            <path d="M60 30 C 50 30 43 41 43 53" fill="none" stroke="#8C5A68" stroke-width=".95" opacity=".32"/>
+        </svg>`;
+
+        const _SBV_REAPER_B_SVG = `<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <linearGradient id="sbvInkB" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#F4E3B4"/><stop offset="1" stop-color="#C9A227"/>
+                </linearGradient>
+                <linearGradient id="sbvWashB" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#F4E3B4" stop-opacity=".10"/>
+                    <stop offset="1" stop-color="#F4E3B4" stop-opacity="0"/>
+                </linearGradient>
+                <radialGradient id="sbvHaloB" cx=".5" cy=".5" r=".5">
+                    <stop offset="0" stop-color="#F4E3B4" stop-opacity=".12"/>
+                    <stop offset="1" stop-color="#F4E3B4" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+            <circle cx="60" cy="52" r="42" fill="url(#sbvHaloB)"/>
+            <g fill="url(#sbvWashB)" stroke="none">
+                <path d="M46 66 C 54 73 66 73 74 66 C 88 84 94 110 96 150 L 24 150 C 26 110 32 84 46 66 Z"/>
+                <path d="M60 26 L 73 50 C 76 58 74 63 71 67 L 49 67 C 46 63 44 58 47 50 Z"/>
+            </g>
+            <g fill="none" stroke="url(#sbvInkB)" stroke-width="1.1" stroke-linecap="round" opacity=".82">
+                <path d="M46 66 C 54 73 66 73 74 66 C 88 84 94 110 96 150"/>
+                <path d="M46 66 C 32 84 26 110 24 150"/>
+                <path d="M46 66 C 54 73 66 73 74 66"/>
+                <path d="M60 26 L 73 50 C 76 58 74 63 71 67"/>
+                <path d="M60 26 L 47 50 C 44 58 46 63 49 67"/>
+                <path d="M52 72 C 49 96 47 124 46 150" opacity=".5"/>
+                <path d="M60 76 C 59 102 58 126 58 150" opacity=".5"/>
+                <path d="M68 72 C 72 98 76 124 78 150" opacity=".5"/>
+                <path d="M46 66 C 36 78 31 92 30 106" opacity=".7"/>
+                <path d="M55 72 C 48 80 43 92 41 108" opacity=".5"/>
+                <path d="M30 106 C 35 108 39 108 41 108" opacity=".65"/>
+                <path d="M50 53 C 56 47 65 47 70 53" opacity=".75"/>
+                <path d="M54 60 C 57 58 63 58 66 60" opacity=".45"/>
+            </g>
+            <g fill="none" stroke="url(#sbvInkB)" stroke-linecap="round">
+                <path d="M16 150 L 21 22" stroke-width="1.5" opacity=".9"/>
+                <path d="M21 22 C 33 5 63 1 88 9 C 63 8 37 11 24 30 Z" stroke-width="1.15" opacity=".95"/>
+                <path d="M24 30 C 33 18 53 11 73 10" stroke-width=".8" opacity=".45"/>
+                <path d="M17 86 L 26 87" stroke-width="1" opacity=".75"/>
+                <path d="M17 94 L 26 95" stroke-width="1" opacity=".75"/>
+            </g>
+            <g fill="none" stroke="url(#sbvInkB)" stroke-width=".75" opacity=".3">
+                <path d="M18 150 C 20 134 21 122 23 114"/>
+                <path d="M96 150 C 95 134 93 122 90 112"/>
+            </g>
+        </svg>`;
+
+
         function renderSeason() {
             const strip = document.getElementById('season-strip');
             const banner = document.getElementById('season-banner');
@@ -12468,19 +13460,92 @@ html, body {
             document.documentElement.style.setProperty('--season-accent', t.accent);
             document.documentElement.style.setProperty('--season-tint', t.tint);
 
-            strip.innerHTML = `<div class="season-strip">${t.emoji} ${esc(title)}${count ? ' · ' + esc(count) : ''} ${t.emoji}</div>`;
-            banner.innerHTML = `
-                <div class="season-banner">
-                    <span class="sb-reaper">${_SEASON_REAPER_SVG}</span>
-                    <div style="display:flex; align-items:center; gap:12px;">
-                        <span class="sb-emoji">${t.emoji}</span>
-                        <div style="flex:1; min-width:0;">
+            // [CALM] الشريط الرفيع فوق اتشال — كان بيكرر نفس كلام الكارت ويشتّت
+            strip.innerHTML = '';
+            // [SEASON-CARD] ستايل الكارت: ?season=1 (كحلي/ذهبي) | 2 (الحصّاد) | 3 (كريمي تحريري)
+            const _sv = new URLSearchParams(location.search).get('season');
+            const _style = (_sv === '1' || _sv === '3') ? _sv : '2';   // الافتراضي: كارت «الحصّاد» بالشبح
+            // ?figure=1 سيلويت متدرّج | 2 حفر بخطوط ذهبية (بيأثر على كارت «الحصّاد» بس)
+            const _figure = new URLSearchParams(location.search).get('figure') === '2' ? '2' : '1';
+            // ?layout=1|2|3 — مكان كارت الفاينل بالنسبة للعروض
+            const _layout = new URLSearchParams(location.search).get('layout') || '0';
+            const _countPill = count
+                ? `<span class="sbv-count"><i class="fa-regular fa-clock"></i>${esc(count)}</span>` : '';
+            if (_style === '2') {
+                banner.innerHTML = `
+                    <div class="sbv-card sb-v2">
+                        <span class="sbv-art">${_figure === '2' ? _SBV_REAPER_B_SVG : _SBV_REAPER_A_SVG}</span>
+                        <div class="sbv-body">
                             <p class="sb-title">${esc(title)}</p>
                             <p class="sb-sub">${esc(sub)}</p>
+                            ${_countPill}
                         </div>
+                    </div>`;
+            } else if (_style === '3') {
+                const _num = (days !== null && days > 2) ? Number(days).toLocaleString('ar-EG') : '';
+                banner.innerHTML = `
+                    <div class="sbv-card sb-v3">
+                        <div class="sbv-body">
+                            <p class="sb-title">${esc(title)}</p>
+                            <p class="sb-sub">${esc(sub)}</p>
+                            ${_num ? '' : _countPill}
+                        </div>
+                        ${_num ? `<div class="sbv-num"><span>باقي</span><b>${esc(_num)}</b><span>يوم</span></div>` : ''}
+                    </div>`;
+            } else {
+                banner.innerHTML = `
+                    <div class="sbv-card sb-v1">
+                        <span class="sbv-art">${_SBV_MOON_SVG}</span>
+                        <div class="sbv-body">
+                            <p class="sb-title">${esc(title)}</p>
+                            <p class="sb-sub">${esc(sub)}</p>
+                            ${_countPill}
+                        </div>
+                    </div>`;
+            }
+
+            // [LAYOUT=1] الكارت يتحول لشريط رفيع بالعداد، والتفاصيل تفتح بالضغط عليه
+            if (_layout === '1') {
+                const _fullCard = banner.innerHTML;
+                banner.innerHTML = `
+                    <div class="sbv-slim" id="sbv-slim" role="button" tabindex="0" aria-expanded="false" onclick="toggleSbvSlim()">
+                        <i class="fa-solid fa-hourglass-half sbv-slim-ico"></i>
+                        <span class="sbv-slim-txt">${esc(title)}</span>
+                        ${count ? `<span class="sbv-slim-count">${esc(count)}</span>` : ''}
+                        <i class="fa-solid fa-chevron-down sbv-slim-chev"></i>
                     </div>
-                    ${count ? `<span class="sb-count">⏳ ${esc(count)}</span>` : ''}
-                </div>`;
+                    <div class="sbv-detail" id="sbv-detail">${_fullCard}</div>`;
+            }
+            applyHomeLayout();
+        }
+
+        function toggleSbvSlim() {
+            const bar = document.getElementById('sbv-slim');
+            const det = document.getElementById('sbv-detail');
+            if (!bar || !det) return;
+            const open = det.classList.toggle('open');
+            bar.classList.toggle('open', open);
+            bar.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        // [LAYOUT] ترتيب بلوكات الرئيسية: العروض قبل الكارت (2) أو العروض أول الصفحة (3)
+        function applyHomeLayout() {
+            // الافتراضي بقى 2: العروض الأول، وكارت ليالي الفاينل بعدها.
+            // ?layout=0 يرجّع الترتيب القديم (الكارت الأول)، و1/3 زي ما هما.
+            const _q = new URLSearchParams(location.search).get('layout');
+            const q = (_q === null || _q === '') ? '2' : _q;
+            const banner = document.getElementById('season-banner');
+            const offers = document.getElementById('home-offers-block');
+            const shell = document.getElementById('dash-subtab-container');
+            if (!banner || !offers || !shell) return;
+            if (q === '2') {
+                if (banner.previousElementSibling !== offers && banner.parentNode === offers.parentNode) {
+                    offers.parentNode.insertBefore(banner, offers.nextSibling);
+                }
+            } else if (q === '3') {
+                offers.classList.add('of-top');
+                if (shell.firstElementChild !== offers) shell.insertBefore(offers, shell.firstElementChild);
+            }
         }
 
         function saveSeason() {
@@ -12583,6 +13648,598 @@ html, body {
         function renderHomeSocialLink() {
             const el = document.getElementById('header-social-link');
             if (el) el.innerHTML = socialLinksHtml();
+        }
+
+        /* ═══════ عروض Amer Shop: شريط في الرئيسية + شريط في شاشة النتيجة ═══════
+           الأسعار بتظهر زي ما هي في المتجر — مفيش خصم ولا سعر مشطوب ولا نسبة. */
+        const SHOP_SITE_URL    = 'https://amershop.vercel.app';
+        const SHOP_OFFERS_URL  = SHOP_SITE_URL + '/#/products?offers=1';
+        const SHOP_SUPA_URL    = 'https://mcvfblcvczqhqhovwzik.supabase.co';
+        const SHOP_PRODUCTS_API = SHOP_SUPA_URL + '/rest/v1/products';
+        const SHOP_CAMPAIGNS_API = SHOP_SUPA_URL + '/rest/v1/campaigns';
+        const SHOP_SUPA_HEADERS = { apikey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jdmZibGN2Y3pxaHFob3Z3emlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjEwNDYsImV4cCI6MjA5OTc5NzA0Nn0.7S9uKKcU4tZtN2PXO7XJmVXjhV1MhOG7_3tsdMQoE0w', Authorization: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jdmZibGN2Y3pxaHFob3Z3emlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjEwNDYsImV4cCI6MjA5OTc5NzA0Nn0.7S9uKKcU4tZtN2PXO7XJmVXjhV1MhOG7_3tsdMQoE0w' };
+        const SHOP_PRODUCT_URL = (id) => SHOP_SITE_URL + '/#/product/' + id;
+        // ── عنوان بلوك العروض: الاسم المعتمد «عروض السنة الجديدة» (وأي عنوان قديم بيتحوّل ليه) ──
+        const OFFERS_HEADLINE     = 'عروض السنة الجديدة';
+        const OFFERS_HEADLINE_OLD = 'عروض آخر السنة';
+        function _offersHeadline(cfg) {
+            const h = String((cfg && cfg.headline) || '').trim();
+            return (!h || h === OFFERS_HEADLINE_OLD) ? OFFERS_HEADLINE : h;
+        }
+        const SHOP_OFFER_FALLBACK       = 'عروض Amer Shop — خصومات على العطور والساعات';
+        const SHOP_OFFER_FALLBACK_SHORT = 'عروض Amer Shop — العطور والساعات';
+        const SHOP_OFFER_FALLBACK_TINY  = 'عروض Amer Shop — عطور وساعات';
+
+        // [PREVIEW-ONLY] معاينة على Vercel preview (فرع offers-preview) — مش بتشتغل على amerquiz.vercel.app
+        const _AQ_PREVIEW_HOST = (/\.vercel\.app$/i.test(location.hostname) && location.hostname !== 'amerquiz.vercel.app') || location.hostname === 'localhost';
+        const _AQ_PREVIEW_MODE = _AQ_PREVIEW_HOST && new URLSearchParams(location.search).get('preview') === '1';
+        // [PREVIEW] الديمو (هيدر وهمي بأرقام ثابتة) بقى اختياري: ?preview=1&demo=1
+        // أما ?preview=1 لوحده فبيشغّل التطبيق الحقيقي (دخول + أسئلة من Firestore) عشان نقدر نجرّب الأسئلة على البريفيو.
+        const _AQ_PREVIEW_DEMO = _AQ_PREVIEW_MODE && new URLSearchParams(location.search).get('demo') === '1';
+        const PREVIEW_HOME_OFFERS = {
+            enabled: true,
+            headline: 'عروض السنة الجديدة',
+            // حريمي/رجالي بالتبادل — أشهر العطور من الاتنين (كلهم ظاهرين فعلاً في المتجر)
+            productIds: [
+                'ed64a367-763f-403b-bd79-8c4b6445f25f',   // حريمي · Valentino Donna Born In Roma
+                '18dc51ee-5887-4709-a0b9-88a9c19e445b',   // رجالي · Chanel Bleu de Chanel
+                'ca19fc39-0ae9-4481-a7c0-09ef0f9f5a53',   // حريمي · YSL Libre
+                '776c7605-88b9-458b-b457-113b7ae6b58b',   // رجالي · Armani Acqua di Gio Profondo
+                '5ea744ae-09ab-4a5d-a7b2-d3d938df6326',   // حريمي · Lattafa Yara
+                '069560f7-db18-4f51-ae06-e80e1cbda8eb',   // رجالي · Paco Rabanne 1 Million
+                'b95b82c5-88ff-4083-998b-12f2b446477d',   // حريمي · Versace Bright Crystal
+                '75e11ebb-f4cf-4036-bcc5-923c104a0614',   // رجالي · Versace Eros
+                'd7e0fe18-b7f6-4c29-a4dc-4b84dbfbcd51',   // حريمي · Gucci Flora Gorgeous Gardenia
+                '9a39e693-1b64-434c-93a2-0de665740751',   // رجالي · Parfums de Marly Layton
+                '0b943975-a41b-4273-beb2-e552b06c55ba',   // حريمي · Narciso Rodriguez Poudrée
+                '45d3c24d-465c-4bb6-99e6-3534ee77ee88'    // رجالي · Lattafa Asad
+            ],
+            startsAt: '',
+            endsAt: '2027-01-02'
+        };
+
+        // إعداد افتراضي لبلوك العروض: بيتستخدم لو مستند --metadata-- مفيهوش homeOffers خالص
+        // (الأدمن لسه ما حفظش إعدادات العروض) — من غير تاريخ نهاية مختلَق، فمفيش عدّاد وهمي.
+        const OFFERS_DEFAULT_CFG = {
+            enabled: true,
+            headline: 'عروض السنة الجديدة',
+            productIds: [
+                'ed64a367-763f-403b-bd79-8c4b6445f25f', '18dc51ee-5887-4709-a0b9-88a9c19e445b',
+                'ca19fc39-0ae9-4481-a7c0-09ef0f9f5a53', '776c7605-88b9-458b-b457-113b7ae6b58b',
+                '5ea744ae-09ab-4a5d-a7b2-d3d938df6326', '069560f7-db18-4f51-ae06-e80e1cbda8eb',
+                'b95b82c5-88ff-4083-998b-12f2b446477d', '75e11ebb-f4cf-4036-bcc5-923c104a0614',
+                'd7e0fe18-b7f6-4c29-a4dc-4b84dbfbcd51', '9a39e693-1b64-434c-93a2-0de665740751',
+                '0b943975-a41b-4273-beb2-e552b06c55ba', '45d3c24d-465c-4bb6-99e6-3534ee77ee88'
+            ],
+            startsAt: '',
+            endsAt: ''
+        };
+        let homeOffersCfg = null;          // { enabled, headline, productIds, startsAt, endsAt } من --metadata--
+        let bonusDaysCfg  = [];            // [{ id, date, type, enabled }] — تحضير بس، مفيش تأثير على الطلاب
+        const _offersProductsCache = {};   // id → منتج المتجر زي ما هو
+        // ── [VISIBILITY] نفس منطق واجهة المتجر بالظبط: أقسام مخفية + غير متوفر + بدون سعر + مؤرشف
+        let _shopHiddenCats = null;        // أقسام مخفية من واجهة المتجر (بتتقري من كود المتجر نفسه)
+        let _shopHiddenAt = 0;
+        const SHOP_HIDDEN_FALLBACK = ['toys', 'men'];
+        async function _shopLoadHiddenCats() {
+            if (_shopHiddenCats && (Date.now() - _shopHiddenAt) < 600000) return _shopHiddenCats;
+            try {
+                const r = await fetch(SHOP_SITE_URL + '/', { cache: 'no-store' });
+                const html = r.ok ? await r.text() : '';
+                const m = html.match(/HIDDEN_CATS\s*=\s*\[([^\]]*)\]/);
+                const found = m ? (m[1].match(/['"]([^'"]+)['"]/g) || []).map(x => x.replace(/['"]/g, '')) : [];
+                if (found.length) _shopHiddenCats = found;
+            } catch (e) { /* لو المتجر مش متاح بنستخدم القايمة الاحتياطية */ }
+            if (!_shopHiddenCats) _shopHiddenCats = SHOP_HIDDEN_FALLBACK.slice();
+            _shopHiddenAt = Date.now();
+            return _shopHiddenCats;
+        }
+        // منتج بيظهر فعلاً في واجهة المتجر؟
+        function _shopFrontVisible(p, hidden) {
+            if (!p || p.archived === true) return false;
+            if (p.status === 'out') return false;
+            if (!(Number(p.price) > 0)) return false;
+            const cats = hidden || _shopHiddenCats || SHOP_HIDDEN_FALLBACK;
+            const keys = [p.category].concat(Array.isArray(p.extra_categories) ? p.extra_categories : []);
+            return !keys.some(k => k && cats.indexOf(k) !== -1);
+        }
+
+        let _shopCampaignsCache = null;    // حملات المتجر الحيّة (لحساب نفس خصم المتجر)
+        let _shopCampaignsAt = 0;
+        let _offersTickTimer = null;
+        const OFFERS_MAX = 20;              // أقصى عدد منتجات في شريط العروض
+
+        function fmtShopPrice(v) {
+            const n = Number(v);
+            if (!isFinite(n)) return '';
+            return n.toLocaleString('ar-EG') + ' ج.م';
+        }
+
+        function _todayStr() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function _offersWindowOk(cfg) {
+            const t = _todayStr();
+            if (cfg.startsAt && t < cfg.startsAt) return false;
+            if (cfg.endsAt   && t > cfg.endsAt)   return false;
+            return true;
+        }
+
+        function _offersSignature(cfg) {
+            return [cfg.headline || '', (cfg.productIds || []).join(','), cfg.startsAt || '', cfg.endsAt || ''].join('|');
+        }
+
+        // ── شريط النتيجة الرفيع: بياخد نفس عنوان العروض ──
+        function _fitOfferText(span, variants) {
+            const list = (variants && variants.length) ? variants : [SHOP_OFFER_FALLBACK, SHOP_OFFER_FALLBACK_SHORT, SHOP_OFFER_FALLBACK_TINY, 'عروض Amer Shop'];
+            for (let k = 0; k < list.length; k++) {
+                span.textContent = list[k];
+                if (span.scrollWidth <= span.clientWidth + 1) return list[k];
+            }
+            span.textContent = list[list.length - 1];
+            return list[list.length - 1];
+        }
+
+        function _paintResultOfferStrip(headline) {
+            const el = document.getElementById('result-offers-strip');
+            if (!el) return;
+            const span = el.querySelector('[data-offer-text]');
+            const list = [];
+            if (headline) list.push(headline);
+            list.push(SHOP_OFFER_FALLBACK, SHOP_OFFER_FALLBACK_SHORT, SHOP_OFFER_FALLBACK_TINY, 'عروض Amer Shop');
+            if (span && span.clientWidth > 0) _fitOfferText(span, list);
+            else if (span) span.textContent = list[0];
+            el.setAttribute('href', SHOP_OFFERS_URL);
+        }
+
+        // ── نفس كروت العروض، بس صف مختصر تحت الدرجة في شاشة النتيجة ──
+        // بنصغّر خط اسم المنتج لحد ما يدخل في سطرين من غير قص — لازم يتنفّذ والشاشة ظاهرة
+        function _fitResultOfferNames() {
+            const row = document.getElementById('result-offers-cards');
+            if (!row || !row.children.length) return;
+            row.querySelectorAll('.offer-card-name').forEach(el => {
+                const needHeight = () => {
+                    const c = el.style.webkitLineClamp, d = el.style.display, h = el.style.height;
+                    el.style.webkitLineClamp = 'unset'; el.style.display = 'block'; el.style.height = 'auto';
+                    const px = el.scrollHeight;
+                    el.style.webkitLineClamp = c; el.style.display = d; el.style.height = h;
+                    return px;
+                };
+                let size = 8, guard = 0;
+                el.style.fontSize = size + 'px';
+                while (needHeight() > 22.5 && size > 6.5 && guard < 8) {
+                    size -= 0.5; el.style.fontSize = size + 'px'; guard++;
+                }
+            });
+        }
+        function _paintResultOffers(items) {
+            const block = document.getElementById('result-offers-block');
+            const row   = document.getElementById('result-offers-cards');
+            if (!block || !row) return;
+            const list = (items || []).slice(0, 8);
+            if (!list.length) { block.style.display = 'none'; return; }
+            // نفس ثيم بلوك الرئيسية (A في الليلي / C في النهاري) عشان الشكل يبقى واحد
+            const home = document.getElementById('home-offers-block');
+            if (home) ['of-a', 'of-b', 'of-c', 'of-ac'].forEach(c => block.classList.toggle(c, home.classList.contains(c)));
+            row.innerHTML = list.map(offerCardHtml).join('');
+            block.style.display = 'block';   // لازم يبقى ظاهر قبل ما نقيس الاسم — المخفي ارتفاعه صفر
+            // تصغير خط الاسم لحد ما يدخل في سطرين من غير قص (زي شريط الرئيسية)
+            _fitResultOfferNames();
+        }
+
+        // ── طي/توسيع بلوك العروض — الافتراضي مطوي (سطر واحد) ويفتح بالضغط ──
+        const _OFFERS_COLLAPSE_KEY = 'aq_offers_collapsed';
+        function _offersCollapsedPref() {
+            try { const v = localStorage.getItem(_OFFERS_COLLAPSE_KEY); return v === null ? false : v === '1'; } catch (e) { return false; }
+        }
+        function _applyOffersCollapsed(collapsed) {
+            const block = document.getElementById('home-offers-block');
+            if (!block) return;
+            block.classList.toggle('collapsed', !!collapsed);
+            const tg = document.getElementById('home-offers-toggle');
+            if (tg) tg.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            try { _renderOffersUrgency(homeOffersCfg || {}); } catch (e) {}
+        }
+        function toggleHomeOffers() {
+            const block = document.getElementById('home-offers-block');
+            if (!block) return;
+            const next = !block.classList.contains('collapsed');
+            _applyOffersCollapsed(next);
+            try { localStorage.setItem(_OFFERS_COLLAPSE_KEY, next ? '1' : '0'); } catch (e) {}
+            if (!next) {
+                // لازم نقيس الماركي والأسماء بعد ما يبقى ظاهر — وإلا السرعة والعرض يطلعوا غلط
+                const remeasure = () => {
+                    const track = document.getElementById('home-offers-cards');
+                    if (!track || !track.children.length) return;
+                    try { _fitOfferNames(); } catch (e) {}
+                    try { _startOffersMarquee(track); } catch (e) {}
+                };
+                requestAnimationFrame(() => requestAnimationFrame(remeasure));
+            }
+        }
+
+        // ── بلوك العروض في الرئيسية ──
+        function renderHomeOffers() {
+            const block = document.getElementById('home-offers-block');
+            if (!block) return;
+            const cfg = homeOffersCfg;
+            const active = !!(cfg && cfg.enabled && _offersWindowOk(cfg) && (cfg.productIds || []).length)
+                && (typeof homeHighlightsVisible === 'undefined' || homeHighlightsVisible !== false);
+            if (!active) { block.style.display = 'none'; return; }
+            block.style.display = 'block';
+            // الهجين (C نهاري / A ليلي) هو الافتراضي في الموقع نفسه — المعاينة بتغيّر الكلاس بنفسها
+            if (!/\bof-(a|b|c|ac)\b/.test(block.className)) block.classList.add('of-ac');
+            _applyOffersCollapsed(_offersCollapsedPref());
+            const _headline = _offersHeadline(cfg);
+            const head = document.getElementById('home-offers-headline');
+            if (head) head.textContent = _headline;
+            _renderOffersUrgency(cfg);
+            _paintResultOfferStrip(_headline);
+            loadOfferCards(cfg);
+            try { applyHomeLayout(); } catch (e) {}
+        }
+
+        // ── نفس منطق المتجر بالحرف: الخصم المعروض هو اللي المتجر بيعرضه، مفيش أي حساب من عندنا ──
+        function _campLive(c) {
+            const n = Date.now();
+            return !!c && c.active === true && new Date(c.starts_at).getTime() <= n && new Date(c.ends_at).getTime() > n;
+        }
+        function _campApplies(c, p) {
+            if (c.scope === 'all') return true;
+            if (c.scope === 'categories') return (c.category_keys || []).some(k => p.category === k || (Array.isArray(p.extra_categories) && p.extra_categories.includes(k)));
+            if (c.scope === 'products') return (c.product_ids || []).includes(p.id);
+            return false;
+        }
+        function _shopPriced(p, campaigns) {
+            const q = Object.assign({}, p);
+            const live = (campaigns || []).filter(_campLive);
+            if (!live.length) return q;
+            const base = (q.old_price && Number(q.old_price) > Number(q.price)) ? Number(q.old_price) : Number(q.price);
+            if (!(base > 0)) return q;
+            let best = null;
+            live.forEach(c => { if (_campApplies(c, q) && (!best || Number(c.percent) > Number(best.percent))) best = c; });
+            if (!best) return q;
+            const cPrice = Math.round(base * (1 - Number(best.percent) / 100));
+            if (cPrice < Number(q.price)) { q.old_price = base; q.price = cPrice; q.offer_ends_at = best.ends_at; }
+            return q;
+        }
+        function _shopDiscountActive(p) {
+            if (!(p && p.old_price && Number(p.old_price) > Number(p.price))) return false;
+            if (p.offer_ends_at && new Date(p.offer_ends_at) <= new Date()) return false;
+            return true;
+        }
+        function _shopDiscPct(price, old) { return Math.round((1 - Number(price) / Number(old)) * 100); }
+
+        async function _shopLoadCampaigns() {
+            if (_shopCampaignsCache && (Date.now() - _shopCampaignsAt) < 300000) return _shopCampaignsCache;
+            try {
+                const r = await fetch(SHOP_CAMPAIGNS_API + '?select=*', { headers: SHOP_SUPA_HEADERS });
+                _shopCampaignsCache = r.ok ? await r.json() : (_shopCampaignsCache || []);
+            } catch (e) { _shopCampaignsCache = _shopCampaignsCache || []; }
+            _shopCampaignsAt = Date.now();
+            return _shopCampaignsCache;
+        }
+
+        // بنصغّر خط الاسم لحد ما يدخل كامل في سطرين — من غير قص ولا نقاط
+        function _fitOfferNames() {
+            const names = document.querySelectorAll('#home-offers-cards .offer-card-name');
+            for (let i = 0; i < names.length; i++) {
+                const el = names[i];
+                let size = 9.5;
+                el.style.fontSize = size + 'px';
+                let guard = 0;
+                while (el.scrollHeight > el.clientHeight + 1 && size > 7.5 && guard < 8) {
+                    size -= 0.5; el.style.fontSize = size + 'px'; guard++;
+                }
+            }
+        }
+        function offerCardHtml(p) {
+            const img = (p.images && p.images[0]) || '';
+            const dispName = p.name || '';
+            const has = _shopDiscountActive(p);
+            const pct = has ? _shopDiscPct(p.price, p.old_price) : 0;
+            return '<a class="offer-card" href="' + SHOP_PRODUCT_URL(p.id) + '" target="_blank" rel="noopener noreferrer">' +
+                '<div class="offer-card-thumb">' +
+                    (img ? '<img src="' + esc(img) + '" alt="' + esc(p.name || '') + '" loading="lazy">'
+                         : '<span class="offer-card-noimg"><i class="fa-solid fa-image"></i></span>') +
+                    (has ? '<span class="offer-badge">خصم ' + pct.toLocaleString('ar-EG') + '٪</span>' : '') +
+                '</div>' +
+                '<div class="offer-card-body">' +
+                    '<div class="offer-card-name" title="' + esc(p.name || '') + '">' + esc(dispName) + '</div>' +
+                    '<div class="offer-card-price"><b>' + fmtShopPrice(p.price) + '</b>' +
+                        (has ? '<s>' + fmtShopPrice(p.old_price) + '</s>' : '') +
+                    '</div>' +
+                '</div></a>';
+        }
+
+        async function loadOfferCards(cfg) {
+            const track = document.getElementById('home-offers-cards');
+            const block = document.getElementById('home-offers-block');
+            if (!track || !block) return;
+            const ids = (cfg.productIds || []).slice(0, OFFERS_MAX);
+            const missing = ids.filter(id => !_offersProductsCache[id]);
+            if (missing.length) {
+                track.innerHTML = '<div style="padding:10px 4px; font-size:12px; color:var(--text-muted);">جاري تحميل العروض…</div>';
+                try {
+                    const url = SHOP_PRODUCTS_API + '?select=id,name,price,old_price,offer_ends_at,images,category,extra_categories,archived,status&id=in.(' + missing.map(encodeURIComponent).join(',') + ')';
+                    const r = await fetch(url, { headers: SHOP_SUPA_HEADERS });
+                    const rows = r.ok ? await r.json() : [];
+                    (Array.isArray(rows) ? rows : []).forEach(p => { if (p && p.id) _offersProductsCache[p.id] = p; });
+                } catch (e) { /* المتجر مش متاح؟ منخليش الشريط يعطّل الصفحة */ }
+            }
+            const camps = await _shopLoadCampaigns();
+            const hidden = await _shopLoadHiddenCats();
+            const items = ids.map(id => _offersProductsCache[id])
+                             .filter(p => _shopFrontVisible(p, hidden))
+                             .map(p => _shopPriced(p, camps));
+            if (!items.length) { block.style.display = 'none'; return; }
+            const one = items.map(offerCardHtml).join('');
+            track.innerHTML = one + one;      // نسختين عشان اللف يبقى مفيش فيه قطع
+            _fitOfferNames();
+            _startOffersMarquee(track);
+            _startOffersTick();
+            _paintResultOffers(items);        // نفس الكروت في شاشة النتيجة (نسخة مختصرة)
+        }
+
+        function _startOffersMarquee(track) {
+            const box = document.getElementById('home-offers-marquee');
+            if (!box || !track) return;
+            // الشريط عريض أكتر من الشاشة، وmax-width العام بيقصّه — بنفكّه وندّي عرضه الحقيقي
+            track.style.removeProperty('width');
+            track.style.setProperty('max-width', 'none', 'important');
+            const full = track.scrollWidth;
+            if (!full) return;   // مطوي؟ بنقيسه لما يتفتح
+            track.style.setProperty('width', full + 'px', 'important');
+            const half = full / 2;
+            const dur = Math.max(16, Math.round(half / 34));   // ~34 بكسل/ثانية: بطيء ومريح
+            track.style.animationDuration = dur + 's';
+            if (!box.dataset.mqBound) {
+                box.dataset.mqBound = '1';
+                const pause  = () => box.classList.add('paused');
+                const resume = () => box.classList.remove('paused');
+                ['pointerdown', 'touchstart', 'mouseenter'].forEach(ev => box.addEventListener(ev, pause, { passive: true }));
+                ['pointerup', 'pointercancel', 'touchend', 'mouseleave'].forEach(ev => box.addEventListener(ev, resume, { passive: true }));
+                box.addEventListener('touchend', () => setTimeout(resume, 1500), { passive: true });
+            }
+        }
+
+        function _renderOffersUrgency(cfg) {
+            const el = document.getElementById('home-offers-sub');
+            if (!el) return;
+            el.classList.remove('is-urgency');
+            if (!cfg || !cfg.endsAt) { el.textContent = 'أسعار المتجر زي ما هي'; return; }
+            const end = new Date(cfg.endsAt + 'T23:59:59');
+            const diff = end.getTime() - Date.now();
+            if (!(diff > 0)) { el.textContent = 'أسعار المتجر زي ما هي'; return; }
+            const d = Math.floor(diff / 86400000);
+            const h = Math.floor((diff % 86400000) / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            let left;
+            const ar = (n) => Number(n).toLocaleString('ar-EG');
+            if (d > 0)      left = 'باقي ' + ar(d) + (d === 1 ? ' يوم' : ' أيام') + (h ? ' و' + ar(h) + ' ساعة' : '');
+            else if (h > 0) left = 'باقي ' + ar(h) + ' ساعة' + (m ? ' و' + ar(m) + ' دقيقة' : '');
+            else            left = 'باقي ' + ar(m) + ' دقيقة';
+            const dateTxt = end.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+            const block = document.getElementById('home-offers-block');
+            const compact = block && (block.classList.contains('collapsed') ||
+                block.classList.contains('of-a') ||
+                (block.classList.contains('of-ac') && document.body.classList.contains('dark-mode')));
+            if (compact) {
+                const short = d > 0 ? (ar(d) + (d === 1 ? ' يوم' : ' أيام'))
+                            : h > 0 ? (ar(h) + ' ساعة')
+                            : (ar(m) + ' دقيقة');
+                el.innerHTML = '<i class="fa-solid fa-clock"></i> لحد ' + esc(dateTxt) + ' · باقي ' + esc(short);
+            } else {
+                el.innerHTML = '<i class="fa-solid fa-clock"></i> العرض لحد ' + esc(dateTxt) + ' — ' + esc(left);
+            }
+            el.classList.add('is-urgency');
+        }
+
+        function _startOffersTick() {
+            if (_offersTickTimer) return;
+            _offersTickTimer = setInterval(() => {
+                if (!homeOffersCfg) return;
+                if (!_offersWindowOk(homeOffersCfg)) { renderHomeOffers(); return; }
+                const block = document.getElementById('home-offers-block');
+                if (block && block.style.display !== 'none') _renderOffersUrgency(homeOffersCfg);
+            }, 30000);
+        }
+
+        /* ═══════ أدمن: عروض الرئيسية + أيام خاصة (تحضير) ═══════ */
+        let _adminShopProducts = null;
+        let _adminOfferPicked = [];
+        let _adminBonusDays = [];
+
+        // [HOME-BLOCKS] مفتاح واحد يخفي/يظهر بلوك العروض + كارت ليالي الفاينل مع بعض
+        let homeHighlightsVisible = true;
+
+        function applyHomeBlocksVisibility() {
+            const on = homeHighlightsVisible !== false;
+            const banner = document.getElementById('season-banner');
+            if (banner) {
+                banner.style.display = on ? '' : 'none';
+                if (on) { try { renderSeason(); } catch (e) {} }
+            }
+            if (!on) {
+                const offers = document.getElementById('home-offers-block');
+                if (offers) offers.style.display = 'none';
+            } else {
+                try { renderHomeOffers(); } catch (e) {}
+            }
+            const cb = document.getElementById('admin-home-blocks');
+            const lb = document.getElementById('admin-home-blocks-label');
+            if (cb) cb.checked = on;
+            if (lb) {
+                lb.textContent = on ? 'ظاهر في الرئيسية' : 'مخفي من الرئيسية';
+                lb.style.color = on ? 'var(--success)' : 'var(--text-muted)';
+            }
+        }
+
+        function toggleHomeBlocks(on) {
+            homeHighlightsVisible = !!on;
+            db.collection('questions').doc('--metadata--').set(
+                { homeHighlights: { visible: !!on, updatedAt: Date.now() } }, { merge: true }
+            ).then(() => {
+                applyHomeBlocksVisibility();
+                showToast(on ? '✅ العروض وكارت الفاينل ظهروا في الرئيسية' : '🙈 العروض وكارت الفاينل اتخفوا من الرئيسية');
+                logAdminAction('إظهار/إخفاء بلوك العروض وكارت الفاينل', on ? 'ظاهر' : 'مخفي');
+            }).catch(err => {
+                homeHighlightsVisible = !on;
+                applyHomeBlocksVisibility();
+                const cb = document.getElementById('admin-home-blocks');
+                if (cb) cb.checked = !on;
+                showToast('❌ فشل الحفظ: ' + err.message, 'error');
+            });
+        }
+
+        function _refreshOffersEnabledLabel() {
+            const cb = document.getElementById('admin-offers-enabled');
+            const lb = document.getElementById('admin-offers-enabled-label');
+            if (cb && lb) {
+                lb.textContent = cb.checked ? 'الشريط مفعّل' : 'الشريط متوقف';
+                lb.style.color = cb.checked ? 'var(--success)' : 'var(--text-muted)';
+            }
+        }
+
+        async function loadAdminOffers() {
+            const cfg = homeOffersCfg || {};
+            applyHomeBlocksVisibility();
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+            set('admin-offers-headline', cfg.headline);
+            set('admin-offers-start', cfg.startsAt);
+            set('admin-offers-end', cfg.endsAt);
+            const en = document.getElementById('admin-offers-enabled');
+            if (en) en.checked = !!cfg.enabled;
+            _refreshOffersEnabledLabel();
+            _adminOfferPicked = Array.isArray(cfg.productIds) ? cfg.productIds.slice() : [];
+            if (!_adminShopProducts) {
+                const box = document.getElementById('admin-offers-picker');
+                if (box) box.innerHTML = '<div style="padding:16px; text-align:center; color:var(--text-muted); font-size:12.5px;">جاري تحميل منتجات المتجر…</div>';
+                try {
+                    const r = await fetch(SHOP_PRODUCTS_API + '?select=id,name,price,images,archived,status,category,extra_categories&archived=eq.false&order=created_at.desc&limit=300', { headers: SHOP_SUPA_HEADERS });
+                    const rows = r.ok ? await r.json() : [];
+                    const hidden = await _shopLoadHiddenCats();
+                    _adminShopProducts = (Array.isArray(rows) ? rows : []).filter(p => _shopFrontVisible(p, hidden));
+                } catch (e) { _adminShopProducts = []; }
+            }
+            renderAdminOffersPicker();
+            renderAdminBonusDays();
+        }
+
+        function _adminOfferPickedNames() {
+            const names = _adminOfferPicked.map(id => {
+                const p = (_adminShopProducts || []).find(x => x.id === id) || _offersProductsCache[id];
+                return p ? p.name : id;
+            });
+            const el = document.getElementById('admin-offers-selected');
+            if (el) el.textContent = names.length ? names.join(' · ') : 'مفيش منتجات مختارة';
+        }
+
+        function renderAdminOffersPicker() {
+            const box = document.getElementById('admin-offers-picker');
+            if (!box) return;
+            const qEl = document.getElementById('admin-offers-search');
+            const q = (qEl && qEl.value || '').trim().toLowerCase();
+            const list = (_adminShopProducts || []).filter(p => !q || String(p.name || '').toLowerCase().includes(q) || String(p.id || '').toLowerCase().includes(q));
+            if (!list.length) {
+                box.innerHTML = '<div style="padding:16px; text-align:center; color:var(--text-muted); font-size:12.5px;">مفيش منتجات مطابقة — أو المتجر مش متاح دلوقتي.</div>';
+            } else {
+                box.innerHTML = list.slice(0, 80).map(p => {
+                    const on = _adminOfferPicked.includes(p.id);
+                    const img = (p.images && p.images[0]) || '';
+                    return '<label class="offers-pick' + (on ? ' on' : '') + '">' +
+                        '<input type="checkbox"' + (on ? ' checked' : '') + ' onchange="toggleOfferProduct(\'' + p.id + '\', this.checked)">' +
+                        (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '<span class="op-noimg"><i class="fa-solid fa-image"></i></span>') +
+                        '<span class="op-name">' + esc(p.name || '') + '</span>' +
+                        '<span class="op-price">' + fmtShopPrice(p.price) + '</span>' +
+                    '</label>';
+                }).join('');
+            }
+            const cnt = document.getElementById('admin-offers-count');
+            if (cnt) cnt.textContent = _adminOfferPicked.length + ' من ' + OFFERS_MAX;
+            _adminOfferPickedNames();
+        }
+
+        function toggleOfferProduct(id, on) {
+            const i = _adminOfferPicked.indexOf(id);
+            if (on && i === -1) {
+                if (_adminOfferPicked.length >= OFFERS_MAX) {
+                    showToast('⚠️ أقصى عدد ' + OFFERS_MAX + ' منتج — شيل منتج الأول', 'error');
+                    renderAdminOffersPicker();
+                    return;
+                }
+                _adminOfferPicked.push(id);
+            }
+            if (!on && i !== -1) _adminOfferPicked.splice(i, 1);
+            renderAdminOffersPicker();
+        }
+
+        function saveHomeOffers() {
+            const headline = (document.getElementById('admin-offers-headline').value || '').trim();
+            const startsAt = document.getElementById('admin-offers-start').value || '';
+            const endsAt   = document.getElementById('admin-offers-end').value || '';
+            const enabled  = document.getElementById('admin-offers-enabled').checked;
+            if (startsAt && endsAt && endsAt < startsAt) { showToast('❌ تاريخ النهاية قبل تاريخ البداية', 'error'); return; }
+            if (enabled && !headline) { showToast('❌ اكتب عنوان الشريط الأول', 'error'); return; }
+            if (enabled && !_adminOfferPicked.length) { showToast('❌ اختار منتج واحد على الأقل', 'error'); return; }
+            if (_adminOfferPicked.length > OFFERS_MAX) { showToast('❌ أقصى عدد ' + OFFERS_MAX + ' منتج', 'error'); return; }
+            const cfg = { enabled, headline, startsAt, endsAt, productIds: _adminOfferPicked.slice(), updatedAt: Date.now() };
+            db.collection('questions').doc('--metadata--').set({ homeOffers: cfg }, { merge: true }).then(() => {
+                homeOffersCfg = cfg;
+                renderHomeOffers();
+                showToast('✅ تم حفظ شريط العروض');
+                logAdminAction('تحديث عروض الرئيسية', (enabled ? 'مفعّل' : 'متوقف') + ' · ' + (headline || '—') + ' · ' + cfg.productIds.length + ' منتج');
+            }).catch(err => showToast('❌ فشل الحفظ: ' + err.message, 'error'));
+        }
+
+        const BONUS_TYPE_LABEL = { xp2: 'XP مضاعف', allopen: 'فتح كل الأسئلة' };
+
+        function renderAdminBonusDays() {
+            _adminBonusDays = Array.isArray(bonusDaysCfg) ? bonusDaysCfg.map(d => Object.assign({}, d)) : [];
+            paintAdminBonusDays();
+        }
+
+        function paintAdminBonusDays() {
+            const box = document.getElementById('admin-bonus-list');
+            if (!box) return;
+            if (!_adminBonusDays.length) {
+                box.innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-muted); font-size:12.5px;">مفيش أيام مضافة.</div>';
+                return;
+            }
+            box.innerHTML = _adminBonusDays.map((d, i) =>
+                '<div class="bonus-row">' +
+                    '<div class="bonus-row-main"><strong>' + esc(d.date || '') + '</strong><span>' + esc(BONUS_TYPE_LABEL[d.type] || d.type || '') + '</span></div>' +
+                    '<label class="bonus-switch" title="مفعّل / متوقف"><input type="checkbox"' + (d.enabled ? ' checked' : '') + ' onchange="toggleBonusDay(' + i + ', this.checked)"><span>' + (d.enabled ? 'مفعّل' : 'متوقف') + '</span></label>' +
+                    '<button class="bonus-del" onclick="removeBonusDay(' + i + ')" aria-label="حذف"><i class="fa-solid fa-trash"></i></button>' +
+                '</div>'
+            ).join('');
+        }
+
+        function addBonusDay() {
+            const dateEl = document.getElementById('admin-bonus-date');
+            const typeEl = document.getElementById('admin-bonus-type');
+            const date = dateEl ? dateEl.value : '';
+            const type = typeEl ? typeEl.value : 'xp2';
+            if (!date) { showToast('❌ اختار التاريخ الأول', 'error'); return; }
+            if (_adminBonusDays.some(d => d.date === date)) { showToast('❌ اليوم ده متسجل بالفعل', 'error'); return; }
+            _adminBonusDays.push({ id: 'bd' + Date.now(), date: date, type: type, enabled: false });
+            _adminBonusDays.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+            if (dateEl) dateEl.value = '';
+            paintAdminBonusDays();
+        }
+
+        function toggleBonusDay(i, on) { if (_adminBonusDays[i]) { _adminBonusDays[i].enabled = !!on; paintAdminBonusDays(); } }
+        function removeBonusDay(i) { _adminBonusDays.splice(i, 1); paintAdminBonusDays(); }
+
+        function saveBonusDays() {
+            const list = _adminBonusDays.map(d => ({ id: d.id, date: d.date, type: d.type, enabled: !!d.enabled }));
+            db.collection('questions').doc('--metadata--').set({ bonusDays: list }, { merge: true }).then(() => {
+                bonusDaysCfg = list;
+                showToast('✅ تم حفظ الأيام الخاصة');
+                logAdminAction('تحديث الأيام الخاصة', list.length ? list.map(d => d.date + ' ' + (BONUS_TYPE_LABEL[d.type] || d.type) + (d.enabled ? ' (مفعّل)' : '')).join(' · ') : 'مسح الكل');
+            }).catch(err => showToast('❌ فشل الحفظ: ' + err.message, 'error'));
         }
 
         function saveQuestionSeconds() {
@@ -13119,6 +14776,7 @@ html, body {
             document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden-tab'));
             const target = document.getElementById(tabId);
             if (target) { target.classList.remove('hidden-tab'); _fadeInEl(target); }
+            if (tabId === 'tab-tools') { try { loadAdminOffers(); } catch (e) {} }
 
             // إزالة الكلاس النشط من كل أزرار التبويبات
             ['btn-tab-upload','btn-tab-students','btn-tab-stats','btn-tab-reports','btn-tab-tools','btn-tab-ai','btn-tab-logs','btn-tab-quizzes'].forEach(id => {
@@ -16309,6 +17967,10 @@ html, body {
             if (target) {
                 target.style.display = (viewId === 'view-loading' || viewId === 'view-register') ? "flex" : "block";
                 if (viewId === 'view-loading') _fadeInEl(target); else _pageIn(target);
+                if (viewId === 'view-result') requestAnimationFrame(() => { try { _fitResultOfferNames(); } catch (e) {} });
+            }
+            if (viewId === 'view-result' || viewId === 'view-dashboard') {
+                try { _paintOfferStrips([]); } catch (e) {}
             }
             try { _accCalcSync(); } catch (e) {}
         }
@@ -17038,6 +18700,8 @@ html, body {
             var dark = document.body.classList.toggle('dark-mode');
             try { localStorage.setItem('amer_quiz_theme', dark ? 'dark' : 'light'); } catch (e) {}
             _syncThemeIcon();
+            try { if (typeof _renderOffersUrgency === 'function' && typeof homeOffersCfg !== 'undefined' && homeOffersCfg) _renderOffersUrgency(homeOffersCfg); } catch (e) {}
+            try { if (typeof _fitOfferNames === 'function') _fitOfferNames(); } catch (e) {}
             var b = document.getElementById('theme-toggle-btn');
             if (b) { b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); }
         }
@@ -17169,6 +18833,18 @@ html, body {
                 <button class="modal-btn modal-btn-confirm" id="modal-confirm-btn">تأكيد</button>
                 <button class="modal-btn modal-btn-cancel" id="modal-cancel-btn">إلغاء</button>
             </div>
+        </div>
+    </div>
+    <!-- ── شيت تفاصيل التتابع: برّه الكارت خالص عشان position:fixed يبقى مربوط بالشاشة مش بأي أب متحرّك ── -->
+    <div id="streak-sheet" class="streak-sheet" style="display:none;" onclick="if(event.target===this) closeStreakSheet()">
+        <div class="ss-card">
+            <div class="ss-head"><i class="fa-solid fa-fire"></i> تتابع الدخول اليومي</div>
+            <div class="ss-days"><span id="streak-sheet-days">0</span> <span>يوم متتالي</span></div>
+            <div id="streak-sheet-milestone" class="ss-nudge ss-mile"></div>
+            <div id="daily-streak-subtext" class="ss-nudge"></div>
+            <button id="daily-claim-btn" class="ss-claim" onclick="claimDailyReward()" style="display:none;"><i class="fa-solid fa-fire"></i> استلام تتابع النهاردة</button>
+            <div id="streak-sheet-claimed" class="ss-claimed" style="display:none;">✓ استلمت مكافأة النهاردة</div>
+            <button class="ss-close" onclick="closeStreakSheet()">تمام</button>
         </div>
     </div>
 </body>
