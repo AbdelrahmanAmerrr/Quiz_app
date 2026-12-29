@@ -3567,6 +3567,66 @@ html, body {
         @keyframes sbvGlow { 0%,100% { opacity: .55; } 50% { opacity: .95; } }
         @keyframes sbvSway { 0%,100% { transform: rotate(-.7deg); } 50% { transform: rotate(.7deg); } }
         @keyframes sbvNumIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+        /* ══════════════════════════════════════════════════════════════════
+           [CALM] تخفيف الوزن البصري: لون واحد للتمييز (كحلي/ذهبي)، وكارت
+           ليالي الفاينل هو نقطة التركيز الوحيدة. مفيش حذف لأي ميزة أو نص.
+           ══════════════════════════════════════════════════════════════════ */
+        /* كارت كويز الكود: من الأحمر لكارت كريمي بحدّ ذهبي — كحلي في الدارك بس */
+        .home-code-quiz-card {
+            background: linear-gradient(135deg, #FCF8EF 0%, #F5EEDF 100%); color: #14203A;
+            border: 1px solid rgba(201,162,39,.40);
+            box-shadow: 0 4px 14px rgba(15,26,44,.06);
+        }
+        .home-code-quiz-card:hover { box-shadow: 0 8px 18px rgba(15,26,44,.10); }
+        .home-code-quiz-icon { background: #14203A; color: #EBD79B; }
+        .home-code-quiz-card .home-quiz-card-meta { color: rgba(20,32,58,.58); }
+        .home-code-quiz-card .home-quiz-card-title { color: #0F1A2C; }
+        body.dark-mode .home-code-quiz-card {
+            background: linear-gradient(135deg, #16223A 0%, #0F1A2C 100%); color: #F3EAD8;
+            border-color: rgba(228,200,124,.26);
+            box-shadow: 0 6px 18px rgba(0,0,0,.28);
+        }
+        body.dark-mode .home-code-quiz-icon { background: rgba(228,200,124,.16); color: #EBD79B; }
+        body.dark-mode .home-code-quiz-card .home-quiz-card-meta { color: rgba(240,234,221,.66); }
+        body.dark-mode .home-code-quiz-card .home-quiz-card-title { color: #F6EEDC; }
+        .home-quiz-card {
+            background: linear-gradient(135deg, #1B2B49 0%, #14203A 100%); color: #F3EAD8;
+            border: 1px solid rgba(228,200,124,.24);
+            box-shadow: 0 5px 16px rgba(15,26,44,.16);
+        }
+        .home-quiz-card:hover { box-shadow: 0 8px 20px rgba(15,26,44,.22); }
+        .home-quiz-card-icon { background: rgba(228,200,124,.18); box-shadow: inset 0 0 0 1.5px rgba(228,200,124,.3); color: #EBD79B; }
+
+        /* بلوك العروض: نفس المحتوى، بدون بانل ملوّن — أهدى من كارت الفاينل */
+        .offers-block.of-ac {
+            background: transparent; border: none; box-shadow: none;
+            padding: 4px 2px 0; border-radius: 0;
+            border-top: 1px solid rgba(15,26,44,.10);
+        }
+        body.dark-mode .offers-block.of-ac {
+            background: transparent; border: none; box-shadow: none;
+            border-top: 1px solid rgba(228,200,124,.18); border-radius: 0; padding: 4px 2px 0;
+        }
+        .offers-block.of-ac .offers-block-head { border-bottom: none; margin-bottom: 6px; }
+        .offers-block.of-ac .offers-block-title { color: var(--text-main); font-size: 11.5px; font-weight: 800; letter-spacing: .2px; }
+        body.dark-mode .offers-block.of-ac .offers-block-title { color: rgba(240,234,221,.86); }
+        .offers-block.of-ac .offers-block-toggle { border-color: rgba(15,26,44,.16); color: var(--text-muted); }
+        body.dark-mode .offers-block.of-ac .offers-block-toggle { border-color: rgba(228,200,124,.28); color: rgba(240,234,221,.7); }
+        .offers-block.of-ac .offers-block-foot {
+            display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px;
+            width: auto; margin-top: 6px; padding: 0; border: none; background: none;
+            color: var(--primary); font-size: 10.5px; font-weight: 700;
+        }
+        .offers-block.of-ac .offers-block-foot:hover { background: none; opacity: .8; }
+        .offers-block.of-ac .offers-block-trust { color: var(--text-muted); opacity: .8; margin-top: 4px; }
+        body.dark-mode .offers-block.of-ac .offers-block-foot {
+            display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px;
+            width: auto; margin-top: 6px; padding: 0; border: none; background: none;
+            color: #EBD79B; font-size: 10.5px; font-weight: 700; border-radius: 0;
+        }
+        body.dark-mode .offers-block.of-ac .offers-block-foot:hover { background: none; opacity: .8; }
+        body.dark-mode .offers-block.of-ac .offers-block-trust { color: rgba(240,234,221,.5); }
     </style>
 
             <div id="review-chat-overlay" onclick="if(event.target===this) closeReviewChatPanel();">
@@ -13131,7 +13191,7 @@ html, body {
         // ─── ثيم الموسم الدراسي ───
         let seasonCfg = null;   // {theme,title,subtitle,examDate}
         const SEASON_THEMES = {
-            final:   { emoji: '🔥', title: 'ليالي الفاينل',      subtitle: 'ذاكر دلوقتي وافرح يوم النتيجة',   grad: 'linear-gradient(90deg,#7f1d1d,#dc2626,#f97316,#dc2626,#7f1d1d)', glow: 'rgba(220,38,38,.35)', accent: '#ef4444', tint: 'rgba(239,68,68,.12)' },
+            final:   { emoji: '🔥', title: 'ليالي الفاينل',      subtitle: 'ذاكر دلوقتي وافرح يوم النتيجة',   grad: 'linear-gradient(90deg,#0F1A2C,#1B2B49,#C9A227,#1B2B49,#0F1A2C)', glow: 'rgba(201,162,39,.16)', accent: '#C9A227', tint: 'rgba(201,162,39,.10)' },
             midterm: { emoji: '⚡', title: 'أجواء الميدترم',     subtitle: 'خطوة خطوة وهتعدّيها بإذن الله',   grad: 'linear-gradient(90deg,#1e3a8a,#6d28d9,#0ea5e9,#6d28d9,#1e3a8a)', glow: 'rgba(109,40,217,.35)', accent: '#8b5cf6', tint: 'rgba(139,92,246,.12)' },
             results: { emoji: '🎓', title: 'مبروك للناجحين',     subtitle: 'ربنا يوفّق الجميع في الترم الجاي', grad: 'linear-gradient(90deg,#065f46,#059669,#d4a017,#059669,#065f46)', glow: 'rgba(5,150,105,.35)', accent: '#10b981', tint: 'rgba(16,185,129,.12)' }
         };
@@ -13362,10 +13422,11 @@ html, body {
             document.documentElement.style.setProperty('--season-accent', t.accent);
             document.documentElement.style.setProperty('--season-tint', t.tint);
 
-            strip.innerHTML = `<div class="season-strip">${t.emoji} ${esc(title)}${count ? ' · ' + esc(count) : ''} ${t.emoji}</div>`;
+            // [CALM] الشريط الرفيع فوق اتشال — كان بيكرر نفس كلام الكارت ويشتّت
+            strip.innerHTML = '';
             // [SEASON-CARD] ستايل الكارت: ?season=1 (كحلي/ذهبي) | 2 (الحصّاد) | 3 (كريمي تحريري)
             const _sv = new URLSearchParams(location.search).get('season');
-            const _style = (_sv === '2' || _sv === '3') ? _sv : '1';
+            const _style = (_sv === '1' || _sv === '3') ? _sv : '2';   // الافتراضي: كارت «الحصّاد» بالشبح
             // ?figure=1 سيلويت متدرّج | 2 حفر بخطوط ذهبية (بيأثر على كارت «الحصّاد» بس)
             const _figure = new URLSearchParams(location.search).get('figure') === '2' ? '2' : '1';
             const _countPill = count
