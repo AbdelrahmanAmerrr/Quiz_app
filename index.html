@@ -3479,6 +3479,25 @@ html, body {
 
         /* ══ عروض Amer Shop — نسخة مختصرة لشاشة النتيجة (نفس الكروت، أصغر) ══ */
         .result-offers-block { margin: 0 0 14px; animation: aqPaneIn .3s var(--m-ease) both; }
+        .ro-head { display: flex; align-items: center; gap: 6px; }
+        .ro-head .offers-strip { flex: 1; min-width: 0; }
+        .ro-close {
+            flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: var(--card-bg); border: 1px solid var(--border);
+            color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 0;
+            margin-bottom: 6px; transition: border-color .2s ease, color .2s ease;
+        }
+        .ro-close:hover { border-color: var(--primary); color: var(--primary); }
+        .ro-mini {
+            display: flex; align-items: center; gap: 6px; cursor: pointer;
+            padding: 6px 10px; margin: 0 0 8px; border-radius: 99px;
+            border: 1px dashed var(--border); background: transparent;
+            color: var(--text-muted); font-size: 11px; font-weight: 700;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ro-mini i:first-child { color: var(--primary); font-size: 10px; }
+        .ro-mini .ro-mini-chev { font-size: 9px; margin-inline-start: auto; }
         .ro-row {
             display: flex; gap: 7px; direction: ltr;
             overflow-x: auto; overflow-y: hidden; padding: 1px 0;
@@ -3706,12 +3725,24 @@ html, body {
 
                 <!-- ── عروض Amer Shop بعد ما الطالب يشوف درجته — نسخة مختصرة (عنوان + صف كروت) ── -->
                 <div id="result-offers-block" class="result-offers-block" style="display:none;">
-                    <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 6px 0; padding-top: 5px; padding-bottom: 5px;">
-                        <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
-                        <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
-                        <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
-                    </a>
-                    <div class="ro-row" id="result-offers-cards"></div>
+                    <div class="ro-mini" id="result-offers-mini" role="button" tabindex="0" onclick="setResultOffersFolded(false)" style="display:none;">
+                        <i class="fa-solid fa-tag"></i>
+                        <span data-offer-mini-text>عروض السنة الجديدة</span>
+                        <i class="fa-solid fa-chevron-down ro-mini-chev"></i>
+                    </div>
+                    <div id="result-offers-body">
+                        <div class="ro-head">
+                            <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 6px 0; padding-top: 5px; padding-bottom: 5px;">
+                                <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
+                                <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
+                                <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
+                            </a>
+                            <button type="button" class="ro-close" id="result-offers-close" aria-label="طي العروض" title="طي العروض" onclick="setResultOffersFolded(true)">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="ro-row" id="result-offers-cards"></div>
+                    </div>
                 </div>
 
                 <!-- ✅ [FIX] شريط تنبيه لو فشل حفظ النتيجة على السيرفر (انقطاع نت وقت التسليم) - مخفي افتراضياً -->
@@ -12297,6 +12328,7 @@ html, body {
             } catch(e) { /* تجاهل بصمت */ }
 
             _updateRetryWrongButton();   // [RETRY] يظهر بس لو فيه أسئلة غلط
+            window._aqResultReady = true;   // [RESULT-NAV] الشاشة بقت فيها نتيجة فعلية
             // [كود] أسئلة الكود برّه score و total — الإجمالي هو الأسئلة اللي بتتحسب بس
             const _scored = _scoredTotal();
             document.getElementById('result-score').innerText = `${score} / ${_scored}`;
@@ -13782,6 +13814,41 @@ html, body {
             return list[list.length - 1];
         }
 
+        // [RO-FOLD] طي/فتح صف العروض في شاشة النتيجة
+        function setResultOffersFolded(fold, silent) {
+            const body = document.getElementById('result-offers-body');
+            const mini = document.getElementById('result-offers-mini');
+            if (!body || !mini) return;
+            body.style.display = fold ? 'none' : 'block';
+            mini.style.display = fold ? 'flex' : 'none';
+            if (!silent) { try { localStorage.setItem('aq_result_offers_folded', fold ? '1' : '0'); } catch (e) {} }
+            if (!fold) { try { _fitResultOfferNames(); } catch (e) {} }
+        }
+
+        // [RESULT-NAV] أي لينك للمتجر من شاشة النتيجة يتفتح في تاب جديد من غير ما الصفحة نفسها تسيب النتيجة.
+        // كده لو رجع من المتجر بزرار الرجوع، لسه واقف على شاشة نتيجته مش على الرئيسية.
+        function _openShopNewTab(url) {
+            try {
+                const w = window.open(url, '_blank', 'noopener,noreferrer');
+                if (!w) location.href = url;
+            } catch (e) { location.href = url; }
+        }
+        document.addEventListener('click', function (e) {
+            const a = e.target && e.target.closest ? e.target.closest('#result-offers-block a') : null;
+            if (!a) return;
+            const href = a.getAttribute('href');
+            if (!href) return;
+            e.preventDefault();
+            _openShopNewTab(href);
+        }, true);
+        window.addEventListener('popstate', function () {
+            try {
+                const res = document.getElementById('view-result');
+                const showing = res && res.style.display !== 'none';
+                if (!showing && window._aqResultReady) showView('view-result');
+            } catch (e) {}
+        });
+
         function _paintResultOfferStrip(headline) {
             const el = document.getElementById('result-offers-strip');
             if (!el) return;
@@ -13825,6 +13892,8 @@ html, body {
             if (home) ['of-a', 'of-b', 'of-c', 'of-ac'].forEach(c => block.classList.toggle(c, home.classList.contains(c)));
             row.innerHTML = list.map(offerCardHtml).join('');
             block.style.display = 'block';   // لازم يبقى ظاهر قبل ما نقيس الاسم — المخفي ارتفاعه صفر
+            // [RO-FOLD] لو الطالب طواها قبل كده، ترجع مطوية
+            try { setResultOffersFolded(localStorage.getItem('aq_result_offers_folded') === '1', true); } catch (e) {}
             // تصغير خط الاسم لحد ما يدخل في سطرين من غير قص (زي شريط الرئيسية)
             _fitResultOfferNames();
         }
@@ -17967,7 +18036,15 @@ html, body {
             if (target) {
                 target.style.display = (viewId === 'view-loading' || viewId === 'view-register') ? "flex" : "block";
                 if (viewId === 'view-loading') _fadeInEl(target); else _pageIn(target);
-                if (viewId === 'view-result') requestAnimationFrame(() => { try { _fitResultOfferNames(); } catch (e) {} });
+                if (viewId === 'view-result') {
+                requestAnimationFrame(() => {
+                    try { _fitResultOfferNames(); } catch (e) {}
+                    // الشاشة بقت ظاهرة، فنعيد ضبط نص شريط العروض على العرض الحقيقي (بعد ما بقى جنبه زر الطي)
+                    try { _paintResultOfferStrip(((document.getElementById('home-offers-headline') || {}).textContent) || ''); } catch (e) {}
+                });
+                // نسجّل حالة في الهيستوري عشان زر الرجوع ميرجّعوش على الرئيسية وهو لسه في نتيجة
+                try { if (!(history.state && history.state.aqView === 'view-result')) history.pushState({ aqView: 'view-result' }, ''); } catch (e) {}
+            }
             }
             if (viewId === 'view-result' || viewId === 'view-dashboard') {
                 try { _paintOfferStrips([]); } catch (e) {}
