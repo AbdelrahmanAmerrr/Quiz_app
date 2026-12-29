@@ -2350,7 +2350,6 @@ html, body {
                         <div class="offers-block-head" onclick="toggleHomeOffers()" role="button" tabindex="0" aria-label="توسيع أو طي العروض">
                             <div class="offers-block-title">
                                 <span id="home-offers-headline">عروض من Amer Shop</span>
-                                <span class="offers-block-sub" id="home-offers-sub">أسعار المتجر زي ما هي</span>
                             </div>
                             <button class="offers-block-toggle" id="home-offers-toggle" aria-label="توسيع أو طي العروض" aria-expanded="false" title="توسيع/طي">
                                 <i class="fa-solid fa-chevron-down"></i>
@@ -3496,6 +3495,78 @@ html, body {
         .ro-row .offer-card-price s { font-size: 8px; }
         .ro-row .offer-badge { font-size: 7.5px; padding: 0 4px; top: 3px; right: 3px; }
         .ro-row .offer-card::after { top: 3px; bottom: 3px; inset-inline-end: -6px; }
+
+        /* ══════════════════════════════════════════════════════════════
+           [SEASON-CARD] كارت «ليالي الفاينل» — 3 اتجاهات احترافية.
+           نفس الكلام ونفس الوظيفة، الشكل بس. يتختار بالـ ?season=1|2|3
+           ══════════════════════════════════════════════════════════════ */
+        .sbv-card { position: relative; overflow: hidden; margin-top: 18px; border-radius: 18px;
+            font-family: inherit; }
+        .sbv-card .sbv-body { flex: 1; min-width: 0; text-align: right; }
+        .sbv-card .sb-title { margin: 0; line-height: 1.28; font-weight: 900;
+            font-family: 'Playfair Display', serif; }
+        .sbv-card .sb-sub { margin: 4px 0 0; }
+        .sbv-count { display: inline-flex; align-items: center; gap: 6px; font-weight: 800;
+            border-radius: 99px; padding: 5px 12px; font-size: 11.5px; }
+        .sbv-count i { font-size: 10px; }
+
+        /* ── 1) «ليل» — كحلي وذهبي، قمر وهلال، تكوين هادي ── */
+        .sb-v1 { padding: 17px 18px 15px; color: #F3EAD8;
+            background: linear-gradient(160deg, #0F1A2C 0%, #16223A 55%, #0B1424 100%);
+            border: 1px solid rgba(228,200,124,.42);
+            box-shadow: 0 16px 32px -20px rgba(11,20,36,.8); }
+        .sb-v1::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(120% 95% at 14% 16%, rgba(228,200,124,.17), rgba(228,200,124,0) 62%); }
+        .sb-v1 .sbv-art { position: absolute; left: 14px; top: 12px; width: 74px; height: 74px; opacity: .95; pointer-events: none; }
+        .sb-v1 .sb-title { font-size: 21px; color: #F6EEDC; }
+        .sb-v1 .sb-sub { font-size: 12px; color: rgba(240,234,221,.62); }
+        .sb-v1 .sbv-count { margin-top: 12px; color: #EBD79B; background: rgba(228,200,124,.10);
+            border: 1px solid rgba(228,200,124,.5); }
+
+        /* ── 2) «الحصّاد» — سينمائي: نبيتي لكحلي، سيلويت نضيف بقبضة ذهبية ── */
+        .sb-v2 { padding: 16px 16px 14px; color: #F3EAD8; min-height: 116px;
+            display: flex; align-items: flex-end; gap: 12px;
+            background: linear-gradient(118deg, #150D15 0%, #26111B 46%, #0F1A2C 100%);
+            border: 1px solid rgba(228,200,124,.34);
+            box-shadow: 0 16px 32px -20px rgba(20,8,12,.85); }
+        .sb-v2 .sbv-art { flex: 0 0 88px; height: 106px; align-self: flex-end; margin-bottom: -10px; opacity: .96; }
+        .sb-v2 .sbv-art svg { display: block; width: 100%; height: 100%; }
+        .sb-v2 .sb-title { font-size: 21px; color: #F6EEDC; }
+        .sb-v2 .sb-sub { font-size: 12px; color: rgba(240,234,221,.62); }
+        .sb-v2 .sbv-count { margin-top: 10px; color: #EBD79B; background: rgba(228,200,124,.10);
+            border: 1px solid rgba(228,200,124,.45); }
+
+        /* ── 3) «ورق» — كريمي تحريري، رقم العدّاد هو البطل ── */
+        .sb-v3 { padding: 16px 18px; display: flex; align-items: center; gap: 14px;
+            background: #FAF6EE; border: 1px solid rgba(201,162,39,.38); color: #1B2436; }
+        .sb-v3::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 2px;
+            background: linear-gradient(90deg, rgba(201,162,39,0), rgba(201,162,39,.8), rgba(201,162,39,0)); }
+        .sb-v3 .sb-title { font-size: 20px; color: #14203A; }
+        .sb-v3 .sb-sub { font-size: 12px; color: #6B6250; }
+        .sb-v3 .sbv-num { flex: 0 0 auto; text-align: center; padding-inline-start: 4px; }
+        .sb-v3 .sbv-num b { display: block; font-family: 'Playfair Display', serif; font-weight: 900;
+            font-size: 30px; line-height: 1.05; color: #B8912B; }
+        .sb-v3 .sbv-num span { display: block; margin-top: 2px; font-size: 10px; font-weight: 800; color: #8A7A5C; }
+        .sb-v3 .sbv-count { margin-top: 8px; color: #7A5D18; background: rgba(201,162,39,.12);
+            border: 1px solid rgba(201,162,39,.45); }
+        body.dark-mode .sb-v3 { background: linear-gradient(158deg, #101A2B 0%, #16223A 60%, #0E1728 100%);
+            border-color: rgba(228,200,124,.4); color: #F3EAD8; }
+        body.dark-mode .sb-v3 .sb-title { color: #F6EEDC; }
+        body.dark-mode .sb-v3 .sb-sub { color: rgba(240,234,221,.62); }
+        body.dark-mode .sb-v3 .sbv-num b { color: #EBD79B; }
+        body.dark-mode .sb-v3 .sbv-num span { color: rgba(240,234,221,.6); }
+        body.dark-mode .sb-v3 .sbv-count { color: #EBD79B; background: rgba(228,200,124,.1);
+            border-color: rgba(228,200,124,.45); }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .sbv-card { animation: aqPaneIn .34s var(--m-ease) both; }
+            .sb-v1::before { animation: sbvGlow 9s ease-in-out infinite; }
+            .sb-v2 .sbv-art { transform-origin: 50% 100%; animation: sbvSway 7.5s ease-in-out infinite; }
+            .sb-v3 .sbv-num b { animation: sbvNumIn .5s var(--m-ease) both; }
+        }
+        @keyframes sbvGlow { 0%,100% { opacity: .55; } 50% { opacity: .95; } }
+        @keyframes sbvSway { 0%,100% { transform: rotate(-.7deg); } 50% { transform: rotate(.7deg); } }
+        @keyframes sbvNumIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
     </style>
 
             <div id="review-chat-overlay" onclick="if(event.target===this) closeReviewChatPanel();">
@@ -13147,6 +13218,54 @@ html, body {
             </g>
         </svg>`;
 
+
+        // [SEASON-CARD] فن الكارت: قمر وهلال (1) + سيلويت نضيف (2)
+        const _SBV_MOON_SVG = `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <linearGradient id="sbvMoonG" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#F4E3B4"/><stop offset="1" stop-color="#C9A227"/>
+                </linearGradient>
+                <mask id="sbvMoonM">
+                    <rect width="80" height="80" fill="#000"/>
+                    <circle cx="33" cy="41" r="23" fill="#fff"/>
+                    <circle cx="45" cy="34" r="20" fill="#000"/>
+                </mask>
+            </defs>
+            <circle cx="33" cy="41" r="23" fill="url(#sbvMoonG)" mask="url(#sbvMoonM)"/>
+            <circle cx="14" cy="15" r="1.5" fill="#EBD79B" opacity=".85"/>
+            <circle cx="25" cy="7"  r="1"   fill="#EBD79B" opacity=".6"/>
+            <circle cx="9"  cy="30" r="1.1" fill="#EBD79B" opacity=".5"/>
+            <circle cx="65" cy="14" r="1.2" fill="#EBD79B" opacity=".7"/>
+            <circle cx="70" cy="34" r=".9"  fill="#EBD79B" opacity=".45"/>
+        </svg>`;
+        const _SBV_REAPER_SVG = `<svg viewBox="0 0 116 134" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <linearGradient id="sbvRobe" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#4E2C36"/>
+                    <stop offset=".5" stop-color="#26111A"/>
+                    <stop offset="1" stop-color="#140C14" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="sbvBlade" x1="0" y1="1" x2="1" y2="0">
+                    <stop offset="0" stop-color="#B8912B"/><stop offset="1" stop-color="#F4E3B4"/>
+                </linearGradient>
+                <radialGradient id="sbvHalo" cx=".5" cy=".5" r=".5">
+                    <stop offset="0" stop-color="#F4E3B4" stop-opacity=".16"/>
+                    <stop offset="1" stop-color="#F4E3B4" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+            <circle cx="46" cy="44" r="44" fill="url(#sbvHalo)"/>
+            <!-- scythe leaning behind the figure -->
+            <path d="M96 132 L 60 10" stroke="#E8DCC8" stroke-width="1.7" opacity=".38" stroke-linecap="round"/>
+            <path d="M60 10 C 74 1 96 3 108 16 C 92 11 74 14 62 24 Z" fill="url(#sbvBlade)" opacity=".92"/>
+            <!-- figure -->
+            <path d="M44 16 C 55 16 62 27 62 42 C 62 48 60 53 58 57
+                     C 68 70 72 88 72 134 L 16 134 C 16 88 20 70 30 57
+                     C 28 53 26 48 26 42 C 26 27 33 16 44 16 Z" fill="url(#sbvRobe)"/>
+            <ellipse cx="44" cy="44" rx="8" ry="10.5" fill="#05070C"/>
+            <path d="M30 57 C 35 65 53 65 58 57 C 62 66 60 74 55 78 L 33 78 C 28 74 26 66 30 57 Z" fill="#301B24"/>
+            <path d="M62 42 C 62 27 55 16 44 16" fill="none" stroke="#E8DCC8" stroke-width="1.2" opacity=".3"/>
+        </svg>`;
+
         function renderSeason() {
             const strip = document.getElementById('season-strip');
             const banner = document.getElementById('season-banner');
@@ -13169,18 +13288,43 @@ html, body {
             document.documentElement.style.setProperty('--season-tint', t.tint);
 
             strip.innerHTML = `<div class="season-strip">${t.emoji} ${esc(title)}${count ? ' · ' + esc(count) : ''} ${t.emoji}</div>`;
-            banner.innerHTML = `
-                <div class="season-banner">
-                    <span class="sb-reaper">${_SEASON_REAPER_SVG}</span>
-                    <div style="display:flex; align-items:center; gap:12px;">
-                        <span class="sb-emoji">${t.emoji}</span>
-                        <div style="flex:1; min-width:0;">
+            // [SEASON-CARD] ستايل الكارت: ?season=1 (كحلي/ذهبي) | 2 (الحصّاد) | 3 (كريمي تحريري)
+            const _sv = new URLSearchParams(location.search).get('season');
+            const _style = (_sv === '2' || _sv === '3') ? _sv : '1';
+            const _countPill = count
+                ? `<span class="sbv-count"><i class="fa-regular fa-clock"></i>${esc(count)}</span>` : '';
+            if (_style === '2') {
+                banner.innerHTML = `
+                    <div class="sbv-card sb-v2">
+                        <span class="sbv-art">${_SBV_REAPER_SVG}</span>
+                        <div class="sbv-body">
                             <p class="sb-title">${esc(title)}</p>
                             <p class="sb-sub">${esc(sub)}</p>
+                            ${_countPill}
                         </div>
-                    </div>
-                    ${count ? `<span class="sb-count">⏳ ${esc(count)}</span>` : ''}
-                </div>`;
+                    </div>`;
+            } else if (_style === '3') {
+                const _num = (days !== null && days > 2) ? Number(days).toLocaleString('ar-EG') : '';
+                banner.innerHTML = `
+                    <div class="sbv-card sb-v3">
+                        <div class="sbv-body">
+                            <p class="sb-title">${esc(title)}</p>
+                            <p class="sb-sub">${esc(sub)}</p>
+                            ${_num ? '' : _countPill}
+                        </div>
+                        ${_num ? `<div class="sbv-num"><span>باقي</span><b>${esc(_num)}</b><span>يوم</span></div>` : ''}
+                    </div>`;
+            } else {
+                banner.innerHTML = `
+                    <div class="sbv-card sb-v1">
+                        <span class="sbv-art">${_SBV_MOON_SVG}</span>
+                        <div class="sbv-body">
+                            <p class="sb-title">${esc(title)}</p>
+                            <p class="sb-sub">${esc(sub)}</p>
+                            ${_countPill}
+                        </div>
+                    </div>`;
+            }
         }
 
         function saveSeason() {
