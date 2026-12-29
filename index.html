@@ -2292,40 +2292,40 @@ html, body {
 
                 <div id="dash-subtab-container">
 
-                    <!-- ✅ [إصلاح] بقى جوه تاب "الرئيسية" بس (كان قبل كده برّا الـ3 تابات فظهر في البروفايل واللوحة كمان) —
-                         وبقى صندوق واحد مضغوط بدل صندوقين كبيرين فوق بعض (مكافأة + ستريك) -->
-                    <div id="daily-combo-box" style="display:none; align-items:center; justify-content:space-between; gap:10px; background:var(--bg-gradient); border:1px solid var(--border); border-radius:12px; padding:9px 13px; margin-bottom:14px; flex-wrap:wrap;">
-                        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                            <span style="font-size:19px; flex-shrink:0;">🔥</span>
-                            <div style="min-width:0;">
-                                <div style="font-weight:800; font-size:13px; white-space:nowrap;"><span id="daily-streak-value">0</span> يوم متتالي</div>
-                                <div id="daily-streak-subtext" style="font-size:10.5px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px;"></div>
+                    <!-- ── رأس مضغوط: أفاتار + اسم + شيب التتابع + تغيّر الترتيب، ثم 3 أرقام، ثم شريط مستوى رفيع ── -->
+                    <div class="dash-compact-head">
+                        <img id="dash-student-avatar" src="" class="dch-avatar" alt="">
+                        <div class="dch-main">
+                            <div class="dch-line1">
+                                <span id="dash-student-name" class="dch-name"></span>
+                                <button type="button" id="daily-combo-box" class="streak-chip" onclick="openStreakSheet()" style="display:none;" aria-label="تتابع الدخول">
+                                    <i class="fa-solid fa-fire"></i><span id="daily-streak-value">0</span><span class="sc-cta">استلم</span>
+                                </button>
+                                <span id="dash-rank-delta"></span>
+                            </div>
+                            <div class="dch-stats">
+                                <span><i class="fa-solid fa-bolt" style="color:var(--warning)"></i> <b id="stat-xp">0</b></span>
+                                <span><i class="fa-solid fa-award" style="color:var(--primary)"></i> مستوى <b id="stat-level">1</b></span>
+                                <span><i class="fa-solid fa-earth-americas" style="color:#0ea5e9"></i> #<b id="stat-rank">-</b></span>
+                                <span id="stat-completed" style="display:none;"></span>
                             </div>
                         </div>
-                        <button id="daily-claim-btn" onclick="claimDailyReward()" style="display:none; background:var(--primary); color:#fff; font-weight:800; font-size:12px; padding:7px 12px; border:none; border-radius:8px; white-space:nowrap; cursor:pointer; flex-shrink:0;">
-                            استلام تتابع النهاردة 🔥
-                        </button>
+                    </div>
+                    <div class="dch-progress">
+                        <div class="dch-bar"><div id="progress-xp-fill" class="dch-fill"></div></div>
+                        <span id="progress-xp-text">0 من 50 نقطة</span>
                     </div>
 
-                    <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
-                        <img id="dash-student-avatar" src="" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); display: none;">
-                        <h3>أهلاً بك: <span id="dash-student-name" style="color: var(--primary);"></span> <span id="dash-rank-delta" style="font-size:13px; margin-right:10px;"></span></h3>
-                    </div>
-                    
-                    <div class="stats-grid">
-                        <div class="stat-box"><i class="fa-solid fa-bolt" style="color:var(--warning)"></i><div id="stat-xp">0</div><span>إجمالي النقاط</span></div>
-                        <div class="stat-box"><i class="fa-solid fa-award"></i><div id="stat-level">1</div><span>المستوى</span></div>
-                        <div class="stat-box"><i class="fa-solid fa-earth-americas" style="color:#0ea5e9"></i><div id="stat-rank">-</div><span>الترتيب العام</span></div>
-                        <div id="stat-completed" style="display:none;"></div>
-                    </div>
-
-                    <div style="margin-top: 20px; background: var(--card-bg); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-                        <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 14px;">
-                            <span>🎯 تقدم المستوى الحالي:</span>
-                            <span id="progress-xp-text" style="color: var(--primary);">0 من 50 نقطة</span>
-                        </div>
-                        <div class="xp-progress-container">
-                            <div id="progress-xp-fill" class="xp-progress-bar"></div>
+                    <!-- ── تفاصيل التتابع (بتفتح من الشيب) ── -->
+                    <div id="streak-sheet" class="streak-sheet" style="display:none;" onclick="if(event.target===this) closeStreakSheet()">
+                        <div class="ss-card">
+                            <div class="ss-head"><i class="fa-solid fa-fire"></i> تتابع الدخول اليومي</div>
+                            <div class="ss-days"><span id="streak-sheet-days">0</span> <span>يوم متتالي</span></div>
+                            <div id="streak-sheet-milestone" class="ss-nudge ss-mile"></div>
+                            <div id="daily-streak-subtext" class="ss-nudge"></div>
+                            <button id="daily-claim-btn" class="ss-claim" onclick="claimDailyReward()" style="display:none;"><i class="fa-solid fa-fire"></i> استلام تتابع النهاردة</button>
+                            <div id="streak-sheet-claimed" class="ss-claimed" style="display:none;">✓ استلمت مكافأة النهاردة</div>
+                            <button class="ss-close" onclick="closeStreakSheet()">تمام</button>
                         </div>
                     </div>
 
@@ -3023,6 +3023,62 @@ html, body {
             .offers-strip { font-size: 11.5px; padding: 6px 10px; gap: 6px; }
         }
 
+
+        /* ═══════ الرأس المضغوط في الرئيسية ═══════ */
+        .dash-compact-head { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+        .dch-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+            border: 2px solid var(--primary); flex-shrink: 0; display: none; }
+        .dch-main { min-width: 0; flex: 1; }
+        .dch-line1 { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+        .dch-name { font-size: 14.5px; font-weight: 800; color: var(--text-main);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        #dash-rank-delta { font-size: 10.5px; font-weight: 800; white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .dch-stats { display: flex; align-items: center; gap: 11px; margin-top: 3px;
+            font-size: 10px; font-weight: 700; color: var(--text-muted); flex-wrap: wrap; }
+        .dch-stats span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .dch-stats i { font-size: 9px; }
+        .dch-stats b { color: var(--text-main); font-weight: 800; font-size: 10.5px; }
+        .streak-chip {
+            flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
+            border: 1px solid var(--border); background: rgba(245,158,11,.12); color: #B45309;
+            border-radius: 99px; padding: 2px 8px; font-size: 10.5px; font-weight: 800;
+            cursor: pointer; font-family: inherit; line-height: 1.5;
+        }
+        .streak-chip i { font-size: 9px; color: #EA580C; }
+        .streak-chip .sc-cta { display: none; }
+        .streak-chip.claimable { background: linear-gradient(135deg,#F0DCA0,#C9A227); border-color: transparent; color: #4A3608; }
+        .streak-chip.claimable i { color: #7A3E06; }
+        .streak-chip.claimable .sc-cta { display: inline; font-size: 9.5px; padding-inline-start: 3px;
+            border-inline-start: 1px solid rgba(74,54,8,.28); margin-inline-start: 1px; }
+        body.dark-mode .streak-chip { background: rgba(245,158,11,.18); color: #FBBF24; border-color: rgba(245,158,11,.35); }
+        body.dark-mode .streak-chip i { color: #F59E0B; }
+        body.dark-mode .streak-chip.claimable { background: linear-gradient(135deg,#F0DCA0,#C9A227);
+            color: #3A2A05; border-color: transparent; }
+        .dch-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+        .dch-bar { flex: 1; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+        .dch-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            border-radius: 99px; transition: width .45s ease; }
+        #progress-xp-text { font-size: 9.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+
+        /* ── شيت تفاصيل التتابع ── */
+        .streak-sheet { position: fixed; inset: 0; z-index: 9999; background: rgba(10,15,26,.55);
+            display: flex; align-items: flex-end; justify-content: center; }
+        .ss-card { width: 100%; max-width: 430px; background: var(--card-bg);
+            border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+            box-shadow: 0 -10px 30px rgba(0,0,0,.25); }
+        .ss-head { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 800; color: var(--text-main); }
+        .ss-head i { color: #EA580C; }
+        .ss-days { margin: 10px 0 4px; font-size: 26px; font-weight: 900; color: var(--primary); }
+        .ss-days span:last-child { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+        .ss-nudge { font-size: 11.5px; color: var(--text-muted); line-height: 1.8; min-height: 18px; }
+        .ss-mile { color: var(--primary); font-weight: 700; }
+        .ss-claim i { font-size: 11px; margin-inline-end: 3px; }
+        .ss-claim { margin-top: 14px; width: 100%; background: var(--primary); color: #fff;
+            font-weight: 800; font-size: 13px; padding: 11px 0; border: none; border-radius: 10px; cursor: pointer; }
+        .ss-claimed { margin-top: 14px; width: 100%; text-align: center; font-size: 12px; font-weight: 800; color: var(--success); }
+        .ss-close { margin-top: 10px; width: 100%; background: transparent; border: 1px solid var(--border);
+            color: var(--text-muted); font-weight: 700; font-size: 12.5px; padding: 10px 0; border-radius: 10px; cursor: pointer; }
 
         /* ── بلوك العروض في الرئيسية ── */
         .offers-block {
@@ -5172,6 +5228,16 @@ html, body {
             const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
             setT('dash-student-name', 'أحمد محمود'); setT('stat-xp', '340'); setT('stat-level', '5'); setT('stat-rank', '12');
             setT('progress-xp-text', '40 من 100 نقطة');
+            // رأس مضغوط واقعي: أفاتار + تغيّر ترتيب + تتابع فيه استلام متاح النهاردة
+            const _pvAv = document.getElementById('dash-student-avatar');
+            if (_pvAv) { _pvAv.src = 'https://www.gstatic.com/images/branding/product/2x/avatar_square_blue_120dp.png'; _pvAv.style.display = 'block'; }
+            const _pvFill = document.getElementById('progress-xp-fill');
+            if (_pvFill) _pvFill.style.width = '40%';
+            const _pvDelta = document.getElementById('dash-rank-delta');
+            if (_pvDelta) _pvDelta.innerHTML = '<span style="color:var(--success)"><i class="fa-solid fa-circle-arrow-up"></i> صعدت ٣ مراكز!</span>';
+            currentUser.dailyStreak = 5;
+            currentUser.lastDailyClaimedDate = new Date(Date.now() - 86400000).toDateString();
+            try { renderDailyStreakBadge(); checkDailyRewardStatus(); } catch (e) {}
             try { renderHomeOffers(); } catch (e) {}
             const st = new URLSearchParams(location.search).get('style') || 'ac';
             if (['a','b','c','ac'].indexOf(st) !== -1) {
@@ -5806,6 +5872,48 @@ html, body {
         // ✅ [جديد] عرض شارة تتابع الدخول اليومي بشكل دائم بالداشبورد (مش بس جوه صندوق المكافأة)
         // ✅ [إعادة تصميم] صندوق واحد مضغوط بدل صندوقين — الدالتين لسه منفصلتين (بينداوا حالتين مختلفتين:
         // الستريك نفسه، وتوفر مكافأة النهاردة)، لكن الاتنين بيتحكموا في ظهور نفس الصندوق سوا عبر _updateDailyComboVisibility
+        // ── شيب التتابع: بيعرض الأيام، ذهبي لما فيه استلام متاح، ويفتح شيت التفاصيل ──
+        function _syncStreakChip() {
+            const chip = document.getElementById('daily-combo-box');
+            const cb   = document.getElementById('daily-claim-btn');
+            if (!chip) return;
+            const claimVisible = !!(cb && cb.style.display !== 'none');
+            chip.classList.toggle('claimable', claimVisible);
+            const streakNow = (currentUser && currentUser.dailyStreak) || 0;
+            const arNum = (n) => Number(n).toLocaleString('ar-EG');
+            const chipNum = document.getElementById('daily-streak-value');
+            if (chipNum) chipNum.textContent = arNum(streakNow);
+            const days = document.getElementById('streak-sheet-days');
+            if (days) days.textContent = arNum(streakNow);
+            const mile = document.getElementById('streak-sheet-milestone');
+            if (mile) {
+                const medal  = '<i class="fa-solid fa-medal" style="font-size:10px"></i>';
+                const trophy = '<i class="fa-solid fa-trophy" style="font-size:10px"></i>';
+                const flame  = '<i class="fa-solid fa-fire" style="font-size:10px"></i>';
+                if (streakNow < 1)       mile.textContent = 'لسه مفيش تتابع — استلم مكافأة النهاردة وابدأ';
+                else if (streakNow < 7)  mile.innerHTML = 'كمان ' + arNum(7 - streakNow) + ' يوم لإنجاز «أسبوع متتالي» ' + medal;
+                else if (streakNow < 30) mile.innerHTML = 'كمان ' + arNum(30 - streakNow) + ' يوم لإنجاز «شهر متتالي» ' + trophy;
+                else                     mile.innerHTML = 'إنجاز رائع — استمر! ' + flame;
+            }
+            const claimed = document.getElementById('streak-sheet-claimed');
+            if (claimed && currentUser) {
+                const claimedToday = currentUser.lastDailyClaimedDate === new Date().toDateString();
+                claimed.style.display = (!claimVisible && claimedToday) ? 'inline-block' : 'none';
+            }
+        }
+        function openStreakSheet() {
+            _syncStreakChip();
+            const sh = document.getElementById('streak-sheet');
+            if (!sh) return;
+            sh.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+        function closeStreakSheet() {
+            const sh = document.getElementById('streak-sheet');
+            if (sh) sh.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+
         function renderDailyStreakBadge() {
             const valueEl = document.getElementById('daily-streak-value');
             const subEl = document.getElementById('daily-streak-subtext');
@@ -5856,7 +5964,8 @@ html, body {
             const claimBtn = document.getElementById('daily-claim-btn');
             const claimVisible = claimBtn && claimBtn.style.display !== 'none';
             const streak = currentUser.dailyStreak || 0;
-            box.style.display = (streak >= 1 || claimVisible) ? 'flex' : 'none';
+            box.style.display = (streak >= 1 || claimVisible) ? 'inline-flex' : 'none';
+            _syncStreakChip();
         }
 
         function claimDailyReward() {
