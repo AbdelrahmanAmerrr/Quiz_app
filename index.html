@@ -3479,21 +3479,23 @@ html, body {
         }
 
         /* ══ عروض Amer Shop — نسخة مختصرة لشاشة النتيجة (نفس الكروت، أصغر) ══ */
-        .result-offers-block { margin: 0 0 16px; animation: aqPaneIn .3s var(--m-ease) both; }
+        .result-offers-block { margin: 0 0 14px; animation: aqPaneIn .3s var(--m-ease) both; }
         .ro-row {
-            display: flex; gap: 8px; direction: ltr;
-            overflow-x: auto; overflow-y: hidden; padding: 2px 0;
+            display: flex; gap: 7px; direction: ltr;
+            overflow-x: auto; overflow-y: hidden; padding: 1px 0;
             -webkit-overflow-scrolling: touch; scrollbar-width: none;
             scroll-snap-type: x proximity;
         }
         .ro-row::-webkit-scrollbar { display: none; }
-        .ro-row .offer-card { flex: 0 0 88px; scroll-snap-align: start; }
-        .ro-row .offer-card img, .ro-row .offer-card-noimg { height: 70px; }
-        .ro-row .offer-card-body { padding: 4px 5px 5px; }
-        .ro-row .offer-card-name { font-size: 9px; height: 24px; }
-        .ro-row .offer-card-price b { font-size: 10px; }
-        .ro-row .offer-card-price s { font-size: 8.5px; }
-        .ro-row .offer-badge { font-size: 8px; padding: 0 4px; top: 4px; right: 4px; }
+        .ro-row .offer-card { flex: 0 0 76px; scroll-snap-align: start; }
+        .ro-row .offer-card img, .ro-row .offer-card-noimg { height: 56px; border-radius: 7px; }
+        .ro-row .offer-card-body { padding: 3px 4px 4px; }
+        .ro-row .offer-card-name { font-size: 8.5px; line-height: 1.25; height: 22px; }
+        .ro-row .offer-card-price { gap: 3px; margin-top: 2px; }
+        .ro-row .offer-card-price b { font-size: 9.5px; }
+        .ro-row .offer-card-price s { font-size: 8px; }
+        .ro-row .offer-badge { font-size: 7.5px; padding: 0 4px; top: 3px; right: 3px; }
+        .ro-row .offer-card::after { top: 3px; bottom: 3px; inset-inline-end: -6px; }
     </style>
 
             <div id="review-chat-overlay" onclick="if(event.target===this) closeReviewChatPanel();">
@@ -3544,7 +3546,7 @@ html, body {
 
                 <!-- ── عروض Amer Shop بعد ما الطالب يشوف درجته — نسخة مختصرة (عنوان + صف كروت) ── -->
                 <div id="result-offers-block" class="result-offers-block" style="display:none;">
-                    <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 8px 0;">
+                    <a class="offers-strip" id="result-offers-strip" href="https://amershop.vercel.app/#/products?offers=1" target="_blank" rel="noopener noreferrer" style="margin: 0 0 6px 0; padding-top: 5px; padding-bottom: 5px;">
                         <i class="fa-solid fa-tag os-icon" aria-hidden="true"></i>
                         <span class="os-text" data-offer-text>عروض Amer Shop — خصومات على العطور والساعات</span>
                         <i class="fa-solid fa-chevron-left os-cta" aria-hidden="true"></i>
@@ -13401,6 +13403,25 @@ html, body {
         }
 
         // ── نفس كروت العروض، بس صف مختصر تحت الدرجة في شاشة النتيجة ──
+        // بنصغّر خط اسم المنتج لحد ما يدخل في سطرين من غير قص — لازم يتنفّذ والشاشة ظاهرة
+        function _fitResultOfferNames() {
+            const row = document.getElementById('result-offers-cards');
+            if (!row || !row.children.length) return;
+            row.querySelectorAll('.offer-card-name').forEach(el => {
+                const needHeight = () => {
+                    const c = el.style.webkitLineClamp, d = el.style.display, h = el.style.height;
+                    el.style.webkitLineClamp = 'unset'; el.style.display = 'block'; el.style.height = 'auto';
+                    const px = el.scrollHeight;
+                    el.style.webkitLineClamp = c; el.style.display = d; el.style.height = h;
+                    return px;
+                };
+                let size = 8, guard = 0;
+                el.style.fontSize = size + 'px';
+                while (needHeight() > 22.5 && size > 6.5 && guard < 8) {
+                    size -= 0.5; el.style.fontSize = size + 'px'; guard++;
+                }
+            });
+        }
         function _paintResultOffers(items) {
             const block = document.getElementById('result-offers-block');
             const row   = document.getElementById('result-offers-cards');
@@ -13411,15 +13432,9 @@ html, body {
             const home = document.getElementById('home-offers-block');
             if (home) ['of-a', 'of-b', 'of-c', 'of-ac'].forEach(c => block.classList.toggle(c, home.classList.contains(c)));
             row.innerHTML = list.map(offerCardHtml).join('');
+            block.style.display = 'block';   // لازم يبقى ظاهر قبل ما نقيس الاسم — المخفي ارتفاعه صفر
             // تصغير خط الاسم لحد ما يدخل في سطرين من غير قص (زي شريط الرئيسية)
-            row.querySelectorAll('.offer-card-name').forEach(el => {
-                let size = 9, guard = 0;
-                el.style.fontSize = size + 'px';
-                while (el.scrollHeight > el.clientHeight + 1 && size > 7.5 && guard < 6) {
-                    size -= 0.5; el.style.fontSize = size + 'px'; guard++;
-                }
-            });
-            block.style.display = 'block';
+            _fitResultOfferNames();
         }
 
         // ── طي/توسيع بلوك العروض — الافتراضي مطوي (سطر واحد) ويفتح بالضغط ──
@@ -17514,6 +17529,7 @@ html, body {
             if (target) {
                 target.style.display = (viewId === 'view-loading' || viewId === 'view-register') ? "flex" : "block";
                 if (viewId === 'view-loading') _fadeInEl(target); else _pageIn(target);
+                if (viewId === 'view-result') requestAnimationFrame(() => { try { _fitResultOfferNames(); } catch (e) {} });
             }
             if (viewId === 'view-result' || viewId === 'view-dashboard') {
                 try { _paintOfferStrips([]); } catch (e) {}
