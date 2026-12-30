@@ -2381,6 +2381,7 @@ html, body {
                         <a class="offers-block-foot" href="https://amershop.vercel.app/#/products" target="_blank" rel="noopener noreferrer">
                             كل حاجة في المتجر <i class="fa-solid fa-chevron-left"></i>
                         </a>
+                        <div class="offers-block-authentic"><i class="fa-solid fa-certificate" aria-hidden="true"></i><span>عطور أوريجينال · ماستر بوكس · ثبات عالي</span></div>
                         <div class="offers-block-trust">الدفع عند الاستلام · توصيل لكل المحافظات</div>
                     </div>
 
@@ -3139,6 +3140,15 @@ html, body {
             font-size: 10px; font-weight: 600; line-height: 1.6;
             text-align: center; margin-top: 6px; color: var(--text-muted);
         }
+        /* سطر الأصالة: العطور أوريجينال وفي ماستر بوكس وثباتها عالي — نص صغير بنفس هوية الشريط */
+        .offers-block .offers-block-authentic {
+            display: flex; align-items: center; justify-content: center; gap: 5px;
+            font-size: 10.5px; font-weight: 700; line-height: 1.6;
+            text-align: center; margin-top: 7px; color: var(--text-main);
+            opacity: .85;
+        }
+        .offers-block .offers-block-authentic i { font-size: 9.5px; color: var(--primary); opacity: 1; }
+        .offers-block.collapsed .offers-block-authentic { display: none; }
         .offers-block.collapsed { padding-bottom: 10px; }
         .offers-block.collapsed .offers-marquee,
         .offers-block.collapsed .offers-block-foot,
@@ -3509,6 +3519,12 @@ html, body {
             margin-bottom: 6px; transition: border-color .2s ease, color .2s ease;
         }
         .ro-close:hover { border-color: var(--primary); color: var(--primary); }
+        .ro-authentic {
+            display: flex; align-items: center; justify-content: center; gap: 4px;
+            font-size: 9.5px; font-weight: 700; line-height: 1.5;
+            text-align: center; margin-top: 5px; color: var(--text-main); opacity: .85;
+        }
+        .ro-authentic i { font-size: 8.5px; color: var(--primary); opacity: 1; }
         .ro-row {
             display: flex; gap: 7px; direction: ltr;
             overflow-x: auto; overflow-y: hidden; padding: 1px 0;
@@ -3749,6 +3765,7 @@ html, body {
                         </button>
                     </div>
                     <div class="ro-row" id="result-offers-cards"></div>
+                    <div class="ro-authentic"><i class="fa-solid fa-certificate" aria-hidden="true"></i><span>عطور أوريجينال · ماستر بوكس · ثبات عالي</span></div>
                 </div>
 
                 <!-- ✅ [FIX] شريط تنبيه لو فشل حفظ النتيجة على السيرفر (انقطاع نت وقت التسليم) - مخفي افتراضياً -->
