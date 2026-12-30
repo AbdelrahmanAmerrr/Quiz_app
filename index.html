@@ -2076,6 +2076,16 @@ html, body {
         /* [VS-BI] الشرح المرئي إنجليزي + عربي: السطر الإنجليزي الأول والعربي تحته */
         #visual-sheet { white-space: pre-line; }
         #visual-sheet .vs-pr .a, #visual-sheet .vs-pr .b { white-space: pre-line; }
+        /* [VS-PAD] مسافات داخلية مضبوطة: النقطة/الشرطة تبقى جوه الكارت مش لازقة في الحدود */
+        #visual-sheet .vs-cmp { direction: ltr; }
+        #visual-sheet .vs-col { padding: 12px 14px; }
+        #visual-sheet .vs-col ul { padding-inline: 20px 12px; }
+        #visual-sheet .vs-col li { padding-inline-start: 2px; }
+        #visual-sheet .vs-nest ul { padding-inline: 20px 12px; }
+        #visual-sheet .vs-vl ul { padding-inline: 18px 12px; }
+        #visual-sheet .vs-lst { padding: 14px 16px; }
+        #visual-sheet .vs-pr .a, #visual-sheet .vs-pr .b { padding: 10px 14px; }
+        #visual-sheet .vs-card { padding: 14px 16px; }
         @media (max-width: 560px) {
             #visual-sheet .vs-cmp { grid-template-columns: 1fr; }
             #visual-sheet .vs-pr { flex-direction: column; align-items: stretch; }
