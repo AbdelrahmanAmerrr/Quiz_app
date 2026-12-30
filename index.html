@@ -2242,7 +2242,7 @@ html, body {
         .wt-w { cursor: pointer; }
         .option-node[data-wt-lock] { cursor: default; }
         .wt-pop {
-            position: fixed; z-index: 9999; display: none;
+            position: fixed; z-index: 10100; display: none;
             max-width: min(240px, calc(100vw - 24px));
             padding: 7px 11px; border-radius: 10px;
             background: var(--card-bg); color: var(--text-main);
@@ -6063,7 +6063,12 @@ html, body {
             if (_wtPopEl && _wtPopEl.contains(e.target)) return;
             _wtClose();
         }, true);
-        window.addEventListener('scroll', _wtClose, true);
+        window.addEventListener('scroll', function (e) {
+            // [WT-VS] جوّه شيت الشرح المرئي: نعيد تثبيت الترجمة مكانها بدل ما نقفلها
+            var t = e && e.target;
+            if (t && t.closest && t.closest('#visual-sheet')) { if (_wtAnchor) _wtOpen(_wtAnchor); return; }
+            _wtClose();
+        }, true);
         window.addEventListener('resize', _wtClose);
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') _wtClose(); });
 
