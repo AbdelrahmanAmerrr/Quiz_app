@@ -3767,7 +3767,7 @@ html, body {
                 <!-- ✅ [FIX] شريط تنبيه لو فشل حفظ النتيجة على السيرفر (انقطاع نت وقت التسليم) - مخفي افتراضياً -->
                 <div id="save-result-error-banner" style="display:none; background:#fef2f2; border:1.5px solid var(--danger); border-radius:10px; padding:14px; margin-bottom:20px; text-align:center;">
                     <p style="margin:0 0 10px 0; color:var(--danger); font-weight:700; font-size:14px;">
-                        <i class="fa-solid fa-triangle-exclamation"></i> لم يتم حفظ نتيجتك على السيرفر (مشكلة في الاتصال)
+                        <i class="fa-solid fa-triangle-exclamation"></i> لم يتم حفظ نتيجتك على السيرفر (<span id="save-result-error-reason">مشكلة في الاتصال</span>)
                     </p>
                     <button class="btn-launch" style="background:var(--danger); margin:0;" onclick="_retrySaveOfficialResult()">
                         <i class="fa-solid fa-rotate"></i> إعادة محاولة الحفظ
@@ -13129,6 +13129,30 @@ html, body {
         // لو فشلت، نسخة الحفظ المحلية بتفضل موجودة وبيظهر شريط تنبيه بزرار "إعادة المحاولة"،
         // بدل ما الطالب يفتكر إن نتيجته اتسجلت وهي ضاعت بصمت.
         let _lastFailedResultSave = null;
+        let _saveRetryCount = 0;
+        // [SAVE-DIAG] أسباب فشل الحفظ الحقيقية: رسالة واحدة «مشكلة في الاتصال» كانت بتضلّل —
+        // دلوقتي بنفرّق بين انقطاع الشبكة ورفض السيرفر وتجاوز الحدود.
+        function _saveErrReason(err) {
+            const c = (err && err.code) ? String(err.code) : '';
+            if (/permission-denied/.test(c)) return 'السيرفر رفض الحفظ (صلاحيات الحساب)';
+            if (/resource-exhausted/.test(c)) return 'تجاوز حد استخدام قاعدة البيانات مؤقتًا';
+            if (/unavailable|network-request-failed|deadline-exceeded|aborted|cancelled|timeout/.test(c)) return 'مشكلة في الاتصال';
+            if (/not-found/.test(c)) return 'حساب الطالب غير موجود على السيرفر';
+            return c ? ('خطأ من السيرفر: ' + c) : 'خطأ غير معروف';
+        }
+        function _saveErrRetryable(err) {
+            const c = (err && err.code) ? String(err.code) : '';
+            if (!c) return true;
+            return /unavailable|network-request-failed|deadline-exceeded|aborted|cancelled|internal|unknown|timeout/.test(c);
+        }
+        // [SAVE-VERIFY] قبل أي إعادة محاولة: نتأكد إن الكتابة ماوصلتش فعلًا (عشان ما نعدّش النتيجة مرتين)
+        async function _verifySaveLanded(todayStr) {
+            try {
+                const snap = await db.collection("users").doc(currentUser.uid).get({ source: 'server' });
+                const la = (snap.data() || {}).lastActivity || {};
+                return la.date === todayStr && Number(la.score) === Number(score) && Number(la.total) === Number(_scoredTotal());
+            } catch (e) { return false; }
+        }
         async function _saveOfficialAttemptResult(finalXPGained, nextXp, nextLevel, isFull, todayStr, roundScores, newPoints) {
             if (!roundScores && _lastFailedResultSave && _lastFailedResultSave.roundScores) {
                 roundScores = _lastFailedResultSave.roundScores;
@@ -13198,6 +13222,7 @@ html, body {
                 // ✅ نجحت الكتابة الأساسية — دلوقتي بس آمن نمسح نسخة الحفظ المحلية ونخفي شريط التنبيه لو ظاهر
                 localStorage.removeItem(`saved_quiz_${currentUser.uid}`);
                 _lastFailedResultSave = null;
+                _saveRetryCount = 0;
                 if (banner) banner.style.display = 'none';
 
                 // ✅ [غلطاتي] تجميع الأسئلة اللي اتغلط فيها — بعد النتيجة خلاص، من غير انتظار ومن غير أي تأثير عليها
@@ -13205,6 +13230,26 @@ html, body {
 
             } catch (err) {
                 console.warn("_saveOfficialAttemptResult failed:", err);
+                // [SAVE-VERIFY] ممكن الكتابة تكون وصلت والسيرفر رد بخطأ شبكة — نتأكد قبل ما نعيد أو ننبّه
+                if (await _verifySaveLanded(todayStr)) {
+                    localStorage.removeItem(`saved_quiz_${currentUser.uid}`);
+                    _lastFailedResultSave = null;
+                    _saveRetryCount = 0;
+                    if (banner) banner.style.display = 'none';
+                    return;
+                }
+                // [AUTO-RETRY] محاولات تلقائية سريعة بفاصل قصير قبل ما نزعج الطالب
+                if (_saveErrRetryable(err) && _saveRetryCount < 3) {
+                    _saveRetryCount++;
+                    if (banner) banner.style.display = 'none';
+                    setTimeout(() => {
+                        _saveOfficialAttemptResult(finalXPGained, nextXp, nextLevel, isFull, todayStr, roundScores, newPoints);
+                    }, _saveRetryCount === 1 ? 1200 : 3000);
+                    return;
+                }
+                _saveRetryCount = 0;
+                const reasonEl = document.getElementById('save-result-error-reason');
+                if (reasonEl) reasonEl.textContent = _saveErrReason(err);
                 // ✅ فشلت الكتابة الأساسية — نسيب نسخة الحفظ المحلية زي ما هي ونوريله شريط تنبيه واضح بزرار إعادة محاولة
                 if (banner) banner.style.display = 'block';
             }
