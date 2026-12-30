@@ -14810,7 +14810,23 @@ html, body {
             track.style.removeProperty('width');
             track.style.setProperty('max-width', 'none', 'important');
             const full = track.scrollWidth;
-            if (!full) return;   // مطوي؟ بنقيسه لما يتفتح
+            if (!full) {
+                // الشريط لسه مخفي/مطوي أو الشاشة مش معروضة — بنستنى أول ما يبقى له عرض حقيقي
+                // ونشغّل الحركة، وإلا كان هيفضل ثابت من غير أي حركة.
+                if (!box.dataset.mqWait) {
+                    box.dataset.mqWait = '1';
+                    const retry = () => {
+                        box.dataset.mqWait = '';
+                        if (box.clientWidth > 0) _startOffersMarquee(track);
+                    };
+                    try {
+                        const ro = new ResizeObserver(() => { if (box.clientWidth > 0) { ro.disconnect(); retry(); } });
+                        ro.observe(box);
+                    } catch (e) { setTimeout(retry, 900); }
+                }
+                return;
+            }
+            box.dataset.mqWait = '';
             track.style.setProperty('width', full + 'px', 'important');
             track.style.animation = 'none';   // الحركة بقت JS (rAF + transform) مش CSS animation
             const half = full / 2;
