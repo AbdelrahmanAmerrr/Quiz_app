@@ -14551,31 +14551,6 @@ html, body {
             _fitResultOfferNames();
         }
 
-        // [RESULT-ALWAYS] شريط العروض في شاشة النتيجة بيظهر بعد أي نتيجة، مستقل تمامًا عن حالة شريط الرئيسية
-        // (شغّال حتى لو شريط الرئيسية متوقف أو مخفي) — ولو مفيش منتجات مختارة بنجيب أول منتجات ظاهرة من المتجر.
-        let _resultOffersBusy = false;
-        async function _ensureResultOffers() {
-            const block = document.getElementById('result-offers-block');
-            if (!block || _resultOffersBusy) return;
-            let ids = (homeOffersCfg && homeOffersCfg.productIds) ? homeOffersCfg.productIds.slice() : [];
-            if (!ids.length) {
-                try {
-                    const r = await fetch(SHOP_PRODUCTS_API + '?select=id,name,price,old_price,offer_ends_at,images,category,extra_categories,archived,status&archived=eq.false&order=created_at.desc&limit=60', { headers: SHOP_SUPA_HEADERS });
-                    const rows = r.ok ? await r.json() : [];
-                    (Array.isArray(rows) ? rows : []).forEach(p => { if (p && p.id) _offersProductsCache[p.id] = p; });
-                    const hidden = await _shopLoadHiddenCats();
-                    ids = (Array.isArray(rows) ? rows : []).filter(p => _shopFrontVisible(p, hidden)).slice(0, 8).map(p => p.id);
-                } catch (e) { ids = []; }
-            }
-            if (!ids.length) { block.style.display = 'none'; return; }
-            _resultOffersBusy = true;
-            try {
-                const items = await _offersResolveItems(ids);
-                if (items.length) _paintResultOffers(items);
-            } catch (e) {}
-            _resultOffersBusy = false;
-        }
-
         // ── طي/توسيع بلوك العروض — الافتراضي مطوي (سطر واحد) ويفتح بالضغط ──
         const _OFFERS_COLLAPSE_KEY = 'aq_offers_collapsed';
         // [ALWAYS-OPEN] بلوك العروض في الرئيسية بيفتح دايمًا مع فتح المنصة.
@@ -14704,11 +14679,14 @@ html, body {
                 '</div></a>';
         }
 
-        // [OFFERS-SHARED] نفس منطق تجهيز المنتجات (جلب + فلترة + خصومات المتجر) — بيتستخدمه شريط الرئيسية وشريط النتيجة
-        async function _offersResolveItems(ids) {
-            const list = (ids || []).slice(0, OFFERS_MAX);
-            const missing = list.filter(id => !_offersProductsCache[id]);
+        async function loadOfferCards(cfg) {
+            const track = document.getElementById('home-offers-cards');
+            const block = document.getElementById('home-offers-block');
+            if (!track || !block) return;
+            const ids = (cfg.productIds || []).slice(0, OFFERS_MAX);
+            const missing = ids.filter(id => !_offersProductsCache[id]);
             if (missing.length) {
+                track.innerHTML = '<div style="padding:10px 4px; font-size:12px; color:var(--text-muted);">جاري تحميل العروض…</div>';
                 try {
                     const url = SHOP_PRODUCTS_API + '?select=id,name,price,old_price,offer_ends_at,images,category,extra_categories,archived,status&id=in.(' + missing.map(encodeURIComponent).join(',') + ')';
                     const r = await fetch(url, { headers: SHOP_SUPA_HEADERS });
@@ -14718,21 +14696,9 @@ html, body {
             }
             const camps = await _shopLoadCampaigns();
             const hidden = await _shopLoadHiddenCats();
-            return list.map(id => _offersProductsCache[id])
-                       .filter(p => _shopFrontVisible(p, hidden))
-                       .map(p => _shopPriced(p, camps));
-        }
-
-        async function loadOfferCards(cfg) {
-            const track = document.getElementById('home-offers-cards');
-            const block = document.getElementById('home-offers-block');
-            if (!track || !block) return;
-            const ids = (cfg.productIds || []).slice(0, OFFERS_MAX);
-            const missing = ids.filter(id => !_offersProductsCache[id]);
-            if (missing.length) {
-                track.innerHTML = '<div style="padding:10px 4px; font-size:12px; color:var(--text-muted);">جاري تحميل العروض…</div>';
-            }
-            const items = await _offersResolveItems(ids);
+            const items = ids.map(id => _offersProductsCache[id])
+                             .filter(p => _shopFrontVisible(p, hidden))
+                             .map(p => _shopPriced(p, camps));
             if (!items.length) { block.style.display = 'none'; return; }
             const one = items.map(offerCardHtml).join('');
             track.innerHTML = one + one;      // نسختين عشان اللف يبقى مفيش فيه قطع
@@ -18792,7 +18758,6 @@ html, body {
                     try { _fitResultOfferNames(); } catch (e) {}
                     // الشاشة بقت ظاهرة، فنعيد ضبط نص شريط العروض على العرض الحقيقي (بعد ما بقى جنبه زر الطي)
                     try { _paintResultOfferStrip(((document.getElementById('home-offers-headline') || {}).textContent) || ''); } catch (e) {}
-                    try { _ensureResultOffers(); } catch (e) {}
                 });
                 // نسجّل حالة في الهيستوري عشان زر الرجوع ميرجّعوش على الرئيسية وهو لسه في نتيجة
                 try { if (!(history.state && history.state.aqView === 'view-result')) history.pushState({ aqView: 'view-result' }, ''); } catch (e) {}
