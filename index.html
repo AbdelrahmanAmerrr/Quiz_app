@@ -19247,6 +19247,29 @@ html, body {
             var body = document.getElementById('vs-body');
             body.innerHTML = (v.title ? '<div class="vs-title" dir="auto">' + esc(v.title) + '</div>' : '') + (v.sub ? '<div class="vs-sub" dir="auto">' + esc(v.sub) + '</div>' : '') + _vsRender(v) + (v.caption ? '<div class="vs-caption" dir="auto">💡 ' + esc(v.caption) + '</div>' : '');
             body.scrollTop = 0;
+            _vsWtWrap();
+        }
+        // [WT-VS] ترجمة الكلمات جوه شيت الشرح المرئي — نفس جلوساري نص السؤال
+        function _vsWtWrap() {
+            try {
+                var root = document.getElementById('vs-body');
+                if (!root || typeof _wtWrap !== 'function') return;
+                var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+                var nodes = [], n;
+                while ((n = walker.nextNode())) {
+                    var t = n.nodeValue;
+                    if (!t || !/[A-Za-z]/.test(t) || /[\u0600-\u06ff]/.test(t)) continue;
+                    if (n.parentNode && n.parentNode.closest && n.parentNode.closest('svg,script,style')) continue;
+                    nodes.push(n);
+                }
+                nodes.forEach(function (node) {
+                    var html = _wtWrap(node.nodeValue);
+                    if (html.indexOf('wt-w') < 0) return;
+                    var sp = document.createElement('span');
+                    sp.innerHTML = html;
+                    if (node.parentNode) node.parentNode.replaceChild(sp, node);
+                });
+            } catch (e) { console.warn('vs wt wrap:', e); }
         }
         function openVisualSheet(v) {
             if (!v || _vsValidate(v)) return;
