@@ -2073,6 +2073,15 @@ html, body {
         .vs-sql { direction:ltr; text-align:left; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; padding:10px 12px; border:1px dashed var(--border); border-radius:10px; margin-bottom:14px; white-space:pre-wrap; background:var(--card-bg); }
         .vs-notes { display:flex; flex-direction:column; gap:7px; margin-bottom:14px; }
         .vs-note { font-size:13px; padding:9px 12px; border-radius:10px; background:var(--primary-light); border-right:3px solid var(--primary); opacity:0; animation: vsPop .5s ease forwards; }
+        /* [VS-BI] الشرح المرئي إنجليزي + عربي: السطر الإنجليزي الأول والعربي تحته */
+        #visual-sheet { white-space: pre-line; }
+        #visual-sheet .vs-pr .a, #visual-sheet .vs-pr .b { white-space: pre-line; }
+        @media (max-width: 560px) {
+            #visual-sheet .vs-cmp { grid-template-columns: 1fr; }
+            #visual-sheet .vs-pr { flex-direction: column; align-items: stretch; }
+            #visual-sheet .vs-pr .a { flex: 1 1 auto; }
+            #visual-sheet .vs-pr .ar { display: none; }
+        }
         .vs-caption { margin-top:14px; padding:12px 14px; border-radius:12px; border:1px solid var(--primary); background:var(--primary-light); font-size:13.5px; line-height:1.8; font-weight:600; opacity:0; animation: vsPop .5s ease 1s forwards; }
         @media (prefers-reduced-motion: reduce) { .vs-pop, .vs-chip, .vs-arrow, .vs-row, .vs-cell, .vs-code .ln, .vs-table tr, .vs-col, .vs-note, .vs-caption { animation-duration:.01s !important; animation-delay:0s !important; } }
         .vs-c0 { --cc:#3b6bb5; } .vs-c1 { --cc:#2d6a4f; } .vs-c2 { --cc:#a8741a; } .vs-c3 { --cc:#8b2635; } .vs-c4 { --cc:#6d3fd1; }
