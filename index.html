@@ -3172,19 +3172,16 @@ html, body {
         .offers-marquee {
             position: relative; overflow: hidden; padding: 0;
             direction: ltr; /* الشريط يبدأ من أول منتج ويلف على الكل (الكروت نفسها rtl) */
+            touch-action: pan-y; /* السحب الأفقي بيخص الشريط، والرأسي بيسكرول الصفحة عادي */
+            cursor: grab;
             -webkit-mask-image: linear-gradient(to left, transparent 0, #000 34px, #000 calc(100% - 34px), transparent 100%);
             mask-image: linear-gradient(to left, transparent 0, #000 34px, #000 calc(100% - 34px), transparent 100%);
         }
+        .offers-marquee.is-dragging { cursor: grabbing; }
         .offers-track {
             display: flex; direction: ltr; width: max-content;
-            gap: 8px; animation-name: offersMarquee; animation-timing-function: linear;
-            animation-iteration-count: infinite; will-change: transform;
-        }
-        .offers-marquee:hover .offers-track,
-        .offers-marquee.paused .offers-track { animation-play-state: paused; }
-        @keyframes offersMarquee {
-            from { transform: translateX(0); }
-            to   { transform: translateX(-50%); }
+            gap: 8px; will-change: transform;
+            transform: translate3d(0,0,0);
         }
         @media (prefers-reduced-motion: reduce) {
             .offers-track { animation: none !important; }
@@ -14725,6 +14722,87 @@ html, body {
             _paintResultOffers(items);        // نفس الكروت في شاشة النتيجة (نسخة مختصرة)
         }
 
+        // ── شريط العروض: حركة تلقائية + سحب بالإصبع/المؤشر + تفاعل خفيف مع سكرول الصفحة ──
+        // كله transform واحد في كل فريم (requestAnimationFrame) — مفيش قراءة layout جوه الحلقة
+        // ولا كتابة بتعمل reflow، فالأداء ناعم على الموبايل.
+        let _mq = null;
+        let _mqReduce = false;
+        try { _mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { _mqReduce = false; }
+
+        function _mqTick(ts) {
+            const s = _mq;
+            if (!s || !s.track) return;
+            s.raf = requestAnimationFrame(_mqTick);
+            if (!s.visible) { s.last = ts; return; }          // الشريط برّه الشاشة؟ مفيش شغل
+            const dt = s.last ? Math.min(50, ts - s.last) : 16;
+            s.last = ts;
+            const k = dt / 16.6667;
+
+            if (!s.drag) {
+                // قصور ذاتي طبيعي بعد ما الإصبع يسيب
+                if (Math.abs(s.vx) > 0.05) { s.x += s.vx * k; s.vx *= Math.pow(0.90, k); }
+                else s.vx = 0;
+                // رجوع الحركة التلقائية بعد وقفة قصيرة (من غير أي نقلة مفاجئة — نفس السرعة)
+                if (!s.hover && !_mqReduce && ts >= s.resumeAt) s.x -= s.speed * (dt / 1000);
+            }
+            // تفاعل خفيف مع سكرول الصفحة: دفعة صغيرة بتتلاشى لوحدها
+            if (s.scrollBoost) {
+                s.x += s.scrollBoost * k;
+                s.scrollBoost *= Math.pow(0.86, k);
+                if (Math.abs(s.scrollBoost) < 0.05) s.scrollBoost = 0;
+            }
+            // لف سلس: المحتوى مكرر مرتين، فبنلف عند نص العرض
+            if (s.half > 0) {
+                if (s.x <= -s.half) s.x += s.half;
+                else if (s.x > 0) s.x -= s.half;
+            }
+            s.track.style.transform = 'translate3d(' + s.x.toFixed(2) + 'px,0,0)';
+        }
+
+        function _mqBind(box) {
+            if (box.dataset.mqBound) return;
+            box.dataset.mqBound = '1';
+            box.addEventListener('pointerdown', (e) => {
+                const s = _mq; if (!s) return;
+                s.drag = true; s.vx = 0; s.px = e.clientX; s.resumeAt = 0;
+                box.classList.add('is-dragging');
+                try { box.setPointerCapture(e.pointerId); } catch (err) {}
+            }, { passive: true });
+            box.addEventListener('pointermove', (e) => {
+                const s = _mq; if (!s || !s.drag) return;
+                const dx = e.clientX - s.px; s.px = e.clientX;
+                s.x += dx;                       // بيتبع الإصبع مباشرة
+                s.vx = dx * 0.55;                // سرعة الإفلات
+            }, { passive: true });
+            const release = () => {
+                const s = _mq; if (!s || !s.drag) return;
+                s.drag = false; box.classList.remove('is-dragging');
+                s.resumeAt = performance.now() + 1400;   // يرجع للحركة التلقائية بعد ثانية وأربعة
+            };
+            box.addEventListener('pointerup', release, { passive: true });
+            box.addEventListener('pointercancel', release, { passive: true });
+            box.addEventListener('mouseenter', () => { const s = _mq; if (s) s.hover = true; });
+            box.addEventListener('mouseleave', () => { const s = _mq; if (s) { s.hover = false; s.resumeAt = performance.now() + 500; } });
+
+            // سكرول الصفحة: دفعة صغيرة جدًا (بحد أقصى ٨ بكسل للحدث) وبعدها بترجع لوضعها
+            let lastY = window.scrollY;
+            window.addEventListener('scroll', () => {
+                const s = _mq;
+                const y = window.scrollY, dy = y - lastY; lastY = y;
+                if (!s || s.drag || _mqReduce || !dy) return;
+                const add = Math.max(-8, Math.min(8, dy * 0.22));
+                s.scrollBoost = Math.max(-14, Math.min(14, s.scrollBoost + add));
+            }, { passive: true });
+
+            // إيقاف الحلقة لما الشريط يخرج من الشاشة (توفير بطارية وأداء)
+            try {
+                const io = new IntersectionObserver((es) => {
+                    const s = _mq; if (s) s.visible = !!(es[0] && es[0].isIntersecting);
+                }, { rootMargin: '120px' });
+                io.observe(box);
+            } catch (e) {}
+        }
+
         function _startOffersMarquee(track) {
             const box = document.getElementById('home-offers-marquee');
             if (!box || !track) return;
@@ -14734,17 +14812,18 @@ html, body {
             const full = track.scrollWidth;
             if (!full) return;   // مطوي؟ بنقيسه لما يتفتح
             track.style.setProperty('width', full + 'px', 'important');
+            track.style.animation = 'none';   // الحركة بقت JS (rAF + transform) مش CSS animation
             const half = full / 2;
-            const dur = Math.max(16, Math.round(half / 34));   // ~34 بكسل/ثانية: بطيء ومريح
-            track.style.animationDuration = dur + 's';
-            if (!box.dataset.mqBound) {
-                box.dataset.mqBound = '1';
-                const pause  = () => box.classList.add('paused');
-                const resume = () => box.classList.remove('paused');
-                ['pointerdown', 'touchstart', 'mouseenter'].forEach(ev => box.addEventListener(ev, pause, { passive: true }));
-                ['pointerup', 'pointercancel', 'touchend', 'mouseleave'].forEach(ev => box.addEventListener(ev, resume, { passive: true }));
-                box.addEventListener('touchend', () => setTimeout(resume, 1500), { passive: true });
-            }
+            if (_mq && _mq.track === track) { _mq.half = half; return; }   // نفس الشريط: نحدّث المقاس بس
+            const keepX = _mq ? _mq.x : 0;
+            if (_mq && _mq.raf) cancelAnimationFrame(_mq.raf);
+            _mq = {
+                track: track, box: box, half: half, x: keepX, speed: 34,
+                drag: false, hover: false, vx: 0, px: 0, resumeAt: 0,
+                scrollBoost: 0, last: 0, visible: true, raf: 0
+            };
+            _mqBind(box);
+            _mq.raf = requestAnimationFrame(_mqTick);
         }
 
         function _renderOffersUrgency(cfg) {
