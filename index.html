@@ -2607,7 +2607,7 @@ html, body {
                     <div class="picker-card-accent"></div>
                     <div class="picker-card-header" style="display:block;">
                         <div class="picker-question-label">اختار الموضوع</div>
-                        <p style="font-size:12.5px; color:var(--text-muted); margin:6px 0 0 0;">اختار فصل واحد أو أكتر، أو سيب "كل الفصول" مختارة وامتحن شامل.</p>
+                        <p style="font-size:12.5px; color:var(--text-muted); margin:6px 0 0 0;">اختار موضوع واحد أو أكتر، أو سيب "كل المواضيع" مختارة وامتحن شامل.</p>
                     </div>
                     <div id="fs-slot-chapter" class="formula-sheet-slot" style="display:none; margin:14px 0 0 0;"></div>
                     <div id="chapter-picker-list" style="display:flex; flex-wrap:wrap; gap:10px; margin:18px 0;"></div>
@@ -7227,7 +7227,7 @@ html, body {
             document.getElementById('chapter-picker-total-text').textContent   = pendingQuestionsAll.length;
 
             const listEl = document.getElementById('chapter-picker-list');
-            let html = `<button type="button" class="chapter-chip active" id="chapter-opt-all" onclick="_onChapterAllToggle()">كل الفصول <span class="chip-count">· ${pendingQuestionsAll.length}</span></button>`;
+            let html = `<button type="button" class="chapter-chip active" id="chapter-opt-all" onclick="_onChapterAllToggle()">كل المواضيع <span class="chip-count">· ${pendingQuestionsAll.length}</span></button>`;
 
             chapters.forEach(ch => {
                 // ✅ [تحسين] عدد أسئلة كل فصل — بيساعد الطالب يقرر بسرعة، زي مرجع التصميم بالظبط
@@ -7264,7 +7264,7 @@ html, body {
             }
 
             if (pendingQuestions.length === 0) {
-                showToast("⚠️ مفيش أسئلة في الفصول المختارة، جرّب اختيار تاني.", "error");
+                showToast("⚠️ مفيش أسئلة في المواضيع المختارة، جرّب اختيار تاني.", "error");
                 return;
             }
             _proceedToCountPicker();
