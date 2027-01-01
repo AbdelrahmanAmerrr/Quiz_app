@@ -69,6 +69,19 @@
 
 ---
 
+## 4.1 قاعدة اتأكدت من المستخدم
+
+**عنوان كل كارت شرح = نص السؤال كامل** (`visual.title`)، مهما كان القالب. المستخدم رفض كارت مقارنة كان عنوانه «Microeconomics vs Macroeconomics» بدل نص السؤال. اتصلّح واتأكد بسكرين على 390px.
+
+## 4.2 الدفعة الأولى (جاهزة، غير منشورة)
+
+- الملف: `/workspace/amerquiz_rename/batch1.json` — ١٠ أسئلة من GDP, Inflation & Taxes غير الخمسة اللي في العينة.
+- القوالب: pairs ×2, calc ×1, nested ×1, table ×2, lists ×2, compare ×2.
+- سكريبت الكتابة: `/workspace/amerquiz_rename/apply_explanations.py` — باك أب ← تحقق من كل visual (type + الحقول المطلوبة + ≤ 3000 حرف) ← كوميت واحد فيه: `explanation` + `visual` + `visualAuto:false` لكل سؤال + `questionsCache` + `qVersion+1`. الأمر: `python3 apply_explanations.py --file batch1.json --dry` ثم `--yes`.
+- نتيجة الفحص: ١٠/١٠ سليمين، ١٢ write، صفر مشاكل. باك أب الفحص: `snapshot_20270101_213256.json`.
+- **مستني موافقة المستخدم قبل الكتابة.**
+- المتبقي في الموضوع: ٣٩ سؤال (٥٤ − ٥ − ١٠) على ٤ دفعات.
+
 ## 5. عيوب اتلاقت في الشرح الحالي (لازم تتصلح في التعميم)
 
 - `xIDc1ynMLtFM1hu82SZK`: نص الاختيارات في `cards` كان **مقطوع في نص الكلمة** عند ٥٨ حرف («aggregate indicat»)، وكل اختيار مكتوب قصاده «✔ correct / ✘ wrong» بس.
