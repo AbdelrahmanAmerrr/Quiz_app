@@ -6597,7 +6597,9 @@ html, body {
                     // فحص الأدمن بدون إيقاف التحميل
                     db.collection("admins").doc(user.uid).get().then(snap => {
                         if (snap.exists && IS_ADMIN_ROUTE) document.getElementById('btn-goto-admin').style.display = "block";
-                    }).catch(() => {});
+                        // [نشاط] فتح المنصة — الطلاب بس (حساب الأدمن مش بيتسجل)
+                        if (!snap.exists) logStudentActivity('open', null, user.uid);
+                    }).catch(() => { logStudentActivity('open', null, user.uid); });
 
                     if (cachedUid && cachedUid === user.uid) {
                         fetchUserRecord(user.uid);
@@ -7593,6 +7595,8 @@ html, body {
         // الدخول للساحة: نفس اللي كان جوّه launchArenaWithCount بالحرف
         function _enterArena() {
             showView('view-arena');
+            // [نشاط] بدء امتحان — مرة واحدة عند الدخول للساحة، ومعاها المادة والموضوع
+            logStudentActivity('exam_start', { subject: fixedSubjects[activeCategory], chapter: _currentExamChapterLabel() });
             // [كود] نبدأ تحميل المحرر بدري لو الجولة فيها سؤال كود — عشان يبقى جاهز وقت السؤال
             // [استقرار] مفيش CodeMirror — المحرر textarea عادي
             qIndex = 0;
@@ -13224,6 +13228,9 @@ html, body {
                 }
                 await db.collection("users").doc(currentUser.uid).update(userPatch);
 
+                // [نشاط] تسليم النتيجة — بعد ما الكتابة الأساسية نجحت بس
+                logStudentActivity('result', { subject: fixedSubjects[activeCategory], chapter: _currentExamChapterLabel(), score: score, total: _scoredTotal() });
+
                 currentUser.xp    = nextXp;
                 currentUser.level = nextLevel;   // للعرض بس — مش بيتكتب في المستند
                 if (!currentUser.subjectAttemptsCount) currentUser.subjectAttemptsCount = {};
@@ -17356,11 +17363,63 @@ html, body {
             return { level: lvl, start: start, end: end };
         }
 
-        // ══════════════════ لوحة الطلبة (نسخة ١) ══════════════════
-        // كل الأرقام دي من بيانات موجودة أصلاً على مستند الطالب — مفيش أي كتابة ولا تتبع جديد من هنا:
-        //   lastActivityAt = آخر امتحان اتسلّم · lastLogin = آخر فتح للمنصة (مكتوب مرة كل ٣٠ دقيقة كحد أقصى)
-        //   lastActivity = آخر مادة ونتيجتها · subjectAttemptsCount = عدد المحاولات لكل مادة
-        //   chapterScores = المواضيع اللي اتذاكرت · subjectPoints = نسبة الإتقان لكل مادة
+        // ══════════════════ تسجيل نشاط الطالب (المرحلة التانية) ══════════════════
+        // حدث واحد صغير لكل فعل حقيقي — مفيش heartbeat ومفيش أي كتابة على مستند الطالب نفسه.
+        // مكانه collection منفصلة اسمها activity، مستند واحد لكل طالب (نفس الـuid) بيتحدّث بـmerge.
+        //   open       = فتح المنصة
+        //   exam_start = بدء امتحان (ومعاه المادة والموضوع)
+        //   result     = تسليم نتيجة
+        // الجلسة: لو آخر حدث أقدم من ٣٠ دقيقة تبدأ جلسة جديدة — محسوبة على المتصفح، من غير أي قراءة من السيرفر.
+        const ACTIVITY_SESSION_GAP_MS = 30 * 60 * 1000;
+
+        function _currentExamChapterLabel() {
+            try {
+                const chs = [];
+                (currentQuestions || []).forEach(q => {
+                    const c = (q && q.chapter) ? String(q.chapter) : '';
+                    if (c && chs.indexOf(c) === -1) chs.push(c);
+                });
+                if (!chs.length) return '';
+                if (chs.length === 1) return chs[0];
+                return chs.length + ' مواضيع';
+            } catch (e) { return ''; }
+        }
+
+        function logStudentActivity(action, extra, uidOverride) {
+            try {
+                const uid = uidOverride || (currentUser && currentUser.uid);
+                if (!uid || !action) return;
+                const nowMs = Date.now();
+                const key = 'aq_session_' + uid;
+                let sess = null;
+                try { sess = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { sess = null; }
+                if (!sess || !sess.start || (nowMs - (Number(sess.last) || 0)) > ACTIVITY_SESSION_GAP_MS) {
+                    sess = { start: nowMs, last: nowMs };
+                }
+                sess.last = nowMs;
+                try { localStorage.setItem(key, JSON.stringify(sess)); } catch (e) {}
+
+                const payload = {
+                    uid: uid,
+                    lastSeen: firebase.firestore.FieldValue.serverTimestamp(),
+                    lastAction: action,
+                    sessionStart: new Date(sess.start)
+                };
+                const nm = (currentUser && currentUser.name) || '';
+                if (nm) payload.name = nm;
+                if (extra) {
+                    if (extra.subject) payload.lastSubject = String(extra.subject);
+                    if (extra.chapter) payload.lastChapter = String(extra.chapter);
+                    if (typeof extra.score === 'number') { payload.lastScore = extra.score; payload.lastTotal = Number(extra.total) || 0; }
+                }
+                db.collection("activity").doc(uid).set(payload, { merge: true }).catch(() => {});
+            } catch (e) { /* التسجيل عمره ما يعطّل المنصة */ }
+        }
+
+        // ══════════════════ لوحة الطلبة (نسخة ٢) ══════════════════
+        // الأرقام بتيجي من مكانين، والاتنين قراءة بس (مفيش أي كتابة على بيانات الطلبة من هنا):
+        //   users    = آخر مادة ونتيجتها · المحاولات · المواضيع · الإتقان · lastActivityAt / lastLogin
+        //   activity = الأحداث الحقيقية (فتح المنصة / بدء امتحان / تسليم نتيجة) + بداية الجلسة
         let _studentsDashRows = null;    // آخر قراءة من السيرفر (صفوف جاهزة للعرض)
         let _studentsDashAt   = 0;       // وقت آخر قراءة (ms)
         let _studentsDashSort = 'activity';
@@ -17404,17 +17463,34 @@ html, body {
             } catch (e) { return ''; }
         }
 
+        // «٤ دقايق» / «ساعة و١٤ دقيقة»
+        function _sdDur(ms) {
+            if (!ms || ms < 0) return '';
+            const m = Math.round(ms / 60000);
+            if (m < 1) return 'أقل من دقيقة';
+            if (m < 60) return m + ' دقيقة';
+            const h = Math.floor(m / 60), rem = m % 60;
+            return h + ' ساعة' + (rem ? (' و' + rem + ' دقيقة') : '');
+        }
+
+        function _sdActionLabel(a) {
+            if (a === 'open')       return 'فتح المنصة';
+            if (a === 'exam_start') return 'بدأ امتحان';
+            if (a === 'result')     return 'سلّم نتيجة';
+            return a || '';
+        }
+
         function _sdSubjectIdFromName(name) {
             const keys = Object.keys(fixedSubjects);
             for (let i = 0; i < keys.length; i++) { if (fixedSubjects[keys[i]] === name) return keys[i]; }
             return null;
         }
 
-        function _sdBuildRow(uid, s) {
+        function _sdBuildRow(uid, s, act) {
             const lastQuiz  = _sdTs(s.lastActivityAt);
             const lastLogin = _sdTs(s.lastLogin);
-            const lastMs    = Math.max(lastQuiz, lastLogin);
-            const lastKind  = (lastQuiz && lastQuiz >= lastLogin) ? 'quiz' : (lastLogin ? 'login' : '');
+            const actMs     = act ? _sdTs(act.lastSeen) : 0;
+            const lastMs    = Math.max(lastQuiz, lastLogin, actMs);
 
             let attempts = 0;
             const sac = s.subjectAttemptsCount || {};
@@ -17438,20 +17514,29 @@ html, body {
                 try { topicsTotal = (_getChaptersForSubject(lastSubjectId) || []).length; } catch (e) { topicsTotal = 0; }
             }
 
+            const sessStart = act ? _sdTs(act.sessionStart) : 0;
+
             return {
                 uid: uid,
-                name: s.name || '',
+                name: s.name || (act && act.name) || '',
                 xp: Number(s.xp) || 0,
                 isBanned: s.isBanned === true,
                 lastMs: lastMs,
-                lastKind: lastKind,
+                lastKind: (lastQuiz && lastQuiz >= lastLogin && lastQuiz >= actMs) ? 'quiz' : (actMs ? 'event' : (lastLogin ? 'login' : '')),
                 attempts: attempts,
                 mastery: mCnt ? Math.round(mSum / mCnt) : null,
                 lastSubjectName: lastSubjectName,
                 lastScore: la ? Number(la.score) : null,
                 lastTotal: la ? Number(la.total) : null,
                 topicsDone: topicsDone,
-                topicsTotal: topicsTotal
+                topicsTotal: topicsTotal,
+                // [المرحلة التانية] الحدث الحقيقي الأخير
+                actAction:  act ? (act.lastAction || '') : '',
+                actSubject: act ? (act.lastSubject || '') : '',
+                actChapter: act ? (act.lastChapter || '') : '',
+                actScore:   (act && typeof act.lastScore === 'number') ? act.lastScore : null,
+                actTotal:   (act && typeof act.lastTotal === 'number') ? act.lastTotal : null,
+                sessStart:  sessStart
             };
         }
 
@@ -17461,7 +17546,6 @@ html, body {
             card.style.cssText = 'border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--bg-gradient);' + (r.isBanned ? 'opacity:0.65;' : '');
 
             const isOnline   = r.lastMs && (now - r.lastMs) <= STUDENTS_DASH_ONLINE_MS;
-            const kindTxt    = r.lastKind === 'quiz' ? 'سلّم امتحان' : (r.lastKind === 'login' ? 'فتح المنصة' : '');
             const subjectTxt = r.lastSubjectName
                 ? (esc(r.lastSubjectName) + ((r.lastScore !== null && r.lastTotal) ? (' · ' + r.lastScore + '/' + r.lastTotal) : ''))
                 : 'لسه مفيش امتحان';
@@ -17469,6 +17553,22 @@ html, body {
             const masteryTxt = (r.mastery === null) ? '—' : (r.mastery + '%');
             const masteryBar = (r.mastery === null) ? ''
                 : '<div style="height:3px; border-radius:99px; background:rgba(0,0,0,0.08); margin-top:4px;"><div style="height:3px; border-radius:99px; width:' + Math.max(0, Math.min(100, r.mastery)) + '%; background:var(--primary);"></div></div>';
+
+            // [المرحلة التانية] آخر حاجة عملها + قعد قد إيه
+            let actionLine = '';
+            if (r.actAction) {
+                const bits = [];
+                if (r.actSubject) bits.push(esc(r.actSubject));
+                if (r.actChapter) bits.push(esc(r.actChapter));
+                if (r.actAction === 'result' && r.actScore !== null) bits.push(r.actScore + '/' + (r.actTotal || 0));
+                actionLine = _sdActionLabel(r.actAction) + (bits.length ? (' · ' + bits.join(' · ')) : '');
+            }
+            let sessVal = '';
+            const sessLabel = isOnline ? 'قعد قد إيه' : 'آخر جلسة';
+            if (r.sessStart) {
+                const endMs = isOnline ? now : r.lastMs;
+                sessVal = _sdDur(endMs - r.sessStart);
+            }
 
             card.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px;">
@@ -17478,17 +17578,21 @@ html, body {
                         <span class="admin-level-badge" style="background:var(--primary-light); color:var(--primary); font-size:11px; font-weight:800; padding:2px 9px; border-radius:99px; white-space:nowrap;">Lv ${_levelFromXP(r.xp)}</span>
                     </div>
                 </div>
-                <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px; display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
+                <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:7px; display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
                     <i class="fa-solid fa-clock" style="font-size:10px;"></i>
                     <span style="color:var(--text-main); font-weight:700;">${_sdRel(r.lastMs)}</span>
-                    ${kindTxt ? `<span>· ${kindTxt}</span>` : ''}
                     ${r.lastMs ? `<span style="font-size:10px; opacity:.75;">(${_sdAbs(r.lastMs)})</span>` : ''}
                 </div>
+                ${actionLine ? `<div style="font-size:11px; background:rgba(2,132,199,0.08); border:1px solid rgba(2,132,199,0.22); border-radius:7px; padding:5px 8px; margin-bottom:8px;">
+                    <i class="fa-solid fa-bolt" style="color:#0284c7; font-size:10px;"></i>
+                    <span style="color:var(--text-muted);">آخر حاجة عملها:</span> <strong>${actionLine}</strong>
+                </div>` : ''}
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; font-size:11px; margin-bottom:9px;">
                     <div><span style="color:var(--text-muted);">آخر مادة:</span> <strong>${subjectTxt}</strong></div>
                     <div><span style="color:var(--text-muted);">المحاولات:</span> <strong>${r.attempts}</strong></div>
                     <div><span style="color:var(--text-muted);">المواضيع:</span> <strong>${topicsTxt}</strong></div>
                     <div><span style="color:var(--text-muted);">الإتقان:</span> <strong>${masteryTxt}</strong>${masteryBar}</div>
+                    ${sessVal ? `<div style="grid-column:1 / -1;"><span style="color:var(--text-muted);">${sessLabel}:</span> <strong>${sessVal}</strong></div>` : ''}
                 </div>
                 <div style="display:flex; align-items:center; gap:6px; margin-bottom:9px;">
                     <label style="font-size:11.5px; color:var(--text-muted); flex-shrink:0;">XP:</label>
@@ -17585,7 +17689,7 @@ html, body {
             const listEl = document.getElementById('admin-students-list');
             if (!listEl) return;
 
-            // نفس الجلسة: بنعرض آخر قراءة بدل ما نقرأ ٥٠٠ مستند كل مرة (حدود فايربيز)
+            // نفس الجلسة: بنعرض آخر قراءة بدل ما نقرأ كل حاجة تاني (حدود فايربيز)
             if (!force && _studentsDashRows && (Date.now() - _studentsDashAt) < STUDENTS_DASH_TTL) {
                 _renderStudentsDash();
                 return;
@@ -17593,10 +17697,19 @@ html, body {
 
             listEl.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i> جاري سحب ومزامنة الطلاب...</p>';
 
-            // قراءة واحدة لكل الطلاب (مفيش ترتيب على السيرفر — الترتيب والبحث بيحصلوا هنا في المتصفح)
-            db.collection("users").limit(600).get().then((snapshot) => {
+            // قراءتين بس: مستندات الطلاب + آخر ٣٠٠ حدث نشاط (مفيش ترتيب على السيرفر للطلاب — الترتيب والبحث هنا)
+            Promise.all([
+                db.collection("users").limit(600).get(),
+                db.collection("activity").orderBy("lastSeen", "desc").limit(300).get().catch(() => null)
+            ]).then((results) => {
+                const snapshot = results[0];
+                const actSnap  = results[1];
+                const actByUid = {};
+                if (actSnap) {
+                    actSnap.forEach((d) => { actByUid[d.id] = d.data() || {}; });
+                }
                 const rows = [];
-                snapshot.forEach((doc) => { rows.push(_sdBuildRow(doc.id, doc.data())); });
+                snapshot.forEach((doc) => { rows.push(_sdBuildRow(doc.id, doc.data(), actByUid[doc.id] || null)); });
                 _studentsDashRows = rows;
                 _studentsDashAt   = Date.now();
                 _renderStudentsDash();
