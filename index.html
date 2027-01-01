@@ -19802,7 +19802,7 @@ html, body {
         }
         function _vsPaint() {
             var v = window._vsCurrent; if (!v) return;
-            document.getElementById('vs-h-title').textContent = v.title || '';
+            document.getElementById('vs-h-title').textContent = _vsHeadTitle(v.title || '');
             var body = document.getElementById('vs-body');
             body.innerHTML = (v.title ? '<div class="vs-title" dir="auto">' + esc(v.title) + '</div>' : '') + (v.sub ? '<div class="vs-sub" dir="auto">' + esc(v.sub) + '</div>' : '') + _vsRender(v) + (v.caption ? '<div class="vs-caption" dir="auto">💡 ' + esc(v.caption) + '</div>' : '');
             body.scrollTop = 0;
@@ -19829,6 +19829,16 @@ html, body {
                     if (node.parentNode) node.parentNode.replaceChild(sp, node);
                 });
             } catch (e) { console.warn('vs wt wrap:', e); }
+        }
+        // عنوان الهيدر: يتقلّص عند حد كلمة كاملة بدل القطع في نص الكلمة
+        function _vsHeadTitle(t) {
+            var s = String(t || '').replace(/\s+/g, ' ').trim();
+            var MAX = 88;
+            if (s.length <= MAX) return s;
+            var cut = s.slice(0, MAX);
+            var sp = cut.lastIndexOf(' ');
+            if (sp > 40) cut = cut.slice(0, sp);
+            return cut.replace(/[\s,;:.\-]+$/, '') + '…';
         }
         function openVisualSheet(v) {
             if (!v || _vsValidate(v)) return;
