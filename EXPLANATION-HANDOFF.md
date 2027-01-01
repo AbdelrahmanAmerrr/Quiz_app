@@ -134,3 +134,38 @@
 - `/workspace/amerquiz_rename/fix_titles.py` — صلّح عناوين الـvisual المقصوصة.
 - `/workspace/amerquiz_rename/apply53.py` — نموذج كتابة آمنة (dry-run + `--yes` + كوميت واحد).
 - الريبو: `https://github.com/AbdelrahmanAmerrr/Quiz_app` (الفرع `main`، الملف الأساسي `index.html`). قبل أي push اعمل fetch/rebase، الـcheckout المحلي ممكن يكون ورا origin.
+
+## 9. الـ١٩ سؤال المتبقية في موضوع GDP (آخر تحديث ٩:٤٠م)
+
+كلهم في chapter `GDP, Inflation & Taxes`، ومحتاجين شرح + visual زي الدفعات اللي فاتت:
+
+```
+CELIQOGeujYj5znEbmcP   AD: main groups who spend
+G9jxpDMUnBETVGDNaqAO   tf: micro studies individual agents
+GNZeX3A3d3JOBMXYvsCl   AS: total quantity supplied at every price level
+ALmIqvH8N5h9TeaUH8oN   opposite of a budget surplus
+Jo5sPr9Vu3wqKQ0canNW   tf: indirect taxes are visible to the payer
+KYHKyIPkMplXGq0A82qA   microeconomics focuses on
+Pnb4i0up7Pd6GxNR4dem   represents household income
+Qvdrpr4hHoo6LiOPcVhu   macroeconomic objectives are
+RHdRurIgXdRzivB6U3M0   macroeconomics is the study of
+VuHT0dTD98FXyKTezhz2   what a microeconomist would study
+a2ve8766jZwPcLmukEwh   Keynesians: AS determined by
+d7BQlvicJCSTfEcSGX4O   aggregate demand is defined as
+fRpUsd5y7lot08aGAdc5   a macroeconomic objective
+iUxAdDUAiXxEM7u9EZLv   tf: pricing a single product is macro
+mSqGigdQR4XxP7zmGM8J   tf: full employment + control of inflation are objectives
+o1zxNKBaxtEQ8YPeiB5K   micro is the branch that studies
+oSqqPYKQEk1e5aNrpgaG   GDP measured in three ways
+smBfiMsm4CQREApcw6u   government spends more than its income
+xoBJUSxAR8fCiiqVQ7R5   what a macroeconomist would study
+```
+
+بعد ما يخلصوا: ٥٤/٥٤ في GDP، وبعدها باقي المواضيع (Banks 45, Demand 52, Employment 19, Factors 44, Gov Revenue 21, Trade 49, Econ Systems 16).
+
+## 10. تحذير تشغيلي (مهم)
+
+Firestore بيرفض بـ **429 Quota exceeded** لو القراءات/الكتابات كتير في وقت قصير. حصل مرة وقت الدفعة ٣ وقفّل الكتابة.
+- سيب فاصل بين الدفعات، ومتعملش `aq.py backup` كامل أكتر من مرة في الدقيقة (الباك أب بيقرأ كل الأسئلة والمستخدمين).
+- لو طلع 429: **قف**، متحاولش تكرر، وارجع بعد دقايق.
+- حالة الموقع وقت التحذير: اتحقق من جلسة زائر — الصفحة فتحت والمادة ظهرت «انجليزي اقتصاد 300 سؤال متاح»، مفيش رسالة خطأ.
