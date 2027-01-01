@@ -4156,6 +4156,7 @@ html, body {
                     <div style="font-size:10px; color:var(--text-muted); line-height:1.6; margin-bottom:12px;">
                         «متصل» = آخر نشاط مسجّل (فتح المنصة أو تسليم امتحان) في آخر ٥ دقايق.
                     </div>
+                    <div id="sd-unknown-keys" style="display:none; margin-bottom:12px;"></div>
 
                     <!-- بحث + ترتيب -->
                     <div style="display:flex; gap:6px; margin-bottom:12px;">
@@ -13111,6 +13112,15 @@ html, body {
             } else {
                 // ── [POINTS-V2] كل امتحان نسبة من 100، وكل فصل بيتحسب بأفضل نسبة من 3 محاولات ──
                 const _roundRes   = _roundChapterResults(currentQuestions, activeCategory);
+                // [جارد] لو الأسئلة جاية باسم موضوع قديم (كاش متصفح قبل تغيير المنهج) — ننبّه الطالب بدل ما صفر يعدي في السكات
+                try {
+                    const _curKeys = _chapterKeysFor(activeCategory);
+                    const _unknown = Object.keys(_roundRes).filter(k => k !== SUBJECT_NO_CHAPTER_KEY && _curKeys.indexOf(k) === -1);
+                    if (_unknown.length) {
+                        showToast("⚠️ فيه أسئلة بمواضيع قديمة في الجولة دي — حدّث الصفحة وأعد المحاولة عشان نقاطك تتحسب صح.", "error");
+                        statusText.innerText = "⚠️ بعض الأسئلة بمواضيع قديمة — حدّث الصفحة (Ctrl+F5) وأعد المحاولة عشان نقاطك تتحسب صح.";
+                    }
+                } catch (e) {}
                 const _oldScores  = _chapterScoresOf(activeCategory);
                 const _newScores  = Object.assign({}, _oldScores);
                 let _officialKeys = 0;
@@ -17516,6 +17526,21 @@ html, body {
 
             const sessStart = act ? _sdTs(act.sessionStart) : 0;
 
+            // [XP محسوب] مجموع نقاط المواد اللي فيها محاولات + بونص التتابع — بيتحسب وقت العرض بس
+            let calcXp = 0;
+            Object.keys(sp).forEach(k => { if ((Number(sac[k]) || 0) > 0) calcXp += Number(sp[k]) || 0; });
+            calcXp += Number(s.streakPoints) || 0;
+
+            // [جارد] مفاتيح فصول مش موجودة في المنهج الحالي — متتسابش تتحسب صفر في السكات
+            const cs = s.chapterScores || {};
+            const unknownKeys = [];
+            Object.keys(cs).forEach(sub => {
+                let list = [];
+                try { list = _getChaptersForSubject(sub) || []; } catch (e) { list = []; }
+                if (!list.length) return;
+                Object.keys(cs[sub] || {}).forEach(ch => { if (list.indexOf(ch) === -1) unknownKeys.push(sub + ' :: ' + ch); });
+            });
+
             return {
                 uid: uid,
                 name: s.name || (act && act.name) || '',
@@ -17536,7 +17561,10 @@ html, body {
                 actChapter: act ? (act.lastChapter || '') : '',
                 actScore:   (act && typeof act.lastScore === 'number') ? act.lastScore : null,
                 actTotal:   (act && typeof act.lastTotal === 'number') ? act.lastTotal : null,
-                sessStart:  sessStart
+                sessStart:  sessStart,
+                calcXp:     calcXp,
+                streakPoints: Number(s.streakPoints) || 0,
+                unknownKeys: unknownKeys
             };
         }
 
@@ -17596,8 +17624,9 @@ html, body {
                 </div>
                 <div style="display:flex; align-items:center; gap:6px; margin-bottom:9px;">
                     <label style="font-size:11.5px; color:var(--text-muted); flex-shrink:0;">XP:</label>
-                    <input type="number" class="search-box admin-xp-input" style="width:100px; margin:0; padding:5px 8px; font-size:13px;" value="${r.xp}" data-uid="${esc(r.uid)}" data-name="${esc(r.name)}">
-                    <span style="font-size:10.5px; color:var(--text-muted);">المستوى بيتحسب تلقائياً من الـXP</span>
+                    <input type="number" class="search-box admin-xp-input" style="width:88px; margin:0; padding:5px 8px; font-size:13px;" value="${r.xp}" data-uid="${esc(r.uid)}" data-name="${esc(r.name)}">
+                    <span style="font-size:10.5px; padding:2px 7px; border-radius:99px; white-space:nowrap; ${r.calcXp === r.xp ? 'background:rgba(16,185,129,0.12); color:#059669;' : 'background:rgba(245,158,11,0.15); color:#b45309;'}" title="مجموع نقاط المواد اللي فيها محاولات + بونص التتابع">محسوب: ${r.calcXp}</span>
+                    <span style="font-size:10.5px; color:var(--text-muted);">المستوى من الـXP</span>
                 </div>
                 <div style="display:flex; gap:5px; flex-wrap:wrap;">
                     <button type="button" class="ban-btn admin-diagnose-btn" title="يفحص لو محاولات الطالب المسجلة متطابقة فعلياً مع البيانات المحفوظة (كشف فشل حفظ صامت)" style="background:#0284c7; color:white; font-size:10.5px; padding:5px 9px;" data-uid="${esc(r.uid)}" data-name="${esc(r.name)}">
@@ -17639,6 +17668,23 @@ html, body {
             setTxt('sd-online', online);
             setTxt('sd-today', today);
             setTxt('sd-total', _studentsDashRows.length);
+
+            // [جارد] تقرير الطلاب اللي عندهم مفاتيح فصول قديمة (مش موجودة في المنهج الحالي)
+            const box = document.getElementById('sd-unknown-keys');
+            if (box) {
+                const bad = _studentsDashRows.filter(r => r.unknownKeys && r.unknownKeys.length);
+                if (!bad.length) { box.style.display = 'none'; box.innerHTML = ''; }
+                else {
+                    const items = bad.slice(0, 8).map(r => `<li style="margin-bottom:3px;">${esc(r.name) || 'طالب مجهول'} — ${r.unknownKeys.length} مفتاح</li>`).join('');
+                    box.style.display = 'block';
+                    box.innerHTML = `<div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); border-radius:9px; padding:9px 11px;">
+                        <div style="font-size:12px; font-weight:800; color:#b45309; margin-bottom:4px;">⚠️ ${bad.length} طالب عندهم نقاط على مواضيع بأسماء قديمة</div>
+                        <div style="font-size:10.5px; color:var(--text-muted); margin-bottom:5px;">المفاتيح دي مش موجودة في المنهج الحالي، فبتتحسب صفر في الإتقان.</div>
+                        <ul style="margin:0; padding-inline-start:16px; font-size:11px;">${items}</ul>
+                        ${bad.length > 8 ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">و${bad.length - 8} غيرهم.</div>` : ''}
+                    </div>`;
+                }
+            }
 
             let rows = _studentsDashRows;
             if (_studentsDashQuery) {
