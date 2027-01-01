@@ -4170,10 +4170,11 @@ html, body {
                                 style="padding:9px 6px; border-radius:8px; border:1.5px solid var(--border);
                                        background:var(--card-bg); color:var(--text-main);
                                        font-size:12px; font-family:'Tajawal',sans-serif; max-width:140px;">
-                            <option value="activity">الأحدث نشاطًا</option>
+                            <option value="activity" selected>آخر نشاط (افتراضي)</option>
+                            <option value="xp">أعلى XP</option>
+                            <option value="name">الاسم (أ - ي)</option>
                             <option value="attempts">الأكثر محاولات</option>
                             <option value="mastery">أعلى إتقان</option>
-                            <option value="xp">أعلى XP</option>
                         </select>
                     </div>
 
@@ -17609,6 +17610,7 @@ html, body {
                 <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:7px; display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
                     <i class="fa-solid fa-clock" style="font-size:10px;"></i>
                     <span style="color:var(--text-main); font-weight:700;">${_sdRel(r.lastMs)}</span>
+                    ${r.lastKind === 'event' ? '<span>· حدث مسجّل</span>' : (r.lastKind === 'quiz' ? '<span>· تسليم امتحان</span>' : (r.lastKind === 'login' ? '<span>· فتح المنصة</span>' : ''))}
                     ${r.lastMs ? `<span style="font-size:10px; opacity:.75;">(${_sdAbs(r.lastMs)})</span>` : ''}
                 </div>
                 ${actionLine ? `<div style="font-size:11px; background:rgba(2,132,199,0.08); border:1px solid rgba(2,132,199,0.22); border-radius:7px; padding:5px 8px; margin-bottom:8px;">
@@ -17697,8 +17699,12 @@ html, body {
                 rows.sort((a, b) => ((b.mastery === null ? -1 : b.mastery) - (a.mastery === null ? -1 : a.mastery)) || (b.lastMs - a.lastMs));
             } else if (_studentsDashSort === 'xp') {
                 rows.sort((a, b) => (b.xp - a.xp) || (b.lastMs - a.lastMs));
+            } else if (_studentsDashSort === 'name') {
+                rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
             } else {
-                rows.sort((a, b) => (b.lastMs - a.lastMs) || (b.xp - a.xp));
+                // [افتراضي] آخر نشاط: المتصل دلوقتي فوق، وبعده اللي خرج قريب، وأي تعادل بالـXP
+                const _on = (r) => (r.lastMs && (now - r.lastMs) <= STUDENTS_DASH_ONLINE_MS) ? 1 : 0;
+                rows.sort((a, b) => (_on(b) - _on(a)) || (b.lastMs - a.lastMs) || (b.xp - a.xp));
             }
 
             listEl.innerHTML = '';
