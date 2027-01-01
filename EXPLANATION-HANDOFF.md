@@ -1,0 +1,108 @@
+# EXPLANATION-HANDOFF.md
+
+ملف تسليم لشغل «الشرح التفصيلي» في amerquiz (subject: `economics_english` = «انجليزي اقتصاد»).
+مكتوب عشان اللي يكمّل ما يعيدش الشغل من الأول. آخر تحديث: ١ يناير ٢٠٢٧، ٩:٣٠م (توقيت القاهرة).
+
+---
+
+## 1. الحالة دلوقتي
+
+- **عينة ٥ أسئلة جاهزة ومترندرة ومتصوّرة** على 390px من الموقع اللايف. **مفيش أي كتابة على Firestore** — العينة لسه معروضة على المستخدم للموافقة.
+- **قطع النص في كارت الشرح اتصلّح** (CSS + JS + ٩١ عنوان متخزّن كان مقصوص). ده منشور على main.
+- **الـ300 سؤال لسه على القالب القديم** (cards/pairs/tf/compare اللي بيقولوا ✔/✘ من غير سبب). التعميم مستني موافقة على العينة.
+
+---
+
+## 2. اللي اتعمل في العينة (٥ أسئلة / ٥ قوالب)
+
+كل الأسئلة من موضوع **GDP, Inflation & Taxes**. النصوص كاملة (explanation + visual) في `sample5.json` في مجلد العمل
+`/workspace/amerquiz_rename/sample5.json`.
+
+| # | السؤال (id) | نوع السؤال | القالب |
+|---|---|---|---|
+| 1 | `FaJwuMdSMYUZrc1Kjbri` — GDP measures: | تعريف/مصطلح | `table` (اختيار ↔ ليه هو/ليه مش هو) |
+| 2 | `BKNuQqSZmkrHBKMzv2tk` — GNE من أرقام | مسألة حسابية | `calc` (خطوات بالرقم + سطور ✘ لكل رقم غلط) |
+| 3 | `xIDc1ynMLtFM1hu82SZK` — micro vs macro | مقارنة مصطلحين | `compare` (عمودين) |
+| 4 | `En3sQ9uS78eQhrXejSFh` — income only wages | صح/خطأ بنفي | `tf` (بيحدد الكلمة اللي بتقلب المعنى) |
+| 5 | `aysl3OpS3GPgXhGL0Vge` — NOT a component of AD | NOT/except | `lists` (٣ مجموعات: بيستثني إيه / ليه مش مكوّن / ليه الباقي مكوّن) |
+
+السكرين شوتس (390×844، من الموقع اللايف بعد ما الكارت يخلص أنيميشن الدخول):
+
+- table: `/downloads/cloud-browser-20270101-193003.png`
+- calc: `/downloads/cloud-browser-20270101-193033.png`
+- compare: `/downloads/cloud-browser-20270101-193013.png`
+- tf: `/downloads/cloud-browser-20270101-193017.png`
+- lists: `/downloads/cloud-browser-20270101-193022.png`
+
+---
+
+## 3. بنية الشرح في التطبيق (اللي اتعلمته)
+
+- التطبيق ملف واحد `index.html`. شيت الشرح المرئي = `openVisualSheet(v)` → `_vsPaint()` → `_vsRender(v)`.
+- `v` هو كائن `visual` مخزّن في مستند السؤال. الشيت بيعرض: `title` (هيدر + جسم) + `sub` + جسم القالب + `caption` (سطر 💡).
+- **`explanation` نص منفصل** بيتعرض فوق الشيت في شاشة المراجعة/الامتحان. النص ده مكان «ليه كل اختيار غلط» لما القالب نفسه مايسمحش.
+- التحقق `_vsValidate(v)`: لازم `type` من القائمة، وحجم الكائن **أقل من 3000 حرف**، وحدود لكل قالب (flow ≤ 8 خطوات، table ≤ 7 أعمدة و≤ 12 صف، code ≤ 14 سطر، cells ≤ 20 ...).
+- ٢٥ نوع متاح: `flow, cells, code, table, compare, join, cards, taccount, calc, bars, split, journal, lists, nested, timeline, formula, scale, graph, pairs, venn, levels, cycle, tf, matrix, transport`.
+- حقول مفيدة اتأكدت منها عمليًا:
+  - `cards`: `items[{t, d}]` — `d` بيظهر كسطر تحت العنوان (ده اللي كان مستخدم بـ «✔ correct / ✘ wrong»).
+  - `table`: `cols[], rows[[]], hr[]` (صفوف هايلايت), `hc[]` (أعمدة هايلايت), `name` (سطر فوق الجدول).
+  - `calc`: `rows[{l, v, op, b, hl}]` — `op` ممكن يكون `+ − = ✘`؛ `b` = صف الإجمالي.
+  - `compare`: `left{ h, tone, items[] }` و`right{...}` — بيرندر `right` الأول (في RTL يبقى على اليمين/فوق)، فحطّ اللي عايزه يظهر الأول في `right`.
+  - `tf`: `items[{t, ok, d}]` — `ok:false` بيدي ✗ أحمر.
+  - `lists`: `groups[{h, sub, items[]}]` — أسهل قالب لـ«ليه ده غلط» بجمل قصيرة.
+- **الأنيميشن**: كل صف/كارت بيظهر بـ `opacity:0` + `vsPop` وتأخير `0.2 × index` ثانية. أي سكرين شوت لازم يستنى **~٤ ثواني** بعد فتح الشيت، وإلا الصفوف الأخيرة تبان ناقصة (حصل فعلًا مع قالب `calc`).
+- الـCSS: `.vs-h-title` بقى `white-space:normal; overflow-wrap:break-word; word-break:normal`، والهيدر بيتقصّر في JS على آخر كلمة كاملة (`_vsHeadTitle`, ٨٨ حرف + «…»). مفيش `line-clamp`.
+
+---
+
+## 4. القرارات اللي اتاخدت
+
+1. **مفيش `cards` في العينة.** `cards` مستخدم في ١٠٠ من ٣٠٠ سؤال وهو سبب الإحساس إن «الشرح قالب واحد». القوالب الجديدة اختيرت حسب نوع السؤال.
+2. **سبب لكل اختيار غلط جوّه الكارت** حيث القالب يسمح (table / calc / lists / tf). في `compare` السبب بيتكتب في `caption` + في نص `explanation` لأن القالب عمودين بس.
+3. **الشرح لازم يطابق المحاضرة.** المصادر المستخدمة في العينة:
+   - GDP: «market value of all final goods and services produced by a country in a given time period» (`lectures from 1-5`, سطر ٣٦٤؛ `Lecture_7...` سطر ٨٧).
+   - GNE: `GNE = C + I + G + (X − M)` (`Lecture_7_Selected_Questions_Translated` سطر ١٤٧).
+   - Income: (`Lecture 8-9 Arabic` بند ٤) «wages, salaries, profits, interest payments, rents, and other forms of earnings in a given period».
+   - Micro vs Macro: (`المحاضرة العاشرة` شريحة ٣) الجدول الإنجليزي/العربي.
+   - AD = C + I + G + (X − M) والمجموعات اللي بتصرف: consumers, firms, government, overseas.
+4. **مفيش نشر على الطلبة قبل موافقة.** الكتابة على `questions` لازم معاها `questionsCache/{subject}` في نفس الكوميت + `counts` + `totalQuestions` + `qVersion`.
+
+---
+
+## 5. عيوب اتلاقت في الشرح الحالي (لازم تتصلح في التعميم)
+
+- `xIDc1ynMLtFM1hu82SZK`: نص الاختيارات في `cards` كان **مقطوع في نص الكلمة** عند ٥٨ حرف («aggregate indicat»)، وكل اختيار مكتوب قصاده «✔ correct / ✘ wrong» بس.
+- `aysl3OpS3GPgXhGL0Vge`: الشرح القديم كان بيتكلم عن **saving** وهو مش موضوع السؤال (السؤال عن Imports). ده شرح غلط مش مجرد ضعيف.
+- **٢٩ سؤال من ٣٠٠ مفيش ليهم `visual` خالص** (٨ منهم في موضوع GDP) — بيفتحوا من غير شرح تفصيلي.
+- ٩١ سؤال كان `visual.title` متخزّن مقصوص عند ٩٠ حرف في نص الكلمة — **اتصلّح** (Firestore + cache).
+
+---
+
+## 6. الخطوات الباقية للـ300
+
+1. **تصنيف الـ300 حسب نوع السؤال** (تعريف / مقارنة / حساب / صح-خطأ-بنفي / NOT-except / تعداد) — سكريبت يقرأ `question` + `options` ويقترح النوع، والمراجعة اليدوية للحالات الملتبسة.
+2. **ماب القالب**: تعريف → `table` أو `nested`؛ مقارنة → `compare`؛ حساب → `calc`؛ صح/خطأ → `tf`؛ NOT/except → `lists`؛ تصنيف/تعداد → `levels` أو `bars` أو `matrix`؛ دورة/عملية → `flow` أو `cycle`.
+3. **كتابة الشرح**: لكل سؤال سبب قصير لكل اختيار غلط من المحاضرة، وسطر «ليه الاختيار الصح». ممنوع أي حاجة من برّه المنهج.
+4. **دفعات مراجعة**: ٥–١٠ أسئلة كل مرة، عرض على المستخدم بنفس طريقة العينة (نص + سكرين 390px)، وبعد الموافقة يتعمم على الدفعة اللي بعدها.
+5. **النشر**: كتابة `questions/{id}` + تحديث `questionsCache/economics_english` (items) + `counts` + `totalQuestions` + `qVersion` في **كوميت واحد**، بعد باك أب.
+6. **تحقق بعد النشر**: ٣٠٠ عنصر في الكاش، صفر أسئلة بدون visual، صفر اختيار خارج الخيارات، وسكرين من الموقع.
+
+---
+
+## 7. الحمايات (متتكسرش)
+
+- **ممنوع CSV upload** — بيمسح الشرح التفصيلي. الكتابة دائمًا مستندات مباشرة بحقول `explanation` و`visual`.
+- **ممنوع لمس أي subject تاني** — الشغل كله على `economics_english`.
+- **الطلبة بيقروا `questionsCache` بس** — أي تعديل لازم يتزامن معاها.
+- **ممنوع تصفير تقدّم أي طالب.** كتابة تقدّم الطالب بتستبدل الـmap كله، فبعد أي نشاط طالب راجع `chapterScores`.
+- **باك أب قبل أي كتابة**: `python3 aq.py backup` (بيطلع snapshot + sha256 في `backup/`).
+
+---
+
+## 8. الأدوات
+
+- `/workspace/amerquiz_rename/aq.py` — auth + backup + query (`token`, `backup`, `plan`, `apply`, `verify`). التوكن من vault: `/home/sandbox/.vault/amerquiz-admin-7351ee`.
+- `/workspace/amerquiz_rename/sample5.json` — عينة الـ٥ (نصوص الشرح + الـvisual كاملة).
+- `/workspace/amerquiz_rename/fix_titles.py` — صلّح عناوين الـvisual المقصوصة.
+- `/workspace/amerquiz_rename/apply53.py` — نموذج كتابة آمنة (dry-run + `--yes` + كوميت واحد).
+- الريبو: `https://github.com/AbdelrahmanAmerrr/Quiz_app` (الفرع `main`، الملف الأساسي `index.html`). قبل أي push اعمل fetch/rebase، الـcheckout المحلي ممكن يكون ورا origin.
