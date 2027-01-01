@@ -4131,15 +4131,51 @@ html, body {
 
                 <!-- ══════════ تبويب: الطلاب ══════════ -->
                 <div id="tab-students" class="admin-tab-content hidden-tab">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-                        <h3 style="margin:0;">👥 إدارة ورقابة الطلاب المسجلين</h3>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
+                        <h3 style="margin:0;">👥 لوحة الطلبة</h3>
+                        <button type="button" onclick="loadAdminStudentsList(true)" class="ban-btn ban-inactive" style="font-size:11.5px; padding:6px 11px;">
+                            <i class="fa-solid fa-rotate"></i> تحديث
+                        </button>
+                    </div>
+
+                    <!-- ملخص سريع -->
+                    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:6px;">
+                        <div style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); border-radius:10px; padding:8px 4px; text-align:center;">
+                            <div id="sd-online" style="font-size:19px; font-weight:800; color:#059669; line-height:1.1;">—</div>
+                            <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">متصل دلوقتي</div>
+                        </div>
+                        <div style="background:rgba(2,132,199,0.10); border:1px solid rgba(2,132,199,0.30); border-radius:10px; padding:8px 4px; text-align:center;">
+                            <div id="sd-today" style="font-size:19px; font-weight:800; color:#0284c7; line-height:1.1;">—</div>
+                            <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">نشط النهاردة</div>
+                        </div>
+                        <div style="background:var(--primary-light); border:1px solid var(--border); border-radius:10px; padding:8px 4px; text-align:center;">
+                            <div id="sd-total" style="font-size:19px; font-weight:800; color:var(--primary); line-height:1.1;">—</div>
+                            <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">إجمالي الطلاب</div>
+                        </div>
+                    </div>
+                    <div style="font-size:10px; color:var(--text-muted); line-height:1.6; margin-bottom:12px;">
+                        «متصل» = آخر نشاط مسجّل (فتح المنصة أو تسليم امتحان) في آخر ٥ دقايق.
+                    </div>
+
+                    <!-- بحث + ترتيب -->
+                    <div style="display:flex; gap:6px; margin-bottom:12px;">
                         <input type="text" id="admin-student-search"
                                placeholder="🔍 ابحث بالاسم..."
                                oninput="filterAdminStudentsByName()"
-                               style="padding:9px 14px; border-radius:8px; border:1.5px solid var(--border);
+                               style="flex:1; min-width:0; padding:9px 12px; border-radius:8px; border:1.5px solid var(--border);
                                       background:var(--card-bg); color:var(--text-main);
-                                      font-size:13px; font-family:'Tajawal',sans-serif; width:200px;">
+                                      font-size:13px; font-family:'Tajawal',sans-serif;">
+                        <select id="admin-student-sort" onchange="sortAdminStudents(this.value)"
+                                style="padding:9px 6px; border-radius:8px; border:1.5px solid var(--border);
+                                       background:var(--card-bg); color:var(--text-main);
+                                       font-size:12px; font-family:'Tajawal',sans-serif; max-width:140px;">
+                            <option value="activity">الأحدث نشاطًا</option>
+                            <option value="attempts">الأكثر محاولات</option>
+                            <option value="mastery">أعلى إتقان</option>
+                            <option value="xp">أعلى XP</option>
+                        </select>
                     </div>
+
                     <div id="admin-students-list" style="display:flex; flex-direction:column; gap:8px;">
                         <p style="text-align:center; color:var(--text-muted); padding:20px;">جاري سحب بيانات الطلاب...</p>
                     </div>
@@ -15728,11 +15764,10 @@ html, body {
 
         // ✅ بحث الطلاب بالاسم في لوحة الأدمن
         function filterAdminStudentsByName() {
-            const query = (document.getElementById('admin-student-search')?.value || '').trim().toLowerCase();
-            document.querySelectorAll('#admin-students-list > div[data-student-name]').forEach(card => {
-                const name = (card.dataset.studentName || '').toLowerCase();
-                card.style.display = (!query || name.includes(query)) ? '' : 'none';
-            });
+            // [لوحة الطلبة] البحث بقى على كل الطلاب (مش على اللي مرسوم بس) — بيعيد الرسم بالنتايج
+            _studentsDashQuery   = (document.getElementById('admin-student-search')?.value || '').trim().toLowerCase();
+            _studentsDashVisible = 60;
+            _renderStudentsDash();
         }
 
         // ─── بلاغات الطلاب (الأدمن) ───
@@ -17321,74 +17356,258 @@ html, body {
             return { level: lvl, start: start, end: end };
         }
 
-        function loadAdminStudentsList() {
+        // ══════════════════ لوحة الطلبة (نسخة ١) ══════════════════
+        // كل الأرقام دي من بيانات موجودة أصلاً على مستند الطالب — مفيش أي كتابة ولا تتبع جديد من هنا:
+        //   lastActivityAt = آخر امتحان اتسلّم · lastLogin = آخر فتح للمنصة (مكتوب مرة كل ٣٠ دقيقة كحد أقصى)
+        //   lastActivity = آخر مادة ونتيجتها · subjectAttemptsCount = عدد المحاولات لكل مادة
+        //   chapterScores = المواضيع اللي اتذاكرت · subjectPoints = نسبة الإتقان لكل مادة
+        let _studentsDashRows = null;    // آخر قراءة من السيرفر (صفوف جاهزة للعرض)
+        let _studentsDashAt   = 0;       // وقت آخر قراءة (ms)
+        let _studentsDashSort = 'activity';
+        let _studentsDashQuery = '';     // نص البحث الحالي
+        let _studentsDashVisible = 60;   // عدد الصفوف المرسومة دلوقتي (بيزيد بزرار «عرض المزيد»)
+        const STUDENTS_DASH_TTL       = 3 * 60 * 1000;   // مش بنعيد القراءة إلا بعد ٣ دقايق أو بزرار «تحديث»
+        const STUDENTS_DASH_ONLINE_MS = 5 * 60 * 1000;   // «متصل دلوقتي» = نشاط في آخر ٥ دقايق
+
+        function _sdTs(v) {
+            try {
+                if (!v) return 0;
+                if (typeof v.toDate === 'function') return v.toDate().getTime();
+                if (typeof v.seconds === 'number') return v.seconds * 1000;
+                const t = new Date(v).getTime();
+                return isNaN(t) ? 0 : t;
+            } catch (e) { return 0; }
+        }
+
+        // «من ٣ دقايق» / «امبارح» / «من ٥ أيام»
+        function _sdRel(ms) {
+            if (!ms) return 'مفيش نشاط مسجّل';
+            const diff = Date.now() - ms;
+            if (diff < 60000) return 'الآن';
+            const m = Math.floor(diff / 60000);
+            if (m < 60) return m === 1 ? 'من دقيقة' : ('من ' + m + ' دقايق');
+            const h = Math.floor(m / 60);
+            if (h < 24) return h === 1 ? 'من ساعة' : ('من ' + h + ' ساعات');
+            const d = Math.floor(h / 24);
+            if (d === 1) return 'امبارح';
+            if (d < 30) return 'من ' + d + ' يوم';
+            const mo = Math.floor(d / 30);
+            if (mo < 12) return mo === 1 ? 'من شهر' : ('من ' + mo + ' شهور');
+            const y = Math.floor(mo / 12);
+            return y === 1 ? 'من سنة' : ('من ' + y + ' سنين');
+        }
+
+        function _sdAbs(ms) {
+            if (!ms) return '';
+            try {
+                return new Date(ms).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+            } catch (e) { return ''; }
+        }
+
+        function _sdSubjectIdFromName(name) {
+            const keys = Object.keys(fixedSubjects);
+            for (let i = 0; i < keys.length; i++) { if (fixedSubjects[keys[i]] === name) return keys[i]; }
+            return null;
+        }
+
+        function _sdBuildRow(uid, s) {
+            const lastQuiz  = _sdTs(s.lastActivityAt);
+            const lastLogin = _sdTs(s.lastLogin);
+            const lastMs    = Math.max(lastQuiz, lastLogin);
+            const lastKind  = (lastQuiz && lastQuiz >= lastLogin) ? 'quiz' : (lastLogin ? 'login' : '');
+
+            let attempts = 0;
+            const sac = s.subjectAttemptsCount || {};
+            Object.keys(sac).forEach(k => { attempts += Number(sac[k]) || 0; });
+
+            // الإتقان العام = متوسط إتقان المواد اللي الطالب بدأ فيها
+            let mSum = 0, mCnt = 0;
+            const sp = s.subjectPoints || {};
+            Object.keys(sp).forEach(k => {
+                if ((Number(sac[k]) || 0) > 0 || Number(sp[k]) > 0) { mSum += Number(sp[k]) || 0; mCnt++; }
+            });
+
+            const la = s.lastActivity || null;
+            const lastSubjectName = (la && la.subjectName) ? String(la.subjectName) : '';
+            const lastSubjectId   = _sdSubjectIdFromName(lastSubjectName);
+
+            let topicsDone = 0, topicsTotal = 0;
+            if (lastSubjectId) {
+                const scores = (s.chapterScores || {})[lastSubjectId] || {};
+                Object.keys(scores).forEach(k => { if ((Number((scores[k] || {}).attempts) || 0) > 0) topicsDone++; });
+                try { topicsTotal = (_getChaptersForSubject(lastSubjectId) || []).length; } catch (e) { topicsTotal = 0; }
+            }
+
+            return {
+                uid: uid,
+                name: s.name || '',
+                xp: Number(s.xp) || 0,
+                isBanned: s.isBanned === true,
+                lastMs: lastMs,
+                lastKind: lastKind,
+                attempts: attempts,
+                mastery: mCnt ? Math.round(mSum / mCnt) : null,
+                lastSubjectName: lastSubjectName,
+                lastScore: la ? Number(la.score) : null,
+                lastTotal: la ? Number(la.total) : null,
+                topicsDone: topicsDone,
+                topicsTotal: topicsTotal
+            };
+        }
+
+        function _sdCard(r, now) {
+            const card = document.createElement('div');
+            card.dataset.studentName = (r.name || '').toLowerCase();
+            card.style.cssText = 'border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--bg-gradient);' + (r.isBanned ? 'opacity:0.65;' : '');
+
+            const isOnline   = r.lastMs && (now - r.lastMs) <= STUDENTS_DASH_ONLINE_MS;
+            const kindTxt    = r.lastKind === 'quiz' ? 'سلّم امتحان' : (r.lastKind === 'login' ? 'فتح المنصة' : '');
+            const subjectTxt = r.lastSubjectName
+                ? (esc(r.lastSubjectName) + ((r.lastScore !== null && r.lastTotal) ? (' · ' + r.lastScore + '/' + r.lastTotal) : ''))
+                : 'لسه مفيش امتحان';
+            const topicsTxt  = r.topicsDone ? (r.topicsTotal ? (r.topicsDone + '/' + r.topicsTotal) : String(r.topicsDone)) : '—';
+            const masteryTxt = (r.mastery === null) ? '—' : (r.mastery + '%');
+            const masteryBar = (r.mastery === null) ? ''
+                : '<div style="height:3px; border-radius:99px; background:rgba(0,0,0,0.08); margin-top:4px;"><div style="height:3px; border-radius:99px; width:' + Math.max(0, Math.min(100, r.mastery)) + '%; background:var(--primary);"></div></div>';
+
+            card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px;">
+                    <strong style="font-size:13.5px; ${r.isBanned ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${esc(r.name) || 'طالب مجهول'}</strong>
+                    <div style="display:flex; align-items:center; gap:5px;">
+                        ${isOnline ? '<span style="background:rgba(16,185,129,0.15); color:#059669; font-size:10px; font-weight:800; padding:2px 8px; border-radius:99px; white-space:nowrap;">● متصل</span>' : ''}
+                        <span class="admin-level-badge" style="background:var(--primary-light); color:var(--primary); font-size:11px; font-weight:800; padding:2px 9px; border-radius:99px; white-space:nowrap;">Lv ${_levelFromXP(r.xp)}</span>
+                    </div>
+                </div>
+                <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px; display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
+                    <i class="fa-solid fa-clock" style="font-size:10px;"></i>
+                    <span style="color:var(--text-main); font-weight:700;">${_sdRel(r.lastMs)}</span>
+                    ${kindTxt ? `<span>· ${kindTxt}</span>` : ''}
+                    ${r.lastMs ? `<span style="font-size:10px; opacity:.75;">(${_sdAbs(r.lastMs)})</span>` : ''}
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; font-size:11px; margin-bottom:9px;">
+                    <div><span style="color:var(--text-muted);">آخر مادة:</span> <strong>${subjectTxt}</strong></div>
+                    <div><span style="color:var(--text-muted);">المحاولات:</span> <strong>${r.attempts}</strong></div>
+                    <div><span style="color:var(--text-muted);">المواضيع:</span> <strong>${topicsTxt}</strong></div>
+                    <div><span style="color:var(--text-muted);">الإتقان:</span> <strong>${masteryTxt}</strong>${masteryBar}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; margin-bottom:9px;">
+                    <label style="font-size:11.5px; color:var(--text-muted); flex-shrink:0;">XP:</label>
+                    <input type="number" class="search-box admin-xp-input" style="width:100px; margin:0; padding:5px 8px; font-size:13px;" value="${r.xp}" data-uid="${esc(r.uid)}" data-name="${esc(r.name)}">
+                    <span style="font-size:10.5px; color:var(--text-muted);">المستوى بيتحسب تلقائياً من الـXP</span>
+                </div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <button type="button" class="ban-btn admin-diagnose-btn" title="يفحص لو محاولات الطالب المسجلة متطابقة فعلياً مع البيانات المحفوظة (كشف فشل حفظ صامت)" style="background:#0284c7; color:white; font-size:10.5px; padding:5px 9px;" data-uid="${esc(r.uid)}" data-name="${esc(r.name)}">
+                        🔍 تشخيص الحفظ
+                    </button>
+                    <button type="button" class="ban-btn admin-ban-btn ${r.isBanned ? 'ban-inactive' : 'ban-active'}" style="font-size:10.5px; padding:5px 9px;" data-uid="${esc(r.uid)}" data-banned="${r.isBanned}" data-name="${esc(r.name)}">
+                        ${r.isBanned ? '🔓 فك حظر' : '🚫 حظر'}
+                    </button>
+                    <button type="button" class="ban-btn admin-reset-btn ban-active" style="background:#f59e0b; color:white; font-size:10.5px; padding:5px 9px;" data-uid="${esc(r.uid)}" data-name="${esc(r.name)}">
+                        🔄 تصفير مادة
+                    </button>
+                </div>
+            `;
+
+            card.querySelector('.admin-xp-input').addEventListener('blur', function() {
+                updateStudentXpManually(this.dataset.uid, this.value, this.dataset.name, card.querySelector('.admin-level-badge'));
+            });
+            card.querySelector('.admin-diagnose-btn').addEventListener('click', function() {
+                viewStudentDiagnostics(this.dataset.uid, this.dataset.name);
+            });
+            card.querySelector('.admin-ban-btn').addEventListener('click', function() {
+                toggleBanStudent(this.dataset.uid, this.dataset.banned === 'true', this.dataset.name);
+            });
+            card.querySelector('.admin-reset-btn').addEventListener('click', function() {
+                resetStudentAttemptsSpecific(this.dataset.uid, this.dataset.name);
+            });
+            return card;
+        }
+
+        function _renderStudentsDash() {
             const listEl = document.getElementById('admin-students-list');
-            listEl.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:20px;">جاري سحب ومزامنة الطلاب...</p>`;
+            if (!listEl || !_studentsDashRows) return;
+            const now = Date.now();
 
-            db.collection("users").orderBy("xp", "desc").limit(100).get().then((snapshot) => {
-                listEl.innerHTML = "";
-                if (snapshot.empty) {
-                    listEl.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:20px;">لا يوجد أي طلاب مسجلين حتى الآن.</p>`;
-                    return;
-                }
+            const online = _studentsDashRows.filter(r => r.lastMs && (now - r.lastMs) <= STUDENTS_DASH_ONLINE_MS).length;
+            const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+            const today = _studentsDashRows.filter(r => r.lastMs && r.lastMs >= dayStart.getTime()).length;
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('sd-online', online);
+            setTxt('sd-today', today);
+            setTxt('sd-total', _studentsDashRows.length);
 
-                snapshot.forEach((doc) => {
-                    const student = doc.data();
-                    const uid = doc.id;
-                    const isBanned = student.isBanned === true;
+            let rows = _studentsDashRows;
+            if (_studentsDashQuery) {
+                rows = rows.filter(r => (r.name || '').toLowerCase().includes(_studentsDashQuery));
+            }
+            rows = rows.slice();
+            if (_studentsDashSort === 'attempts') {
+                rows.sort((a, b) => (b.attempts - a.attempts) || (b.lastMs - a.lastMs));
+            } else if (_studentsDashSort === 'mastery') {
+                rows.sort((a, b) => ((b.mastery === null ? -1 : b.mastery) - (a.mastery === null ? -1 : a.mastery)) || (b.lastMs - a.lastMs));
+            } else if (_studentsDashSort === 'xp') {
+                rows.sort((a, b) => (b.xp - a.xp) || (b.lastMs - a.lastMs));
+            } else {
+                rows.sort((a, b) => (b.lastMs - a.lastMs) || (b.xp - a.xp));
+            }
 
-                    let dateStr = "غير محدد";
-                    if (student.lastLogin && student.lastLogin.toDate) {
-                        dateStr = student.lastLogin.toDate().toLocaleString('ar-EG', { hour12: true });
-                    }
-                    let lastQuizStr = student.lastActivity ? `${student.lastActivity.subjectName} (${student.lastActivity.score}/${student.lastActivity.total})` : "لا يوجد";
-
-                    const card = document.createElement('div');
-                    card.dataset.studentName = (student.name || '').toLowerCase(); // ✅ للبحث بالاسم
-                    card.style.cssText = `border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--bg-gradient); ${isBanned ? 'opacity:0.65;' : ''}`;
-                    // ✅ [SEC-2] البيانات القادمة من المستخدم (student.name) مُعقَّمة بـ esc() وممررة عبر data-* — مش كسلسلة داخل onclick
-                    card.innerHTML = `
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-                            <strong style="font-size:13.5px; ${isBanned ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${esc(student.name) || 'طالب مجهول'}</strong>
-                            <span class="admin-level-badge" style="background:var(--primary-light); color:var(--primary); font-size:11px; font-weight:800; padding:2px 9px; border-radius:99px; white-space:nowrap;">Lv ${_levelFromXP(student.xp)}</span>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:6px; margin-bottom:8px;">
-                            <label style="font-size:11.5px; color:var(--text-muted); flex-shrink:0;">XP:</label>
-                            <input type="number" class="search-box admin-xp-input" style="width:100px; margin:0; padding:5px 8px; font-size:13px;" value="${student.xp || 0}" data-uid="${esc(uid)}" data-name="${esc(student.name || '')}">
-                            <span style="font-size:10.5px; color:var(--text-muted);">المستوى بيتحسب تلقائياً من الـXP</span>
-                        </div>
-                        <div style="font-size:11px; color:var(--text-muted); margin-bottom:9px;">
-                            دخول: ${dateStr} &nbsp;|&nbsp; آخر اختبار: ${lastQuizStr}
-                        </div>
-                        <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                            <button type="button" class="ban-btn admin-diagnose-btn" title="يفحص لو محاولات الطالب المسجلة متطابقة فعلياً مع البيانات المحفوظة (كشف فشل حفظ صامت)" style="background:#0284c7; color:white; font-size:10.5px; padding:5px 9px;" data-uid="${esc(uid)}" data-name="${esc(student.name || '')}">
-                                🔍 تشخيص الحفظ
-                            </button>
-                            <button type="button" class="ban-btn admin-ban-btn ${isBanned ? 'ban-inactive' : 'ban-active'}" style="font-size:10.5px; padding:5px 9px;" data-uid="${esc(uid)}" data-banned="${isBanned}" data-name="${esc(student.name || '')}">
-                                ${isBanned ? '🔓 فك حظر' : '🚫 حظر'}
-                            </button>
-                            <button type="button" class="ban-btn admin-reset-btn ban-active" style="background:#f59e0b; color:white; font-size:10.5px; padding:5px 9px;" data-uid="${esc(uid)}" data-name="${esc(student.name || '')}">
-                                🔄 تصفير مادة
-                            </button>
-                        </div>
-                    `;
-                    // ✅ ربط الأحداث برمجياً (addEventListener) بدل onclick/onblur — يقرأ القيم الخام من dataset بأمان
-                    card.querySelector('.admin-xp-input').addEventListener('blur', function() {
-                        updateStudentXpManually(this.dataset.uid, this.value, this.dataset.name, card.querySelector('.admin-level-badge'));
-                    });
-                    card.querySelector('.admin-diagnose-btn').addEventListener('click', function() {
-                        viewStudentDiagnostics(this.dataset.uid, this.dataset.name);
-                    });
-                    card.querySelector('.admin-ban-btn').addEventListener('click', function() {
-                        toggleBanStudent(this.dataset.uid, this.dataset.banned === 'true', this.dataset.name);
-                    });
-                    card.querySelector('.admin-reset-btn').addEventListener('click', function() {
-                        resetStudentAttemptsSpecific(this.dataset.uid, this.dataset.name);
-                    });
-                    listEl.appendChild(card);
+            listEl.innerHTML = '';
+            if (!rows.length) {
+                listEl.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:20px;">' +
+                    (_studentsDashQuery ? 'مفيش طالب بالاسم ده.' : 'لا يوجد أي طلاب مسجلين حتى الآن.') + '</p>';
+                return;
+            }
+            const shown = rows.slice(0, _studentsDashVisible);
+            const frag = document.createDocumentFragment();
+            shown.forEach(r => frag.appendChild(_sdCard(r, now)));
+            listEl.appendChild(frag);
+            if (rows.length > shown.length) {
+                const moreBtn = document.createElement('button');
+                moreBtn.type = 'button';
+                moreBtn.className = 'ban-btn ban-inactive';
+                moreBtn.style.cssText = 'font-size:12px; padding:9px; margin-top:2px;';
+                moreBtn.textContent = 'عرض المزيد (' + (rows.length - shown.length) + ' فاضل)';
+                moreBtn.addEventListener('click', function() {
+                    _studentsDashVisible += 60;
+                    _renderStudentsDash();
                 });
+                listEl.appendChild(moreBtn);
+            }
+        }
+
+        function sortAdminStudents(mode) {
+            _studentsDashSort = mode || 'activity';
+            _studentsDashVisible = 60;
+            _renderStudentsDash();
+        }
+
+        function loadAdminStudentsList(force) {
+            const listEl = document.getElementById('admin-students-list');
+            if (!listEl) return;
+
+            // نفس الجلسة: بنعرض آخر قراءة بدل ما نقرأ ٥٠٠ مستند كل مرة (حدود فايربيز)
+            if (!force && _studentsDashRows && (Date.now() - _studentsDashAt) < STUDENTS_DASH_TTL) {
+                _renderStudentsDash();
+                return;
+            }
+
+            listEl.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i> جاري سحب ومزامنة الطلاب...</p>';
+
+            // قراءة واحدة لكل الطلاب (مفيش ترتيب على السيرفر — الترتيب والبحث بيحصلوا هنا في المتصفح)
+            db.collection("users").limit(600).get().then((snapshot) => {
+                const rows = [];
+                snapshot.forEach((doc) => { rows.push(_sdBuildRow(doc.id, doc.data())); });
+                _studentsDashRows = rows;
+                _studentsDashAt   = Date.now();
+                _renderStudentsDash();
+                if (snapshot.size >= 600) {
+                    const note = document.createElement('p');
+                    note.style.cssText = 'text-align:center; color:var(--text-muted); font-size:11px; padding:8px 0 0 0;';
+                    note.textContent = 'فيه أكتر من ٦٠٠ طالب — القايمة بتعرض أول ٦٠٠ بس.';
+                    listEl.appendChild(note);
+                }
             }).catch(err => {
-                listEl.innerHTML = `<p style="text-align:center; color:var(--danger); padding:20px;">حدث خطأ في تحميل الطلاب: ${err.message}</p>`;
+                listEl.innerHTML = `<p style="text-align:center; color:var(--danger); padding:20px;">حدث خطأ في تحميل الطلاب: ${esc(err.message)}</p>`;
             });
         }
 
@@ -17401,6 +17620,7 @@ html, body {
             const newLevel = _levelFromXP(xpVal);
             db.collection("users").doc(uid).update({ xp: xpVal, level: newLevel }).then(() => {
                 if (levelBadgeEl) levelBadgeEl.textContent = `Lv ${newLevel}`;
+                if (_studentsDashRows) { const _row = _studentsDashRows.find(r => r.uid === uid); if (_row) _row.xp = xpVal; }
                 showToast(`تم تحديث نقاط الطالب ${studentName} إلى ${xpVal} (المستوى ${newLevel})`);
                 logAdminAction("تعديل نقاط", `تغيير XP الطالب ${studentName} يدويًا إلى ${xpVal} — المستوى اتحدث تلقائياً لـ${newLevel}`);
             });
@@ -17420,7 +17640,9 @@ html, body {
                     db.collection("users").doc(uid).update({ isBanned: !currentStatus }).then(() => {
                         showToast("تم تحديث حالة الحظر بنجاح!");
                         logAdminAction(currentStatus ? "فك حظر" : "حظر طالب", `الحالة المعدلة للطالب: ${studentName}`);
-                        loadAdminStudentsList();
+                        // [لوحة الطلبة] تحديث الصف في الكاش بدل إعادة قراءة كل الطلاب من السيرفر
+                        if (_studentsDashRows) { const _row = _studentsDashRows.find(r => r.uid === uid); if (_row) _row.isBanned = !currentStatus; }
+                        _renderStudentsDash();
                         // ✅ [SEC-3] مزامنة فورية لحالة الحظر داخل كاش لوحة الأوائل (بدون انتظار إعادة بناء كامل يدوي)
                         syncBanStatusToLeaderboardCache(uid, !currentStatus);
                     }).catch(err => showToast("فشلت عملية الرقابة: " + err.message, "error"));
